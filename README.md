@@ -93,6 +93,40 @@ interaction state (a menu's open flag, a drag in progress, the wheel's hue).
 | 6 | `isS6` | the typewriter |
 | 7 | `isS7` | the typed page |
 
+## Vite 8 (4 November 2026)
+
+`vite` 5.4 → 8.3 and `@vitejs/plugin-react` 4.7 → 6.2, and `npm audit` is
+clean. Every advisory was in Vite 5's dev server or the esbuild it carried: path
+traversal in optimized deps, `server.fs.allow`/`deny` bypasses, cross-origin
+script execution through custom middleware, launch-editor's open-in-editor
+handling (mostly on Windows), and esbuild's dev-server CORS. The static build was
+never affected. Vite 8 bundles with Rolldown and minifies with Oxc and Lightning
+CSS, so esbuild, Rollup and Babel have left the dependency tree. It needs Node
+20.19+ or 22.12+.
+
+`build.target` names the browsers Vite 5 built for. Vite 8's default starts at
+Safari 16.4, and Lightning CSS then writes the phone breakpoint as
+`(width<=820px)`, which earlier Safari ignores, so phones there would get the
+desktop layout. It would also drop the `-webkit-appearance` on the select and the
+sliders. With the old target, both come out as before.
+
+Lightning CSS does fold every `color-mix()` of two fixed colours into a hex
+colour, which rounds its alpha to the nearest 1/255. That covers the shadow and
+divider tokens, the drawer rows' hover and the slider's ring. No setting turns
+this off; only esbuild's CSS minifier keeps them as written, and that would mean
+installing esbuild again. On screen it changes nothing. Browsers too old for
+`color-mix()` now draw those shadows instead of dropping them.
+
+Checked in headless Chromium: all seven screens under `npm run dev` and
+`npm run preview`, at 1440 × 900 and 390 × 844, with every drawer opened, no
+console errors or warnings, and no failed requests. Every resting view was
+compared with the Vite 5 build: thirteen on desktop and eleven on a phone, with
+drawers open and a hovered row among them. The pixels match, give or take a few
+anti-aliased ones that vary as much between two runs of the same build. The
+computed style matches on every element, apart from how the folded colours are
+written out. `dist/` keeps its shape: 501 files, the fonts and the picture library
+byte for byte.
+
 ## Polish pass (4 November 2026)
 
 An audit against the failure modes AI-built apps usually ship with — no error
