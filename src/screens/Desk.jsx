@@ -31,7 +31,7 @@ export default function Desk({ v }) {
       perspective: '1700px', overflow: 'clip',
     }}>
       {v.showLetter && (
-        <div ref={v.surfRef} data-m-sheet="" onMouseDown={v.surfaceMouseDown} onClick={v.surfaceClick} style={v.surfaceStyle}>
+        <div ref={v.surfRef} data-m-sheet="" onMouseDown={v.surfaceMouseDown} onClick={v.surfaceClick} style={v.surfaceStyle} {...v.sheetButton}>
           <div style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
             <img src={v.paperSrc} alt="" draggable="false" style={v.paperImgStyle} />
           </div>
@@ -126,7 +126,7 @@ export default function Desk({ v }) {
 
       {v.showEnvelope && (
         <div data-m-envwrap="" style={v.envWrapStyle}>
-          <div data-m-env="" onClick={v.envelopeClick} style={v.envStyle}>
+          <div data-m-env="" onClick={v.envelopeClick} style={v.envStyle} {...v.envButton}>
             {v.envImgSrc && (
               <img
                 src={v.envImgSrc} alt="An envelope" draggable="false"

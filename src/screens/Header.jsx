@@ -27,7 +27,9 @@ const letter = { display: 'inline-block', transformOrigin: '50% 85%' };
 /** The masthead: the wordmark, the way back, the steps of the flow and the running status. */
 export default function Header({ v }) {
   return (
-    <header style={{
+    // td-head / td-head-end: on a narrow window the two sides wrap instead of
+    // overlapping (app.css) — the sheet pager and status drop to a second line.
+    <header className="td-head" style={{
       gridRow: 1, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)', alignItems: 'center',
       columnGap: '20px', padding: '14px 26px 6px', zIndex: 20,
     }}>
@@ -97,7 +99,7 @@ export default function Header({ v }) {
         />
       </nav>
 
-      <div style={{
+      <div className="td-head-end" style={{
         gridColumn: 3, justifySelf: 'end', display: 'flex', alignItems: 'center', gap: '12px',
         whiteSpace: 'nowrap', fontFamily: 'var(--font-ui)', fontWeight: 600, fontSize: '13px',
         color: 'color-mix(in srgb, var(--color-text) 55%, transparent)',

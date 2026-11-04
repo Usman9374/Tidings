@@ -19,6 +19,7 @@ npm run dev
 ## Layout
 
 ```
+OVERVIEW.md             the site in plain English: what it is, what it's built with, how it fits together
 docs/Tidings.docx       the product brief
 docs/Tidings.dc.html    the Claude Design canvas this was ported from — the
                         source of every number in data.js (reference only; it
@@ -35,6 +36,7 @@ src/
                         to the paper's rules
   fontFaces.js          the letter fonts' @font-face imports (loaded as its own chunk)
   editing.js            caret hit-testing and execCommand inserts for the letter
+  draft.js              the letter kept in localStorage: save, and validate field by field on load
   motion.js             every animation from the Claude Design motion export —
                         Web Animations, no dependencies (see Motion below)
   flourish.js           the app's own animations on top of it: the nib, the
@@ -45,6 +47,7 @@ src/
     Transformable.jsx   move, turn, resize and remove for stickers and polaroids
     ColorWheel.jsx      a hue/saturation disc with a brightness slider
     Postmark.jsx        the cancellation struck on a posted letter's stamp
+    ErrorBoundary.jsx   the fallback shown instead of a blank page if rendering throws
   screens/
     Header.jsx          wordmark, Back, the step trail, status
     Chooser.jsx         screens 1-2 — pick a path, then a medium
@@ -89,6 +92,90 @@ interaction state (a menu's open flag, a drag in progress, the wheel's hue).
 | 5 | `isS5` | as your reader sees it |
 | 6 | `isS6` | the typewriter |
 | 7 | `isS7` | the typed page |
+
+## Polish pass (4 November 2026)
+
+An audit against the failure modes AI-built apps usually ship with — no error
+boundary, success reported without checking, races and stale state, desktop-only
+layout, lost work, keyboard gaps — then a click-through of every screen in
+headless Chromium. The build was already clean (no console errors or React
+warnings anywhere, no long tasks while typing or animating, 34 stickers drag at
+60 fps); what follows is what it found. Each item was reproduced first and is
+asserted by the run afterwards.
+
+**Stale screens and races**
+
+- A double-click on **Done** posted the letter: the primary button is the same
+  DOM node on the next screen, and the second click landed on "Send it". A
+  click-capture on the root drops, for a moment after a real screen change, any
+  press in the first 300 ms, the second press of a double-click (`detail >= 2`)
+  for a second, and keyboard presses for 350 ms; auto-repeated Enter/Space on a
+  button is ignored. Programmatic clicks (`isTrusted` false) pass.
+- A double-click on **Back** went back two screens — `history.go()` lands later,
+  on popstate. `popPending` holds further Backs until it does (1 s safety clear),
+  and `leaveTo()` checks it too, so the envelope never fades for nothing.
+- Two-press confirms ("Replace your letter?", "Clear your letter?") need 400 ms
+  between presses, and an armed confirm no longer carries to the next screen.
+- An accent or IME composition cut off by leaving the screen left `composing`
+  true for good, and every later keystroke was ignored. Reset whenever the editor
+  is absent or re-synced.
+- The reader's screen opened on whichever side the writer left up, under a hint
+  offering "more on the back"; paging there kept `flipped`. It starts at the
+  front, and paging resets it.
+- A chooser pick called off mid-step (the wordmark) left the other pictures
+  faded (`fill: forwards`). They are reset.
+- Rapid Turn over / pager / Add a sheet / paper swaps stacked animations on the
+  sheet. `sheetMove()` runs one at a time.
+- A slower font, or a backdrop still loading, could land after a newer pick and
+  win. `fontWant` and a `bgSeq` token keep the latest choice; a backdrop that
+  fails to load now says so and gives the desk its colour back.
+- "Sheet full" was only measured on state changes, so a resize — or a stamp
+  picture arriving and growing its toolbar row — left it stale (at 1024×768 the
+  envelope screen never showed it). A ResizeObserver on the field re-measures,
+  and re-places the step underline, which also stayed hidden after widening past
+  820 px.
+- The untouched sample letter no longer sets off the overflow nudge where a
+  sheet is smaller than the one it was written for (the envelope screen's
+  half-height sheet, a phone).
+- The typewriter's paper took the keyboard with the caret at position 0, so
+  typing went in front of the page. It goes to the end.
+
+**Honesty**
+
+- The copy words said "Copied" whatever the clipboard did. They wait for it,
+  fall back to `execCommand('copy')`, and say "Couldn't copy" if both refuse.
+- `download()` clicked a detached link, which Firefox ignores.
+
+**Safety net and saving**
+
+- `ErrorBoundary` replaces a blank page with "Something went wrong on the desk",
+  **Reload**, and **Clear the saved letter and start again**.
+- Autosave (`draft.js`): an allowlist of fields to localStorage, debounced 400 ms,
+  flushed on `pagehide`/hidden only when dirty (so an idle second tab can't
+  overwrite a newer letter). On load every field is validated against the
+  `data.js` tables; anything malformed is dropped field by field, `blob:` URLs
+  are never kept, and ids/z-order are recomputed. The app reopens on the screen
+  it was left on (transient flags reset), adopting `history.state.td`.
+- **Start a new letter** on the start screen's (previously empty) bar, two-press.
+- `beforeunload` is attached only while there is writing or a picture of the
+  writer's own on the desk.
+
+**Phones, keyboard, speed, hygiene**
+
+- Phones: chooser pictures capped at their share of `100cqw` (shares from the
+  design's own minimum widths, so a cap only binds below where the row stopped
+  fitting); `100%` added to the sheet's `minWidth`; the masthead wraps instead of
+  overlapping at ≤ 820 px; a larger invisible touch target on the knob and grip.
+  At 1440/1280/1024/900/800/768 px every element measures as before, apart from
+  the overflow nudge above.
+- Keyboard: the reader's envelope and sheet, the envelope colour dots and the
+  stamps are buttons (Tab, Enter/Space); the country select is labelled; toolbar
+  words are keyed by what they do, so a label change no longer drops focus.
+- The next screen's pictures are fetched in idle time (the 1 MB default
+  envelope used to start loading on arrival).
+- Favicon and apple-touch-icon from the sun wax seal; `theme-color`; a meta
+  description. `npm audit fix` (source-map-js). The remaining advisories are
+  Vite 5's dev server only and need a major upgrade.
 
 ## Motion (4 November 2026)
 

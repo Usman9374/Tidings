@@ -13,8 +13,8 @@ stickers and a photograph, and seal it in an envelope for your reader to open.
 | | |
 |---|---|
 | **Browser** | A current Chrome, Edge or Safari. Older Firefox cannot type on the paper. |
-| **Window** | Desktop-sized. It works down to about 900 × 600 and is not built for phones. |
-| **Saving** | Nothing is saved. A refresh loses the letter — see [§13](#13-things-to-know-before-you-rely-on-it). |
+| **Window** | Any size. On a phone everything shrinks to fit the screen; on a laptop or desktop it looks as designed. |
+| **Saving** | Your letter saves itself in this browser as you write. Pictures you add yourself aren't kept — see [§13](#13-things-to-know-before-you-rely-on-it). |
 | **Account** | None needed. Open the link and write. |
 
 ---
@@ -121,6 +121,10 @@ Then:
 7. Press **Send it** and click the envelope to open it, the way your reader
    would.
 
+Your letter saves itself as you go, so a refresh or a closed tab doesn't lose it.
+To start afresh later, press **Start a new letter** on the first screen (twice —
+the first press asks).
+
 That's the whole app. Everything below is detail.
 
 ---
@@ -139,6 +143,8 @@ The same four things sit at the top of nearly every screen.
 Two things to know. The **Envelope** step only appears for a letter or a
 postcard — a diary's trail reads `Choose › Write › Send`. And the step trail
 hides itself entirely on windows 820 pixels wide or narrower; Back still works.
+On a phone, when the sheet pager and the status don't fit beside Back, they drop
+to a second line of their own.
 
 Browser Back and Forward walk the screens too.
 
@@ -519,7 +525,8 @@ Along the bottom: **Copy the link**, **WhatsApp**, **Mail**, **Messages**, and
 > All four of those words do the same thing: they copy one and the same fixed
 > address to your clipboard. None of them opens WhatsApp, Mail or Messages, and
 > the address is identical for every letter. This screen is the letter as your
-> reader would see it, shown on your own machine.
+> reader would see it, shown on your own machine. If the browser refuses to
+> copy, the word says *Couldn't copy* rather than claiming it worked.
 
 ---
 
@@ -592,11 +599,18 @@ The page on its own, without the machine.
 
 Honest limits of this version.
 
-**Nothing is saved.** There's no autosave and no draft list. Refreshing the page,
-closing the tab or pressing the browser's Back button out of the app loses the
-letter — every sheet, both sides, the addresses and the typewriter text. Write it
-in one sitting, or keep a copy elsewhere. **Download as text** on the typewriter
-screen is the only way to get anything out of the app as a file.
+**Your letter is kept in this browser.** It saves itself as you write — every
+sheet, both sides, the addresses, the stickers and the polaroids' places and
+captions, the paper, the hand, the envelope, the typewriter text, and the screen
+you were on. Refresh, close the tab or come back tomorrow and it's there. Three
+things are not kept: a photograph, a signature image or a backdrop picture you
+added yourself — they're too big to store this way, so their frames come back
+empty. It lives in this one browser on this one device; clearing the browser's
+data clears it. While there is writing of your own (or a picture of your own)
+on the desk, the browser asks before the page is closed or reloaded. **Start a
+new letter** on the first screen clears the kept letter — press it twice. Safari
+on iPhone and iPad never asks before leaving, but the autosave still covers
+it. **Download as text** on the typewriter screen is the way to get a file out.
 
 **The link goes nowhere.** **Copy the link**, **WhatsApp**, **Mail** and
 **Messages** all put the same fixed address on your clipboard — the same one for
@@ -613,14 +627,19 @@ a photograph is final.
 **Objects belong to the whole letter, not to a sheet.** Turn the sheet over, or
 page to sheet 2, and the same stickers and the same photograph are still there.
 
-**It wants a desktop-sized window.** It works down to about 900 × 600. The sheet
-scales with the window, so it gets smaller as the window does, and the step trail
-hides itself at 820 pixels wide or narrower. It is not built for phones.
+**On a phone, the sheets are small.** Everything fits a phone screen: the
+pictures on the first two screens, the sheet, the envelope and the typewriter all
+shrink to the screen's width, and the step trail hides itself at 820 pixels wide
+or narrower. Writing never gets smaller than 11 pixels, though, so a landscape
+sheet on a phone holds fewer words — the sample letter's end is hidden there
+until you write your own. A laptop or desktop window shows it all as designed.
 
 ![A short window, with the step trail hidden](docs/screenshots/37-short-window.png)
 
-**No keyboard path to some controls.** The envelope colour dots, the stamps and
-the handles on a selected object are mouse-only.
+**Moving objects needs a mouse or a finger.** Everything else works from the
+keyboard — including opening the reader's envelope, turning their sheet over,
+the envelope colour dots and the stamps (Tab to it, then Enter or Space). The
+handles on a selected sticker or photograph are mouse- and touch-only.
 
 **Browser support.** The writing surface uses `contentEditable="plaintext-only"`,
 which needs a current Chrome, Edge or Safari. Older Firefox won't let you type on
@@ -738,6 +757,9 @@ the middle, the count and the main button on the right.
 | Drag a picture onto a frame | Photo or signature | Drops it in |
 | Any letter key | Typewriter | Lights that key on the machine |
 | Browser Back / Forward | Anywhere | Walks the screens |
+| **Tab**, then **Enter** or **Space** | Send screen | Opens the envelope; on the open letter, turns the sheet over |
+| **Tab**, then **Enter** or **Space** | Envelope screen | Picks a colour dot or a stamp |
+| A double-click | Anywhere | Counts once: the second click is never passed on to the next screen's button |
 
 > Pressing **Escape** with both a drawer open and an object selected closes the
 > drawer only. Press it twice to do both.
@@ -779,6 +801,7 @@ Then open http://localhost:5173.
 
 ```
 DOCUMENTATION.md      this file
+OVERVIEW.md           a short plain-English tour of the site and its code
 README.md             engineering notes and the change log
 docs/
   Tidings-Guide.docx  this guide as a Word document
@@ -796,6 +819,7 @@ src/
   fonts.js            the 40 fonts, loading and fitting them
   fontFaces.js        the @font-face imports, loaded as its own chunk
   editing.js          caret maths for click-and-type
+  draft.js            keeping the letter in the browser, and checking it on the way back
   motion.js           every animation from the Claude Design motion export
   flourish.js         the app's own animations on top of it
   components/
@@ -804,6 +828,7 @@ src/
     ImageSlot.jsx     a picture well
     ColorWheel.jsx    hue disc plus brightness
     Postmark.jsx      the postmark struck on a sent letter's stamp
+    ErrorBoundary.jsx the "something went wrong" screen, instead of a blank page
   screens/
     Header.jsx        wordmark, Back, step trail, status
     Chooser.jsx       screens 1 and 2
@@ -846,7 +871,7 @@ back to its default:
 
 | Prop | Default | What it does |
 |---|---|---|
-| `startScreen` | `1` | Which screen to open on — handy when working on screen 5 |
+| `startScreen` | `1` | Which screen to open on — handy when working on screen 5. Without it, a kept letter opens on the screen it was left on |
 | `wordLimit` | `700` | The word cap for the whole letter |
 | `letterInk` | `#201e1d` | The colour the letter is written in |
 | `motion` | `'Full'` | `'Calm'` makes every movement shorter and smaller and stops the idle loops and the tilt; `'Off'` stops all of it |
@@ -971,8 +996,8 @@ adjust it against the picture.
 npm run build
 ```
 
-Emits `dist/` — about 32 MB, almost all of it pictures. The JavaScript is
-roughly 233 KB, 73 KB gzipped.
+Emits `dist/` — about 34 MB, almost all of it pictures. The JavaScript is
+roughly 296 KB, 92 KB gzipped.
 
 The app is deployed on Vercel:
 
@@ -1013,7 +1038,13 @@ It has to be at least 1280 × 720. The Desk drawer shows a note with the size yo
 offered when it refuses one.
 
 **My letter disappeared.**
-Nothing is saved between page loads. A refresh starts a new letter.
+It's kept in the browser it was written in. A different browser, a private
+window, or clearing the browser's data each start without it. Photographs,
+signature images and backdrop pictures you added yourself are never kept.
+
+**The page says "Something went wrong on the desk".**
+Press **Reload**. If it comes back, press **Clear the saved letter and start
+again** — the kept letter is the likeliest cause, and this clears it.
 
 **The step trail is missing.**
 It hides itself on windows 820 pixels wide or narrower. The Back button still

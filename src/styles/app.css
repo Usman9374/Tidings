@@ -75,5 +75,18 @@ select { -webkit-appearance: none; appearance: none; }
   box-shadow: 0 0 0 1.5px color-mix(in srgb, #201e1d 45%, transparent), 0 1px 3px color-mix(in srgb, #201e1d 30%, transparent);
 }
 
-/* The step trail gives way on narrow windows before it can collide with Back. */
-@media (max-width: 820px) { .td-steps { display: none !important; } }
+/* The step trail gives way on narrow windows before it can collide with Back.
+   With it gone the masthead is two groups, which wrap rather than overlap: on a
+   phone the sheet pager and the status drop to a line of their own instead of
+   covering Back and the wordmark. Whenever both fit, nothing moves. */
+@media (max-width: 820px) {
+  .td-steps { display: none !important; }
+  .td-head { display: flex !important; flex-wrap: wrap; row-gap: 4px; }
+  .td-head-end { margin-left: auto; }
+}
+
+/* A finger is broader than a pointer: the turn knob and the resize grip take a
+   wider, invisible hold on touch screens. They look exactly the same. */
+@media (pointer: coarse) {
+  .td-knob::before { content: ''; position: absolute; inset: -10px; border-radius: 50%; }
+}

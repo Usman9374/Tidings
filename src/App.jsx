@@ -2,13 +2,14 @@ import React from 'react';
 import { flushSync } from 'react-dom';
 import * as M from './motion';
 import * as F from './flourish';
-import { R } from './assets';
+import { R, DIARY_HERO, POSTCARD_HERO } from './assets';
 import {
   SEED_FRONT, SEED_BACK, SEED_TW, SEED_PHOTO, SURFACES, OBJECTS, GROUPS, STICKER_TABS,
   SEAL_CHOICES, ENVELOPES, STAMPS, POLAROID_SHAPES, SCALE_LIMITS, FORMATS, SKELETONS,
   DESKS, BACKDROP_SWATCHES, BACKDROPS, BACKDROP_SPRITE, HD_MIN, MACHINES, MACHINE_SHEETS,
   keyMapFor, words, trimWords,
 } from './data';
+import { loadDraft, saveDraft, draftChanged } from './draft';
 import {
   LETTER_FONTS, FONT_GROUPS, DEFAULT_FONT, fontById, fontFit, loadFaces, prepareFont, prepareAll, previewScale,
 } from './fonts';
@@ -70,6 +71,79 @@ function avgHex(img) {
 // Motion warnings never take the app down with them.
 const safely = (fn) => { try { fn(); } catch (err) { console.warn('motion: ' + String((err && err.stack) || err)); } };
 
+// Right after the screen changes, the second press of a double-click lands on
+// whatever now sits under the pointer — the next screen's own button. Those
+// presses are dropped for a moment after a move: any press at all for the
+// first 300ms (no one can aim at a screen that fast; a double-click whose
+// pointer drifted counts as two single clicks), the second press of a
+// double-click for a second, and a keyboard press (Enter's repeat) for 350ms.
+const SETTLE_ANY = 300;
+const SETTLE_DOUBLE = 1000;
+const SETTLE_KEY = 350;
+// A two-press confirm ("Replace your letter?") needs a real second press, not
+// the other half of a double-click.
+const CONFIRM_GAP = 400;
+
+// Enter or Space on something that acts as a button — once per press, not on repeat.
+const pressKeys = (fn) => (e) => {
+  if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); fn(); }
+};
+
+// What the app opens with when nothing has been kept on this device.
+const seedState = () => ({
+  medium: 'diary',
+  paperId: 'dot',
+  sheets: [sheetOf(SEED_FRONT, SEED_BACK)],
+  sheetIdx: 0,
+  side: 'front',
+  full: false,
+  fontId: DEFAULT_FONT,
+  fontsTick: 0,
+  desk: DESKS[0],
+  backdrop: null,
+  backdropNote: '',
+  stickers: [
+    { id: 1, kind: 'foil01', x: 92, y: 7, rot: -14, scale: 1, z: 1 },
+    { id: 2, kind: 'foil04', x: 6, y: 91, rot: 11, scale: 1, z: 2 },
+    { id: 3, kind: 'goldfish', x: 84, y: 92, rot: -5, scale: 1, z: 3 },
+  ],
+  stickerMode: 'shadow',
+  stickerTab: 'foil',
+  polaroids: [
+    // low and to the right, clear of the writing on every paper the app opens on
+    { id: 4, shape: 'landscape', x: 77, y: 75, rot: 2.4, scale: 1, z: 4, caption: 'the kitchen table at four', src: SEED_PHOTO },
+  ],
+  selected: null,
+  zTop: 4,
+  signature: { on: false, src: '' },
+  spell: false,
+  format: 'love letter',
+  envId: 'cream-open',
+  envAddress: ['', '', ''],
+  envColour: '#efece7',
+  seal: 'sealSun',
+  country: 'JAPAN',
+  stampIdx: 0,
+  opened: false,
+  flipped: false,
+  flipping: false,
+  sealBroken: false, // the wax has been cracked; its halves fell away, so the seal stays hidden
+  franking: false,   // the stamp is being cancelled on its way out (shows the postmark on S4)
+  postmark: { seed: 7, rot: -9 }, // this letter's own strike: its ink grain and its angle
+  bg: [null, null],  // the two backdrop layers that cross-fade, and which one is on top
+  bgTop: 0,
+  copied: null,      // which copy word last succeeded, so only that one reports it
+  copyFail: null,    // …and which one the clipboard refused
+  confirmSend: false,
+  confirmNew: false,
+  fileError: false,
+  twText: SEED_TW,
+  machine: 'burgundy',
+  twSheet: 0,
+  nextId: 20,
+  docSeq: 0,
+});
+
 /**
  * Tidings — write a letter by hand or on a typewriter, dress it with cut-outs,
  * seal it in an envelope and send it.
@@ -99,93 +173,89 @@ export default class App extends React.Component {
   stops = [];                        // what to cancel when the screen changes: loops, follows, timers
   navEpoch = 0;                      // bumped on every move between screens; a sequence that
                                      // outlives its screen sees the change and stands down
+  movedAt = 0;                       // when the screen last changed (the double-click guard)
+  popPending = false;                // a Back is on its way through browser history
+  sheetBusy = false;                 // a sheet is mid-turn, mid-page or mid-paper-swap
+  armedAt = {};                      // when each two-press confirm was armed
+  bgSeq = 0;                         // bumped by every desk pick, so a slow picture can't win late
+  warmed = new Set();                // pictures already fetched ahead of the screen that shows them
+  draftDirty = false;                // the kept letter is behind what's on the desk
 
-  state = {
-    screen: (this.props && this.props.startScreen) || 1,
-    medium: 'diary',
-    paperId: 'dot',
-    sheets: [sheetOf(SEED_FRONT, SEED_BACK)],
-    sheetIdx: 0,
-    side: 'front',
-    full: false,
-    fontId: DEFAULT_FONT,
-    fontsTick: 0,
-    desk: DESKS[0],
-    backdrop: null,
-    backdropNote: '',
-    stickers: [
-      { id: 1, kind: 'foil01', x: 92, y: 7, rot: -14, scale: 1, z: 1 },
-      { id: 2, kind: 'foil04', x: 6, y: 91, rot: 11, scale: 1, z: 2 },
-      { id: 3, kind: 'goldfish', x: 84, y: 92, rot: -5, scale: 1, z: 3 },
-    ],
-    stickerMode: 'shadow',
-    stickerTab: 'foil',
-    polaroids: [
-      // low and to the right, clear of the writing on every paper the app opens on
-      { id: 4, shape: 'landscape', x: 77, y: 75, rot: 2.4, scale: 1, z: 4, caption: 'the kitchen table at four', src: SEED_PHOTO },
-    ],
-    selected: null,
-    zTop: 4,
-    signature: { on: false, src: '' },
-    spell: false,
-    format: 'love letter',
-    envId: 'cream-open',
-    envAddress: ['', '', ''],
-    envColour: '#efece7',
-    seal: 'sealSun',
-    country: 'JAPAN',
-    stampIdx: 0,
-    opened: false,
-    flipped: false,
-    flipping: false,
-    sealBroken: false, // the wax has been cracked; its halves fell away, so the seal stays hidden
-    franking: false,   // the stamp is being cancelled on its way out (shows the postmark on S4)
-    postmark: { seed: 7, rot: -9 }, // this letter's own strike: its ink grain and its angle
-    bg: [null, null],  // the two backdrop layers that cross-fade, and which one is on top
-    bgTop: 0,
-    copied: null,      // which copy word last succeeded, so only that one reports it
-    confirmSend: false,
-    fileError: false,
-    twText: SEED_TW,
-    machine: 'burgundy',
-    twSheet: 0,
-    nextId: 20,
-    docSeq: 0,
-  };
+  constructor(props) {
+    super(props);
+    // The letter kept on this device, if any. An explicit startScreen still wins.
+    const kept = loadDraft();
+    this.pendingBackdrop = kept && kept.backdropId ? BACKDROPS.find((b) => b.id === kept.backdropId) : null;
+    this.state = Object.assign(seedState(), kept ? kept.fields : null, {
+      screen: (props && props.startScreen) || (kept && kept.fields.screen) || 1,
+    });
+  }
 
   componentDidMount() {
     window.addEventListener('keydown', this.onKey);
     window.addEventListener('popstate', this.onPop);
+    window.addEventListener('resize', this.onResize);
+    window.addEventListener('pagehide', this.flushDraft);
+    document.addEventListener('visibilitychange', this.onVisibility);
     document.addEventListener('beforeinput', this.onBeforeInput, true);
-    this.nav = { idx: 0, screens: [this.state.screen] };
-    window.history.replaceState({ td: 0, screen: this.state.screen }, '');
+    // A reload keeps the browser's history entries, so carry on from the index the
+    // current entry already has rather than starting the count again at 0.
+    const hs = window.history.state;
+    const td = hs && Number.isInteger(hs.td) && hs.td >= 0 ? hs.td : 0;
+    this.nav = { idx: td, screens: [] };
+    this.nav.screens[td] = this.state.screen;
+    window.history.replaceState({ td, screen: this.state.screen }, '');
     prepareFont(fontById(DEFAULT_FONT)).catch(() => {});
+    // a kept letter in another hand: fit that face too, then redraw with it
+    if (this.state.fontId !== DEFAULT_FONT) this.pickFont(fontById(this.state.fontId));
     if (this.state.screen === 3) this.warmFaces();
     this.syncDoc();
     this.syncMotion();
     this.placeStepBar();
     this.untrack = M.track(this.lampRef.current);
+    // The field changes size for more than the window: a toolbar that wraps, a
+    // stamp picture that arrives and gives its row height. Whatever moves it,
+    // the sheet may now be full or no longer full — measure again.
+    if (window.ResizeObserver && this.fieldRef.current) {
+      this.fieldWatch = new ResizeObserver(this.onResize);
+      this.fieldWatch.observe(this.fieldRef.current);
+    }
     // The first arrival also presses the masthead in. Set here rather than as a
     // field, so StrictMode's second mount replays the arrival the same way.
     this.firstEntry = true;
     safely(() => this.enterScreen(0, this.state.screen));
+    this.checkFull();
+    // opened straight onto the machine (a kept letter): the paper takes the keyboard
+    if (this.state.screen === 6) this.paperReady();
+    this.syncLeaveGuard();
   }
 
-  // A fixed-height multi-column box overflows along the INLINE axis, so a full
-  // diary spread grows scrollWidth, not scrollHeight: test both, on whichever
-  // text element this screen has — the editor on 3, the reader's copy on 4 and 5.
+  // The typewriter's paper takes the keyboard with the carriage at the end of
+  // what is already typed, so the first keystrokes carry on from there instead
+  // of landing in front of the page's first line. preventScroll: the sheet may
+  // still be winding in, and a scroll to it would jolt the field.
+  paperReady() {
+    const ta = this.twRef.current;
+    if (!ta) return;
+    ta.focus({ preventScroll: true });
+    const end = ta.value.length;
+    try { ta.setSelectionRange(end, end); } catch (err) { /* not a text field */ }
+  }
+
+  // After every change: keep the letter, sync the editor, and see whether the
+  // writing now runs off the sheet (measureFull) before any motion measures.
   componentDidUpdate(prevProps, prevState) {
     const s = this.state;
+    // Keep the letter — scheduled first, so the early returns below can't skip it.
+    if (draftChanged(prevState, s)) this.queueSave();
+    this.syncLeaveGuard();
     this.syncMotion();
     this.syncDoc();
     // Arriving at the machine with nothing focused means the first keystrokes
     // light up the keys and type nothing — so hand the paper the keyboard.
-    // preventScroll: the sheet is still winding in, and a scroll to it would jolt the field.
-    if (s.screen === 6 && prevState.screen !== 6 && this.twRef.current) this.twRef.current.focus({ preventScroll: true });
+    if (s.screen === 6 && prevState.screen !== 6) this.paperReady();
     this.placeStepBar();
-    const surf = this.surfRef.current;
-    const el = surf && surf.querySelector('[data-text]');
-    const full = !!el && (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2);
+    const full = this.measureFull();
     if (full !== s.full) {
       // The nudge word is about to come or go, which can wrap the toolbar and
       // resize the field. Motion measures the page, so it waits for that render
@@ -205,12 +275,198 @@ export default class App extends React.Component {
   componentWillUnmount() {
     window.removeEventListener('keydown', this.onKey);
     window.removeEventListener('popstate', this.onPop);
+    window.removeEventListener('resize', this.onResize);
+    window.removeEventListener('pagehide', this.flushDraft);
+    window.removeEventListener('beforeunload', this.onBeforeUnload);
+    this.guarding = false;
+    document.removeEventListener('visibilitychange', this.onVisibility);
     document.removeEventListener('beforeinput', this.onBeforeInput, true);
     Object.values(this.flashT).forEach(clearTimeout);
+    // Not flushed here: an unmount after a crash must not keep the state that crashed.
+    clearTimeout(this.saveT);
+    clearTimeout(this.popT);
+    cancelAnimationFrame(this.resizeRaf);
+    this.resizeRaf = 0;
+    if (this.fieldWatch) { this.fieldWatch.disconnect(); this.fieldWatch = null; }
     this.stopAll();
     if (this.untrack) this.untrack();
     this.urls.forEach((u) => URL.revokeObjectURL(u));
     this.urls.clear();
+  }
+
+  // — the kept letter —
+
+  queueSave() {
+    this.draftDirty = true;
+    clearTimeout(this.saveT);
+    this.saveT = setTimeout(this.flushDraft, 400);
+  }
+
+  // Only when something changed since the last save: an idle second tab closing
+  // must not write its older letter over a newer one.
+  flushDraft = () => {
+    clearTimeout(this.saveT);
+    if (!this.draftDirty) return;
+    this.draftDirty = false;
+    saveDraft(this.state);
+  };
+
+  onVisibility = () => { if (document.hidden) this.flushDraft(); };
+
+  // The sample letter the app opens with, word for word.
+  pristine() {
+    const s = this.state;
+    return s.sheets.length === 1 && s.sheets[0].front === SEED_FRONT && s.sheets[0].back === SEED_BACK && s.twText === SEED_TW;
+  }
+
+  // Nothing written, placed or signed.
+  blank() {
+    const s = this.state;
+    return !this.hasLetter() && !s.twText.trim() && !s.stickers.length && !s.polaroids.length && !s.signature.on;
+  }
+
+  // Pictures the writer added: blob: URLs, which a reload can't bring back.
+  ownPictures() {
+    const s = this.state;
+    return s.polaroids.some((o) => /^blob:/.test(o.src || '')) || /^blob:/.test(s.signature.src || '');
+  }
+
+  // The writer has made this letter their own: worth a "Start a new letter".
+  letterHasWork() { return (!this.pristine() && !this.blank()) || this.ownPictures(); }
+
+  // Leaving would lose something, or the writer would want to be asked first.
+  leaveLoses() { return this.letterHasWork() || (!!this.state.backdrop && this.state.backdrop.id === 'own'); }
+
+  // The browser asks before the page is closed or reloaded — but the listener is
+  // only attached while there is something to ask about, so a fresh visit keeps
+  // the browser's instant back/forward cache.
+  syncLeaveGuard() {
+    const want = this.leaveLoses();
+    if (want === !!this.guarding) return;
+    this.guarding = want;
+    if (want) window.addEventListener('beforeunload', this.onBeforeUnload);
+    else window.removeEventListener('beforeunload', this.onBeforeUnload);
+  }
+
+  onBeforeUnload = (e) => {
+    this.flushDraft();
+    e.preventDefault();
+    e.returnValue = '';
+    return '';
+  };
+
+  // The letter on this device, cleared: one blank sheet, a blank typewriter page,
+  // nothing pinned or signed. The paper, the hand, the desk, the envelope and its
+  // seal are the writer's preferences and stay. Two presses, like every
+  // replacement in the app.
+  newLetter() {
+    if (!this.state.confirmNew) { this.arm('confirmNew'); return; }
+    if (!this.ripe('confirmNew')) return;
+    clearTimeout(this.flashT.confirmNew);
+    const s = this.state;
+    s.polaroids.forEach((o) => { if (o.src) this.revoke(o.src); });
+    if (s.signature.src) this.revoke(s.signature.src);
+    this.navEpoch += 1; // anything still turning a sheet of the old letter stands down
+    this.sheetBusy = false;
+    this.setState((v) => ({
+      confirmNew: false,
+      sheets: [sheetOf()], sheetIdx: 0, side: 'front', full: false,
+      stickers: [], polaroids: [], selected: null,
+      signature: { on: false, src: '' },
+      envAddress: ['', '', ''],
+      twText: '',
+      opened: false, flipped: false, flipping: false, sealBroken: false,
+      docSeq: v.docSeq + 1,
+    }));
+  }
+
+  // — a two-press confirm —
+
+  arm(field) {
+    this.armedAt[field] = performance.now();
+    this.transient(field, true, 5000);
+  }
+
+  ripe(field) { return performance.now() - (this.armedAt[field] || 0) >= CONFIRM_GAP; }
+
+  // — the double-click guard —
+
+  // Swallow the second press of a double-click (or a keyboard press) that lands
+  // just after the screen changed: it was meant for the button that has gone.
+  // Clicks the app makes itself (a hidden file input's) are never touched.
+  onRootClick = (e) => {
+    const ne = e.nativeEvent;
+    if (!ne || !ne.isTrusted) return;
+    const since = performance.now() - this.movedAt;
+    if (since < SETTLE_ANY || (e.detail >= 2 && since < SETTLE_DOUBLE) || (e.detail === 0 && since < SETTLE_KEY)) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
+
+  // — window size —
+
+  // The step trail comes back on a wider window, and a smaller sheet may now be
+  // full: re-place the one and re-measure the other, at most once a frame —
+  // on a window resize, and whenever the field itself changes size.
+  onResize = () => {
+    if (this.resizeRaf) return;
+    this.resizeRaf = requestAnimationFrame(() => {
+      this.resizeRaf = 0;
+      this.placeStepBar();
+      this.checkFull();
+    });
+  };
+
+  // Whether the writing has run off the sheet: a fixed-height multi-column box
+  // overflows along the INLINE axis, so a full diary spread grows scrollWidth,
+  // not scrollHeight — test both, on whichever text element this screen has
+  // (the editor on 3, the reader's copy on 4 and 5).
+  measureFull() {
+    const surf = this.surfRef.current;
+    const el = surf && surf.querySelector('[data-text]');
+    const over = !!el && (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2);
+    // The untouched sample letter is the app's text, not the writer's: where a
+    // sheet is smaller than the one it was written for (the envelope screen's
+    // half-height sheet, a phone's short landscape sheet, a large-type paper) it
+    // runs past the end, but that is no reason to open on a warning. The
+    // writer's own words are measured as always.
+    return over && !this.pristine();
+  }
+
+  checkFull() {
+    const full = this.measureFull();
+    if (full !== this.state.full) this.setState({ full });
+  }
+
+  // — fetched ahead —
+
+  // Pictures the next screen will want, fetched while the browser is idle, so
+  // they are in hand when that screen flies them in.
+  warmImages(urls) {
+    const todo = urls.filter((u) => u && !this.warmed.has(u));
+    if (!todo.length) return;
+    todo.forEach((u) => this.warmed.add(u));
+    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 600));
+    idle(() => todo.forEach((u) => { const img = new Image(); img.decoding = 'async'; img.src = u; }));
+  }
+
+  warmNext(to) {
+    const s = this.state;
+    const src = (key) => (OBJECTS[key] ? R(OBJECTS[key].src) : null);
+    if (to === 1) {
+      // the chooser's second screen, and the sheet the typewriter winds in
+      this.warmImages([DIARY_HERO, POSTCARD_HERO, R((MACHINE_SHEETS[s.twSheet] || MACHINE_SHEETS[0]).img)]);
+    } else if (to === 2) {
+      // the open book a diary starts on, and what is pinned to the letter
+      this.warmImages([R(SURFACES.diary[0].img)]
+        .concat(s.stickers.map((k) => src(k.kind)), s.polaroids.map((o) => (o.src ? R(o.src) : null))));
+    } else if (to === 3) {
+      // the envelope step: the envelope itself, its seal and its stamp
+      const env = ENVELOPES.find((e) => e.id === s.envId);
+      const stamp = (STAMPS[s.country] || [])[s.stampIdx];
+      this.warmImages([env && env.img ? R(env.img) : null, src(s.seal), stamp ? src(stamp.obj) : null]);
+    }
   }
 
   // — motion plumbing —
@@ -279,10 +535,13 @@ export default class App extends React.Component {
 
   syncDoc() {
     const el = this.writeRef.current;
-    if (!el) { this._docKey = null; return; }
+    // An accent or IME composition cut off by leaving the screen never sends its
+    // compositionend; without this every later keystroke would be ignored.
+    if (!el) { this._docKey = null; this.composing = false; return; }
     const key = this.docKey();
     if (this._docKey === key) return;
     this._docKey = key;
+    this.composing = false;
     el.textContent = this.activeText();
   }
 
@@ -302,13 +561,31 @@ export default class App extends React.Component {
     }, typeof extra === 'function' ? extra(s) : extra), done);
   }
 
+  // One sheet motion at a time. A second Turn over, page or paper pressed while
+  // the sheet is still moving is ignored, rather than stacking a second motion
+  // on the first and jolting it back to the start. Freed when the motion
+  // settles, or by any move to another screen.
+  sheetMove(run) {
+    if (this.sheetBusy) return;
+    this.sheetBusy = true;
+    const epoch = this.navEpoch;
+    const free = () => { if (this.navEpoch === epoch) this.sheetBusy = false; };
+    let p = null;
+    try { p = run(); } finally { Promise.resolve(p).then(free, free); }
+  }
+
   // A fresh sheet on top of the stack, turned to its front. From the envelope or
   // the send screen this also goes back to the writing, which is the point of it.
   addPage() {
     const add = (s) => ({ sheets: s.sheets.concat([sheetOf()]), sheetIdx: s.sheets.length, side: 'front', full: false, selected: null });
-    if (this.state.screen !== 3) { this.goBack(3); this.setState(add); return; }
+    if (this.state.screen !== 3) {
+      if (this.popPending) return;
+      this.goBack(3);
+      this.setState(add);
+      return;
+    }
     const epoch = this.navEpoch;
-    M.pageTurn(this.q('[data-m-sheet]'), 1, () => this.swap(epoch, add));
+    this.sheetMove(() => M.pageTurn(this.q('[data-m-sheet]'), 1, () => this.swap(epoch, add)));
   }
 
   turnTo(idx) {
@@ -316,12 +593,14 @@ export default class App extends React.Component {
     const to = clamp(idx, 0, s.sheets.length - 1);
     if (to === s.sheetIdx) return;
     const epoch = this.navEpoch;
-    M.pageTurn(this.q('[data-m-sheet]'), to > s.sheetIdx ? 1 : -1, () => this.swap(epoch, { sheetIdx: to, side: 'front', selected: null }));
+    // a new sheet in the reader's hands starts unturned, so its "more on the back" can show
+    this.sheetMove(() => M.pageTurn(this.q('[data-m-sheet]'), to > s.sheetIdx ? 1 : -1,
+      () => this.swap(epoch, { sheetIdx: to, side: 'front', selected: null, flipped: false })));
   }
 
   turnOver() {
     const epoch = this.navEpoch;
-    M.turn(this.q('[data-m-sheet]'), () => this.swap(epoch, (v) => ({ side: v.side === 'front' ? 'back' : 'front', selected: null })));
+    this.sheetMove(() => M.turn(this.q('[data-m-sheet]'), () => this.swap(epoch, (v) => ({ side: v.side === 'front' ? 'back' : 'front', selected: null }))));
   }
 
   // — navigation —
@@ -331,12 +610,17 @@ export default class App extends React.Component {
   apply(screen, patch) {
     this.navEpoch += 1;
     this.snap = this.snapshot();
+    this.sheetBusy = false;
     this.setState((s) => {
-      const next = { screen, selected: null, franking: false };
+      // a confirm armed on one screen is not an answer on the next
+      const next = { screen, selected: null, franking: false, confirmSend: false, confirmNew: false };
       if (s.screen === 5 && screen !== 5) Object.assign(next, { side: 'front', opened: false, flipped: false, flipping: false, sealBroken: false });
       if (screen === 1) Object.assign(next, { opened: false, flipped: false, sealBroken: false });
       const medium = (patch && patch.medium) || s.medium;
       if (screen === 4 && !ENVELOPED[medium]) next.screen = 3;
+      // The reader always starts at the front of the sheet, whichever side the
+      // writer last left up — else the hint offers "more on the back" over the back.
+      if (next.screen === 5 && s.screen !== 5) Object.assign(next, { side: 'front', flipped: false, flipping: false });
       return Object.assign(next, patch);
     });
     if (screen === 3) this.warmFaces();
@@ -351,10 +635,20 @@ export default class App extends React.Component {
     window.history.pushState({ td: n.idx, screen }, '');
   }
 
+  // history.go() lands later, on popstate. Until it does, a second Back would be
+  // counted from the screen being left and go one step too far, so it waits.
   goBack(screen) {
+    if (this.popPending) return;
     const n = this.nav;
     for (let j = n.idx - 1; j >= 0; j -= 1) {
-      if (n.screens[j] === screen) { window.history.go(j - n.idx); return; }
+      if (n.screens[j] === screen) {
+        this.popPending = true;
+        clearTimeout(this.popT);
+        // a go() the browser drops never fires popstate; don't leave Back dead
+        this.popT = setTimeout(() => { this.popPending = false; }, 1000);
+        window.history.go(j - n.idx);
+        return;
+      }
     }
     this.apply(screen);
     n.screens[n.idx] = screen;
@@ -364,6 +658,8 @@ export default class App extends React.Component {
   // Things that will not survive the move step away first: going back to the
   // writing, the envelope leaves the desk before the screen changes.
   leaveTo(screen) {
+    // not while a Back is already on its way: the envelope would fade for nothing
+    if (this.popPending) return;
     const s = this.state;
     const out = [];
     if ((s.screen === 4 || s.screen === 5) && screen <= 3) { const w = this.q('[data-m-envwrap]'); if (w) out.push(w); }
@@ -378,6 +674,8 @@ export default class App extends React.Component {
   }
 
   onPop = (e) => {
+    this.popPending = false;
+    clearTimeout(this.popT);
     const st = e.state;
     if (!st || typeof st.td !== 'number') return;
     this.nav.idx = st.td;
@@ -407,10 +705,9 @@ export default class App extends React.Component {
   hasLetter() { return this.state.sheets.some((sh) => (sh.front + sh.back).trim()); }
 
   sendAsLetter() {
-    if (this.hasLetter() && !this.state.confirmSend) {
-      this.transient('confirmSend', true, 5000);
-      return;
-    }
+    if (this.hasLetter() && !this.state.confirmSend) { this.arm('confirmSend'); return; }
+    // the other half of a double-click is not an answer
+    if (this.state.confirmSend && !this.ripe('confirmSend')) return;
     clearTimeout(this.flashT.confirmSend);
     const cap = this.limit();
     const t = this.state.twText;
@@ -441,11 +738,20 @@ export default class App extends React.Component {
   // The calls and their numbers are the Claude Design motion layer's, screen by screen.
 
   enterScreen(from, to) {
+    // the screen really changed: the double-click guard counts from here
+    this.movedAt = performance.now();
     const snap = this.snap || {};
     const hand = this.handoff;
     this.snap = null;
     this.handoff = null;
     this.stopAll();
+    this.warmNext(to);
+    // a kept letter's photographed desk comes back the first time the desk shows
+    if (this.pendingBackdrop && to >= 3 && to <= 5) {
+      const b = this.pendingBackdrop;
+      this.pendingBackdrop = null;
+      this.pickBackdrop(b);
+    }
     const intro = this.firstEntry;
     this.firstEntry = false;
     if (intro) M.intro(this.qa('[data-m-letter]'));
@@ -580,8 +886,10 @@ export default class App extends React.Component {
     }
     if (s.screen === 5 && ps.opened !== s.opened) { if (s.opened) this.afterOpen(); else this.afterReseal(); }
     if (s.copied && s.copied !== ps.copied) M.roll(this.q('[data-m-word="copy-' + s.copied + '"]'));
+    if (s.copyFail && s.copyFail !== ps.copyFail) M.shake(this.q('[data-m-word="copy-' + s.copyFail + '"]'));
     if (s.full && !ps.full) M.attention(this.q('[data-m-word="full"]'));
     if (s.confirmSend && !ps.confirmSend) M.shake(this.q('[data-m-word="send-letter"]') || this.q('[data-m-primary]'));
+    if (s.confirmNew && !ps.confirmNew) M.shake(this.q('[data-m-word="new"]'));
     if (s.fileError && !ps.fileError) M.shake(this.q('[data-m-word="file"]'));
     if (ps.sheetIdx !== s.sheetIdx || ps.sheets.length !== s.sheets.length) M.roll(this.q('[data-m-sheetlabel]'));
     if (ps.side !== s.side) M.roll(this.q('[data-m-status]'));
@@ -712,11 +1020,11 @@ export default class App extends React.Component {
 
   // The reader turns the sheet over to read its back.
   flipForReader() {
-    if (this.state.flipping) return;
+    if (this.state.flipping || this.sheetBusy) return;
     const epoch = this.navEpoch;
     this.setState({ flipping: true });
-    M.turn(this.q('[data-m-sheet]'), () => this.swap(epoch, (v) => ({ side: v.side === 'front' ? 'back' : 'front', flipped: true })))
-      .then(() => { if (this.stay(epoch)) this.setState({ flipping: false }); });
+    this.sheetMove(() => M.turn(this.q('[data-m-sheet]'), () => this.swap(epoch, (v) => ({ side: v.side === 'front' ? 'back' : 'front', flipped: true })))
+      .then(() => { if (this.stay(epoch)) this.setState({ flipping: false }); }));
   }
 
   // — the typewriter —
@@ -781,9 +1089,14 @@ export default class App extends React.Component {
       const epoch = this.navEpoch;
       const others = this.qa('[data-m-choice]').filter((b) => b !== btn);
       const cap = btn.querySelector('[data-m-caption]');
-      M.leave(others.concat(cap ? [cap] : []), { duration: 260 }).then(() => {
+      const faded = others.concat(cap ? [cap] : []);
+      M.leave(faded, { duration: 260 }).then(() => {
         this.leaving = false;
-        if (this.stay(epoch)) go(); else this.handoff = null;
+        if (this.stay(epoch)) { go(); return; }
+        // The pick was called off (the wordmark, or Back, pressed mid-step):
+        // bring back what stepped away, or it would stay faded on the desk.
+        this.handoff = null;
+        faded.forEach((el) => M.reset(el));
       });
     };
   }
@@ -800,6 +1113,13 @@ export default class App extends React.Component {
   // — keys —
 
   onKey = (e) => {
+    // A held Enter repeats, and each repeat presses whatever button has focus —
+    // after a screen change that is the next screen's button. One press per press.
+    const t = e.target;
+    if (e.repeat && (e.key === 'Enter' || e.key === ' ') && t && t.closest && t.closest('button, [role="button"]')) {
+      e.preventDefault();
+      return;
+    }
     const s = this.state;
     if (s.screen === 6) {
       const key = e.key === ' ' ? ' ' : (e.key || '').toUpperCase();
@@ -1114,7 +1434,10 @@ export default class App extends React.Component {
     });
   }
 
+  // Every desk pick bumps bgSeq. A picture still loading from an earlier pick
+  // checks it when it arrives and stands down, so the latest choice always wins.
   pickDesk(hex) {
+    this.bgSeq += 1;
     if (this.state.backdrop) this.revokeLater(this.state.backdrop.url);
     this.setState({ desk: hex, backdrop: null, backdropNote: '' });
   }
@@ -1122,12 +1445,14 @@ export default class App extends React.Component {
   // One of the forty-seven. It fades up once the picture has loaded — the same
   // fetch that tells us its average colour, so the ink turns with it.
   pickBackdrop(b) {
+    this.bgSeq += 1;
+    const seq = this.bgSeq;
     if (this.state.backdrop) this.revokeLater(this.state.backdrop.url);
     const url = R(b.img);
     this.setState({ backdrop: { url, id: b.id, dark: false }, backdropNote: '' });
     const img = new Image();
     img.onload = () => {
-      if (!this.state.backdrop || this.state.backdrop.id !== b.id) return;
+      if (seq !== this.bgSeq) return;
       let dark = false;
       try { dark = isDark(avgHex(img)); } catch (err) { /* unreadable: keep the dark ink */ }
       this.showBg(url);
@@ -1135,16 +1460,27 @@ export default class App extends React.Component {
         ? { backdrop: Object.assign({}, s.backdrop, { dark }) }
         : null));
     };
+    // a picture that never arrives gives the desk its colour back, and says so
+    img.onerror = () => {
+      if (seq !== this.bgSeq) return;
+      this.setState((s) => (s.backdrop && s.backdrop.id === b.id
+        ? { backdrop: null, backdropNote: "That backdrop couldn't be loaded." }
+        : null));
+    };
     img.src = url;
   }
 
   // An own backdrop must be HD. Its average colour decides the field's ink.
+  // It only counts as the latest pick once it has loaded and passed — so a
+  // too-small picture never cancels the backdrop that was already on its way.
   takeBackdrop(file) {
     if (!file) return;
     if (!file.type.startsWith('image/')) { this.setState({ backdropNote: 'That file is not a picture.' }); return; }
+    const seq = this.bgSeq;
     const url = this.own(file);
     const img = new Image();
     img.onload = () => {
+      if (seq !== this.bgSeq) { this.revoke(url); return; } // something else was picked meanwhile
       const w = img.naturalWidth;
       const h = img.naturalHeight;
       if (Math.max(w, h) < HD_MIN.long || Math.min(w, h) < HD_MIN.short) {
@@ -1152,13 +1488,16 @@ export default class App extends React.Component {
         this.setState({ backdropNote: `That picture is ${w} × ${h}. Use one at least ${HD_MIN.long} × ${HD_MIN.short}.` });
         return;
       }
+      this.bgSeq += 1;
       if (this.state.backdrop) this.revokeLater(this.state.backdrop.url);
-      this.setState({ backdrop: { url, id: 'own', dark: isDark(avgHex(img)) }, backdropNote: '' });
+      let dark = false;
+      try { dark = isDark(avgHex(img)); } catch (err) { /* unreadable: keep the dark ink */ }
+      this.setState({ backdrop: { url, id: 'own', dark }, backdropNote: '' });
       this.showBg(url);
     };
     img.onerror = () => {
       this.revoke(url);
-      this.setState({ backdropNote: "That file couldn't be opened as a picture." });
+      if (seq === this.bgSeq) this.setState({ backdropNote: "That file couldn't be opened as a picture." });
     };
     img.src = url;
   }
@@ -1176,28 +1515,53 @@ export default class App extends React.Component {
     prepareAll().then(() => this.setState((s) => ({ fontsTick: s.fontsTick + 1 })));
   }
 
+  // A face loads before it is used. If another is picked while this one is
+  // still loading, the later pick wins even when the earlier face lands last.
   pickFont(f) {
-    prepareFont(f).catch(() => null).then(() => this.setState({ fontId: f.id }));
+    this.fontWant = f.id;
+    prepareFont(f).catch(() => null).then(() => { if (this.fontWant === f.id) this.setState({ fontId: f.id }); });
   }
 
   // — sharing —
 
   // A value that shows for a moment and then goes back to normal — the copy
-  // words' confirmation, the file-read error, the send confirmation.
+  // words' confirmation and refusal, the file-read error, the confirms.
   transient(field, value, ms) {
     clearTimeout(this.flashT[field]);
     this.setState({ [field]: value });
-    this.flashT[field] = setTimeout(() => this.setState({ [field]: field === 'copied' ? null : false }), ms);
+    this.flashT[field] = setTimeout(() => this.setState({ [field]: field === 'copied' || field === 'copyFail' ? null : false }), ms);
   }
 
   // `key` names the word that was pressed, so WhatsApp reporting success no
-  // longer makes the separate "Copy the link" word claim it instead.
+  // longer makes the separate "Copy the link" word claim it instead. It says
+  // "Copied" only once the clipboard has actually taken the text; if the
+  // browser refuses, the older copy command is tried, and failing that the
+  // word says so.
   copy(text, key) {
-    try {
-      const w = navigator.clipboard && navigator.clipboard.writeText(text);
-      if (w && w.catch) w.catch(() => {});
-    } catch (err) { /* clipboard unavailable */ }
-    this.transient('copied', key, 1600);
+    const ok = () => {
+      clearTimeout(this.flashT.copyFail);
+      if (this.state.copyFail) this.setState({ copyFail: null });
+      this.transient('copied', key, 1600);
+    };
+    const fail = () => this.transient('copyFail', key, 2400);
+    const legacy = () => {
+      const back = document.activeElement;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none';
+      document.body.appendChild(ta);
+      let done = false;
+      try { ta.select(); done = document.execCommand('copy'); } catch (err) { done = false; }
+      ta.remove();
+      if (back && back.focus) back.focus({ preventScroll: true });
+      return done;
+    };
+    let w = null;
+    try { w = navigator.clipboard && navigator.clipboard.writeText(text); } catch (err) { w = null; }
+    if (w && w.then) w.then(ok, () => (legacy() ? ok() : fail()));
+    else if (legacy()) ok();
+    else fail();
   }
 
   // A plain-text file wound into the machine, in place of typing it out.
@@ -1207,10 +1571,11 @@ export default class App extends React.Component {
     if (!f) return;
     const fr = new FileReader();
     fr.onload = () => {
-      this.setState({ twText: String(fr.result || '').slice(0, 4000) }, () => M.inkReveal(this.twRef.current, { duration: 1000 }));
-      // put the keyboard back on the paper, or the next keystroke goes nowhere
-      const ta = this.twRef.current;
-      if (ta) ta.focus();
+      // put the keyboard back on the paper, at the end of the file, or the next keystroke goes nowhere
+      this.setState({ twText: String(fr.result || '').slice(0, 4000) }, () => {
+        this.paperReady();
+        M.inkReveal(this.twRef.current, { duration: 1000 });
+      });
     };
     fr.onerror = () => this.transient('fileError', true, 3000);
     fr.readAsText(f);
@@ -1221,7 +1586,11 @@ export default class App extends React.Component {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'tidings.txt';
+    // in the page while it is clicked: Firefox ignores a click on a detached link
+    a.style.display = 'none';
+    document.body.appendChild(a);
     a.click();
+    a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 
@@ -1367,7 +1736,7 @@ export default class App extends React.Component {
           pick: () => {
             if (o.id === this.state.paperId) return;
             const epoch = this.navEpoch;
-            M.swapPaper(this.q('[data-m-sheet]'), () => this.swap(epoch, { paperId: o.id }));
+            this.sheetMove(() => M.swapPaper(this.q('[data-m-sheet]'), () => this.swap(epoch, { paperId: o.id })));
           },
         })),
       });
@@ -1442,6 +1811,15 @@ export default class App extends React.Component {
       counter = tw + ' / ' + cap;
       primary = this.primary('Done', () => this.go(ENVELOPED[s.medium] ? 4 : 5, { opened: false, flipped: false }));
     }
+    // The start screen's bar is otherwise empty: the one place to put a letter
+    // kept on this device aside, offered only once there is one of the writer's own.
+    if (s.screen === 1 && this.letterHasWork()) {
+      toggles.push(this.word(s.confirmNew ? 'Clear your letter?' : 'Start a new letter', () => this.newLetter(), {
+        key: 'new', quiet: !s.confirmNew, on: s.confirmNew, title: 'Clears the letter kept on this device',
+      }));
+    }
+    // "Copied" only when it was; "Couldn't copy" when the clipboard said no.
+    const copyWord = (key, idle, done) => (s.copied === key ? done : (s.copyFail === key ? "Couldn't copy" : idle));
     if (isS4) {
       menus.push({
         id: 'envelope', label: 'Envelope', width: 260, maxHeight: 520, style: this.word('Envelope').style,
@@ -1466,14 +1844,14 @@ export default class App extends React.Component {
       }
       if (s.full) toggles.push(this.word('Writing runs off this sheet — add another', () => this.addPage(), { key: 'full', title: 'Back to the writing, on a fresh sheet' }));
       toggles.push(this.word('Keep writing', () => this.leaveTo(3), { key: 'keep', quiet: true }));
-      toggles.push(this.word(s.copied === 'link' ? 'Link copied' : 'Copy the link', () => this.copy(LINK, 'link'), { key: 'copy-link', quiet: true }));
+      toggles.push(this.word(copyWord('link', 'Copy the link', 'Link copied'), () => this.copy(LINK, 'link'), { key: 'copy-link', quiet: s.copyFail !== 'link', on: s.copyFail === 'link' }));
       primary = this.primary('Send it', () => this.sendIt());
     }
     if (isS5) {
       if (s.full) toggles.push(this.word('Writing runs off this sheet — add another', () => this.addPage(), { key: 'full', title: 'Back to the writing, on a fresh sheet' }));
-      toggles.push(this.word(s.copied === 'link' ? 'Link copied' : 'Copy the link', () => this.copy(LINK, 'link'), { key: 'copy-link', quiet: true }));
+      toggles.push(this.word(copyWord('link', 'Copy the link', 'Link copied'), () => this.copy(LINK, 'link'), { key: 'copy-link', quiet: s.copyFail !== 'link', on: s.copyFail === 'link' }));
       ['WhatsApp', 'Mail', 'Messages'].forEach((t) => toggles.push(
-        this.word(s.copied === t ? 'Copied' : t, () => this.copy(LINK, t), { key: 'copy-' + t, quiet: true, title: 'Copy the link for ' + t }),
+        this.word(copyWord(t, t, 'Copied'), () => this.copy(LINK, t), { key: 'copy-' + t, quiet: s.copyFail !== t, on: s.copyFail === t, title: 'Copy the link for ' + t }),
       ));
       toggles.push(this.word('Seal it again', () => this.reseal(), { key: 'reseal', quiet: true }));
     }
@@ -1501,7 +1879,7 @@ export default class App extends React.Component {
     }
     if (isS7) {
       toggles.push(this.word('Download as text', () => this.download(), { key: 'download', quiet: true }));
-      toggles.push(this.word(s.copied === 'text' ? 'Copied' : 'Copy the text', () => this.copy(s.twText, 'text'), { key: 'copy-text', quiet: true }));
+      toggles.push(this.word(copyWord('text', 'Copy the text', 'Copied'), () => this.copy(s.twText, 'text'), { key: 'copy-text', quiet: s.copyFail !== 'text', on: s.copyFail === 'text' }));
       counter = words(s.twText) + ' words';
       primary = this.primary(s.confirmSend ? 'Replace your letter?' : 'Send as a letter', () => this.sendAsLetter());
     }
@@ -1624,8 +2002,9 @@ export default class App extends React.Component {
         position: 'relative', zIndex: 1, flex: 'none', color: INK, '--color-text': INK,
         // A floor that keeps the type readable — but capped at the width that
         // still fits the field's height, so a short window shrinks the sheet
-        // instead of pushing it off the bottom and forcing a scroll.
-        minWidth: 'min(' + (isS3 ? Math.min(p.maxW, Math.round(1200 / p.fs)) : 320) + 'px, ' + fitWidth + ')',
+        // instead of pushing it off the bottom and forcing a scroll, and at the
+        // column's own width, so a phone's narrow screen never cuts its sides off.
+        minWidth: 'min(' + (isS3 ? Math.min(p.maxW, Math.round(1200 / p.fs)) : 320) + 'px, ' + fitWidth + ', 100%)',
         width: 'min(100%, ' + p.maxW + 'px, ' + fitWidth + ')',
         aspectRatio: '1 / ' + p.aspect,
         containerType: 'inline-size',
@@ -1684,6 +2063,10 @@ export default class App extends React.Component {
       surfRef: this.surfRef,
       surfaceMouseDown: isS3 ? (e) => this.clickToType(e) : undefined,
       surfaceClick: () => { if (isS5 && canFlip) this.flipForReader(); },
+      // the reader's sheet turns over from the keyboard as well as the mouse
+      sheetButton: isS5 && opened && canFlip ? {
+        role: 'button', tabIndex: 0, 'aria-label': 'Turn the sheet over', onKeyDown: pressKeys(() => this.flipForReader()),
+      } : null,
 
       stickers: s.stickers.filter((k) => OBJECTS[k.kind]).map((k) => {
         const o = OBJECTS[k.kind];
@@ -1782,6 +2165,10 @@ export default class App extends React.Component {
       },
 
       envelopeClick: () => this.envelopeClick(),
+      // …and the sealed envelope opens from the keyboard
+      envButton: isS5 && envOn && !s.opened ? {
+        role: 'button', tabIndex: 0, 'aria-label': 'Open the envelope', onKeyDown: pressKeys(() => this.envelopeClick()),
+      } : null,
       // The cancellation: on the reader's envelope, and on the writer's only while
       // it is being struck on the way out. Its ring sits over the stamp's inner
       // edge and spills onto the envelope; its bars trail away to the left. Placed
@@ -1814,6 +2201,7 @@ export default class App extends React.Component {
       envColour: s.envColour,
       envColours: ['#f7f5f2', '#efece7', '#e2ded7', '#d8d5d2', '#cfe3ea', '#f2dbe6'].map((c) => ({
         title: c, pick: () => this.setState({ envColour: c }),
+        label: 'Envelope colour ' + c, on: s.envColour === c, onKeyDown: pressKeys(() => this.setState({ envColour: c })),
         style: { display: 'block', width: '22px', height: '22px', borderRadius: '50%', background: c, cursor: 'pointer', transition: 'transform 200ms cubic-bezier(.34,1.45,.62,1), box-shadow 200ms ease', boxShadow: s.envColour === c ? '0 0 0 1.5px var(--color-accent), 0 1px 2px color-mix(in srgb, #201e1d 24%, transparent)' : '0 1px 2px color-mix(in srgb, #201e1d 24%, transparent)' },
       })),
       setEnvColour: (hex) => this.setState({ envColour: hex }),
@@ -1824,6 +2212,7 @@ export default class App extends React.Component {
         key: st.obj + i,
         img: R(OBJECTS[st.obj].src), title: s.country + ' ' + st.value,
         pick: () => this.setState({ stampIdx: i }),
+        on: s.stampIdx === i, onKeyDown: pressKeys(() => this.setState({ stampIdx: i })),
         style: { display: 'block', width: '24px', height: 'auto', cursor: 'pointer', opacity: s.stampIdx === i ? 1 : 0.42, filter: 'drop-shadow(0 2px 3px color-mix(in srgb, #201e1d 24%, transparent))', transition: 'transform 240ms cubic-bezier(.34,1.45,.62,1), opacity 200ms ease' },
       })),
 
@@ -1903,7 +2292,7 @@ export default class App extends React.Component {
   render() {
     const v = this.renderVals();
     return (
-      <div ref={this.rootRef} style={v.rootStyle}>
+      <div ref={this.rootRef} style={v.rootStyle} onClickCapture={this.onRootClick}>
         <Header v={v} />
 
         {/* The pointer's light lands on this subtree only (motion.track), so a

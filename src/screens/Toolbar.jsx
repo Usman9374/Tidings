@@ -24,7 +24,10 @@ export default function Toolbar({ v }) {
           {v.showColours && (
             <>
               {v.envColours.map((c) => (
-                <span key={c.title} data-m-tool="" onClick={c.pick} title={c.title} className="td-dot" style={c.style} />
+                <span
+                  key={c.title} data-m-tool="" onClick={c.pick} title={c.title} className="td-dot" style={c.style}
+                  role="button" tabIndex={0} aria-label={c.label} aria-pressed={c.on} onKeyDown={c.onKeyDown}
+                />
               ))}
               <Menu
                 label={<span aria-hidden="true" style={wheelDot} />} title="Any colour" chevron={false} width={204}
@@ -42,11 +45,14 @@ export default function Toolbar({ v }) {
           )}
 
           {v.stamps.map((s) => (
-            <img key={s.key} data-m-tool="" src={s.img} alt={s.title} draggable="false" onClick={s.pick} title={s.title} className="td-stamp" style={s.style} />
+            <img
+              key={s.key} data-m-tool="" src={s.img} alt={s.title} draggable="false" onClick={s.pick} title={s.title} className="td-stamp" style={s.style}
+              role="button" tabIndex={0} aria-pressed={s.on} onKeyDown={s.onKeyDown}
+            />
           ))}
 
           <select
-            data-m-tool="" value={v.country} onChange={v.setCountry} className="td-ink"
+            data-m-tool="" value={v.country} onChange={v.setCountry} className="td-ink" aria-label="Stamp country"
             style={{
               background: 'none', border: 0, padding: 0, cursor: 'pointer', fontSize: '11px',
               letterSpacing: '0.12em', textTransform: 'uppercase',
@@ -75,9 +81,11 @@ export default function Toolbar({ v }) {
           <span data-m-tool="" aria-hidden="true" style={{ width: '1px', height: '16px', background: 'color-mix(in srgb, var(--color-text) 18%, transparent)' }} />
         )}
 
+        {/* keyed by what the word does, not what it says: "Copy the link" turning
+            into "Link copied" must not swap the button out from under the keyboard */}
         {v.toggles.map((w) => (
           <button
-            key={w.label} type="button" onClick={w.go} title={w.title} aria-pressed={w.pressed}
+            key={w.key || w.label} type="button" onClick={w.go} title={w.title} aria-pressed={w.pressed}
             data-m-tool="" data-m-word={w.key} className="td-word" style={w.style}
           >{w.label}</button>
         ))}
