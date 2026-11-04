@@ -1,12 +1,25 @@
 import ImageSlot from '../components/ImageSlot';
 import Transformable from '../components/Transformable';
+import Postmark from '../components/Postmark';
 
 const hiddenInput = { position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' };
+const fxLayer = { position: 'absolute', inset: 0, pointerEvents: 'none' };
+
+// Darkens the sheet as it turns away from the light, mid-turn (motion.turn).
+const shadeStyle = {
+  position: 'absolute', inset: 0, zIndex: 1002, pointerEvents: 'none', opacity: 0,
+  background: 'linear-gradient(90deg, rgba(32,30,29,.30), rgba(32,30,29,.06) 62%, rgba(255,255,255,.10))',
+};
 
 /**
  * Screens 3–5 — the writing surface itself, everything pinned to it, and the
  * envelope it travels in. The column carries min-height:100% with its content
  * centred, which is what keeps the sheet in the middle of the field.
+ *
+ * The column is also the stage the motion plays on: its perspective gives the
+ * sheet's turn and the envelope's flight their depth, and it clips what flies
+ * past its edges (the field already clipped there) so a letter being posted
+ * away never adds a scrollbar that would resize everything mid-flight.
  */
 export default function Desk({ v }) {
   if (!v.isDesk) return null;
@@ -15,9 +28,10 @@ export default function Desk({ v }) {
     <div style={{
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
       gap: '20px', width: '100%', minHeight: '100%', padding: '6px 26px 10px',
+      perspective: '1700px', overflow: 'clip',
     }}>
       {v.showLetter && (
-        <div ref={v.surfRef} onMouseDown={v.surfaceMouseDown} onClick={v.surfaceClick} style={v.surfaceStyle}>
+        <div ref={v.surfRef} data-m-sheet="" onMouseDown={v.surfaceMouseDown} onClick={v.surfaceClick} style={v.surfaceStyle}>
           <div style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
             <img src={v.paperSrc} alt="" draggable="false" style={v.paperImgStyle} />
           </div>
@@ -47,7 +61,7 @@ export default function Desk({ v }) {
               ref={v.writeRef}
               contentEditable="plaintext-only"
               suppressContentEditableWarning
-              role="textbox" aria-multiline="true" aria-label="Your letter" data-text=""
+              role="textbox" aria-multiline="true" aria-label="Your letter" data-text="" data-m-ink=""
               spellCheck={v.spell}
               onInput={v.onWrite}
               onCompositionStart={v.onCompositionStart}
@@ -56,7 +70,10 @@ export default function Desk({ v }) {
             />
           )}
 
-          {v.readOnly && <div data-text="" style={v.readStyle}>{v.shownText}</div>}
+          {v.readOnly && <div data-text="" data-m-ink="" style={v.readStyle}>{v.shownText}</div>}
+
+          {/* where the pen comes down when the writer clicks blank paper (flourish.nib) */}
+          {v.editable && <div data-f-nib="" aria-hidden="true" style={{ ...fxLayer, zIndex: 3, overflow: 'hidden' }} />}
 
           {v.stickers.map((k) => (
             <Transformable key={k.id} {...k.t}>
@@ -94,26 +111,29 @@ export default function Desk({ v }) {
           ))}
 
           {v.signature && (
-            <div data-obj="" style={v.sigStyle}>
+            <div data-obj="" data-m-sig="" style={v.sigStyle}>
               <ImageSlot
                 src={v.signatureSrc} onFile={v.setSignature} fit="contain" placeholder="Add your signature"
                 interactive={v.editable} pickOnClick={v.editable}
               />
             </div>
           )}
+
+          <div aria-hidden="true" style={v.glareStyle} />
+          <div data-m-shade="" aria-hidden="true" style={shadeStyle} />
         </div>
       )}
 
       {v.showEnvelope && (
-        <div style={v.envWrapStyle}>
-          <div onClick={v.envelopeClick} style={v.envStyle}>
+        <div data-m-envwrap="" style={v.envWrapStyle}>
+          <div data-m-env="" onClick={v.envelopeClick} style={v.envStyle}>
             {v.envImgSrc && (
               <img
                 src={v.envImgSrc} alt="An envelope" draggable="false"
                 style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', zIndex: 1 }}
               />
             )}
-            {v.envFlapStyle && <div style={v.envFlapStyle} />}
+            {v.envFlapStyle && <div data-m-flap="" style={v.envFlapStyle} />}
             {/* The address keeps clicks to itself only while it can be typed in.
                 On the reader's screen that was swallowing the click that opens
                 the envelope, so an addressed envelope could not be opened. */}
@@ -129,13 +149,16 @@ export default function Desk({ v }) {
                 ))}
               </div>
             )}
-            {v.envStamp && <img src={v.envStamp.img} alt="Stamp" style={v.envStampStyle} />}
-            {v.envSealStyle && <img src={v.envSealSrc} alt="Wax seal" style={v.envSealStyle} />}
+            {v.envStamp && <img data-m-stamp="" src={v.envStamp.img} alt="Stamp" style={v.envStampStyle} />}
+            {v.postmark && <Postmark {...v.postmark} />}
+            {v.envSealStyle && <img data-m-seal="" src={v.envSealSrc} alt="Wax seal" style={v.envSealStyle} />}
+            {/* where the seal's ripples, its cracked halves and its glint are drawn */}
+            <div data-m-fx="" aria-hidden="true" style={{ ...fxLayer, zIndex: 6 }} />
           </div>
         </div>
       )}
 
-      {v.centreHint && <div style={v.hintStyle}>{v.centreHint}</div>}
+      {v.centreHint && <div data-m-hint="" style={v.hintStyle}>{v.centreHint}</div>}
     </div>
   );
 }

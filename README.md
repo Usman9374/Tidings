@@ -35,11 +35,16 @@ src/
                         to the paper's rules
   fontFaces.js          the letter fonts' @font-face imports (loaded as its own chunk)
   editing.js            caret hit-testing and execCommand inserts for the letter
+  motion.js             every animation from the Claude Design motion export —
+                        Web Animations, no dependencies (see Motion below)
+  flourish.js           the app's own animations on top of it: the nib, the
+                        postmark, the signature, the platen, detents, ticks
   components/
     ImageSlot.jsx       a controlled picture well (polaroid photos, signature)
     Menu.jsx            a toolbar dropdown, portaled above its trigger
     Transformable.jsx   move, turn, resize and remove for stickers and polaroids
     ColorWheel.jsx      a hue/saturation disc with a brightness slider
+    Postmark.jsx        the cancellation struck on a posted letter's stamp
   screens/
     Header.jsx          wordmark, Back, the step trail, status
     Chooser.jsx         screens 1-2 — pick a path, then a medium
@@ -50,7 +55,8 @@ src/
                         ThumbMenu; font, format, stickers, seal, photo, backdrop
   styles/
     tokens.css          design-system tokens + @font-face (from the export) + chrome type
-    app.css             page reset, keyframes, hover states
+    app.css             page reset, hover states, the two registered properties
+                        motion needs (--reveal, --color-text)
   assets/fonts/         the 18 woff2 subsets tokens.css points at
 public/
   assets/               the picture library — papers, books, envelopes, machines,
@@ -83,6 +89,81 @@ interaction state (a menu's open flag, a drag in progress, the wheel's hue).
 | 5 | `isS5` | as your reader sees it |
 | 6 | `isS6` | the typewriter |
 | 7 | `isS7` | the typed page |
+
+## Motion (4 November 2026)
+
+The app was still. It now moves, in two layers.
+
+**The Claude Design motion export, ported as it was designed.** `src/motion.js`
+is the export's `lib/motion.js` copied verbatim — every duration, curve and
+keyframe is the design's — and App calls it from the places the export did:
+`enterScreen()` when the screen changes, `reactTo()` for changes within one,
+and a handful of sequences in place of plain `setState`. Elements are found by
+`data-m-*` attributes, so the screens carry those and nothing else of it.
+
+- The masthead presses in letter by letter and ripples under the pointer; the
+  step trail's underline slides between steps; the toolbar rises in on each
+  screen; toolbar words draw an underline in; the primary action fills from below.
+- The chooser's objects drop onto the desk and rest there breathing; they turn
+  toward the pointer with a glare and lift; the burgundy types T-I-D-I-N-G-S on
+  its own keys. The one picked flies, as that very picture, into the next screen.
+- The writing inks itself in; cut-outs are pressed on in turn, peeled off the
+  tray when added, lift and swing when dragged, pop off when removed; handles
+  spring in; photographs develop. Turn over is a turn in depth; pages slide in
+  depth; a new paper dips back and comes forward; a new font re-inks.
+- The envelope rises in, swaps in 3D, takes its seal with a ripple and its stamp
+  with a drop. Send it tucks the letter in, presses the seal and posts it off; it
+  drifts down onto the reader's desk. There everything leans to the light, the
+  stickers float above the paper, the wax glints; a click cracks the seal in two
+  and draws the letter up out of the envelope. Seal it again reverses it.
+- The typewriter's keys light on its own photograph, the sheet jolts on each
+  strike and travels with the carriage, sheets wind in in ratchet steps, Done
+  pulls the page out.
+- A lamp follows the pointer over the desk; backdrops cross-fade and drift; the
+  desk colour eases.
+
+Three engine-only edits to the copy, each marked `port:` — the depth loop sleeps
+once it has settled instead of running every frame forever; `release()` leaves
+the typewriter carriage alone; a sheet's swap can refuse when the reader has
+already left the screen. No visual value changed.
+
+The port also needed what React and browser history bring and the canvas never
+met: a sequence still running when the reader presses Back stands down rather
+than pulling them forward again; a click on a sheet still flying in is ignored
+rather than padding the letter from a tilted box; the opened envelope's drop
+rides on `top` so the envelope's own motion never fights it; the desk and
+typewriter columns clip what flies past their edges, so a letter being posted
+never adds a scrollbar that would resize everything mid-flight; side and paper
+changes commit while the sheet is edge-on. Every resting layout measures the
+same as before to the pixel, apart from the stickers on the envelope and send
+screens, which float a few pixels against the pointer as designed.
+
+**Nine of the app's own** (`src/flourish.js`), built on the same metaphor:
+
+- **The nib.** Click blank paper and, where the caret lands, a bead of ink comes
+  down and soaks into the paper.
+- **The postmark.** On Send it, between the seal and the posting, the stamp is
+  cancelled — a date ring with the stamp's country, the date as a post office
+  writes it (`4·XI·26`) and wavy bars, struck in uneven blue-black ink with its
+  own grain and angle for every letter. It stays on the reader's envelope. A
+  postal mark chosen in place of a stamp is not franked.
+- **The signature** writes itself in, left to right, when one is added — and on
+  the reader's side, just after the writing has inked in.
+- **The platen.** Return on the typewriter clicks the sheet up a line.
+- **Detents.** A turning cut-out that drops into upright, or a 15° step with
+  Shift, ticks its knob.
+- **Ticks** by the current choice are drawn in as a menu opens.
+- **The word cap** shakes the count when a word is turned away, instead of
+  refusing it in silence.
+- **Shake it.** Shake a polaroid while its photograph develops and it develops
+  faster, the way people shake instant photographs.
+- **The ink tide.** The chrome's ink eases with the desk colour instead of
+  flipping ahead of it.
+
+**Levels.** `motion` is `'Full'` (default), `'Calm'` (shorter, smaller, no idle
+loops or tilt) or `'Off'` (nothing moves; every sequence still completes).
+`prefers-reduced-motion` caps it at Calm. `tilt` (7°), `deskLight` and
+`carriage` are the export's other dials.
 
 ## Bug fixes (12 September 2026)
 
@@ -279,4 +360,5 @@ over as-is.
 - `<image-slot>` was a design-tool element; `components/ImageSlot.jsx` replaces it.
 - `src/assets/` holds only the 18 woff2 subsets; every picture lives in `public/`.
 - `App` accepts `startScreen`, `wordLimit` and `letterInk` as props, the same
-  three the export exposed.
+  three the export exposed, and the motion export's `motion` (Full / Calm /
+  Off), `tilt`, `deskLight` and `carriage`.

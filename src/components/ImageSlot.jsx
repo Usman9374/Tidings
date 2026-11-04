@@ -22,8 +22,9 @@ export default function ImageSlot({
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     overflow: 'hidden', borderRadius: shape === 'circle' ? '50%' : 0,
   };
+  // data-m-photo: a polaroid's picture develops in it (motion.develop)
   const picture = src
-    ? <img src={src} alt="" draggable="false" style={{ width: '100%', height: '100%', objectFit: fit, display: 'block' }} />
+    ? <img data-m-photo="" src={src} alt="" draggable="false" style={{ width: '100%', height: '100%', objectFit: fit, display: 'block' }} />
     : null;
 
   if (!interactive) return picture ? <div style={box}>{picture}</div> : null;
@@ -40,6 +41,7 @@ export default function ImageSlot({
         outline: src ? 'none' : '1px dashed color-mix(in srgb, var(--color-text) 26%, transparent)',
         outlineOffset: '-1px',
         boxShadow: over ? 'inset 0 0 0 2px var(--color-accent)' : 'none',
+        transition: 'box-shadow 160ms ease',
       })}
     >
       {picture || (

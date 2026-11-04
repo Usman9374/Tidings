@@ -12,11 +12,10 @@ const row = (gap) => ({
 const pick = (gapLabel) => ({
   display: 'flex', flexDirection: 'column', alignItems: 'center', gap: gapLabel,
   background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit',
-  transition: 'transform 320ms cubic-bezier(.2,.7,.2,1)',
 });
 
 // Set in the UI face to match the masthead and toolbar.
-const caption = { fontFamily: 'var(--font-ui)', fontWeight: 600, fontSize: '14px', letterSpacing: '0.01em' };
+const caption = { display: 'inline-block', fontFamily: 'var(--font-ui)', fontWeight: 600, fontSize: '14px', letterSpacing: '0.01em' };
 
 // A ceiling on width derived from the height left over once the caption, the
 // gap and the padding are paid for (~90px). Capping WIDTH rather than height
@@ -32,65 +31,74 @@ const sheet = {
   boxShadow: '0 20px 30px color-mix(in srgb, #201e1d 16%, transparent), 0 2px 5px color-mix(in srgb, #201e1d 12%, transparent)',
 };
 
+// The light that catches an object as it turns toward the pointer. On a cut-out
+// it is masked to the object's own silhouette, so it never lights the air around it.
+const glare = (src, cut) => Object.assign({
+  position: 'absolute', inset: 0, pointerEvents: 'none', opacity: 'calc(var(--glare, 0) * 0.9)', mixBlendMode: 'soft-light',
+  background: 'radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,.7), rgba(255,255,255,0) 58%)',
+}, cut ? { WebkitMaskImage: `url("${src}")`, maskImage: `url("${src}")`, WebkitMaskSize: '100% 100%', maskSize: '100% 100%' } : {});
+
+/**
+ * One object on the desk. The layers each carry one kind of motion so none
+ * overwrites another: [data-m-obj] drops in and idles, [data-m-tilt] turns to
+ * the pointer and lifts (and holds the object's resting angle), and the
+ * caption steps away on its own when the object is chosen.
+ */
+function Choice({ v, choice, gapLabel, onClick, src, alt, rot, imgStyle, cut, keys, label }) {
+  return (
+    <button
+      type="button" onClick={onClick} data-m-choice={choice} style={pick(gapLabel)}
+      onPointerEnter={(e) => v.objEnter(e, keys)} onPointerMove={v.objMove} onPointerLeave={v.objLeave}
+    >
+      <span data-m-obj="" style={{ position: 'relative', display: 'block', perspective: '1000px' }}>
+        <span data-m-tilt="" style={{ position: 'relative', display: 'block', transform: rot ? `rotate(${rot}deg)` : 'none' }}>
+          <img src={src} alt={alt} style={Object.assign({ display: 'block', height: 'auto' }, imgStyle)} />
+          <span aria-hidden="true" style={glare(src, cut)} />
+          {keys && <span data-m-keys="" aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }} />}
+        </span>
+      </span>
+      <span data-m-caption="" style={caption}>{label}</span>
+    </button>
+  );
+}
+
 /** Screens 1 and 2 — choose how to write, then what to write on. */
 export default function Chooser({ v }) {
   if (v.isS1) {
     return (
-      <div style={{ ...row('clamp(38px, 8vw, 110px)'), animation: 'tdFade 700ms ease both' }}>
-        <button type="button" onClick={v.pickLetterPath} className="td-lift" style={pick('20px')}>
-          <img
-            src={LETTER_HERO} alt="A sheet of ruled writing paper"
-            style={{
-              display: 'block', width: 'clamp(180px, 24vw, 330px)', maxWidth: fitW(0.7073),
-              transform: 'rotate(-2.4deg)', ...sheet,
-            }}
-          />
-          <span style={caption}>Write a letter</span>
-        </button>
-
-        <button type="button" onClick={v.pickTypewriterPath} className="td-lift" style={pick('20px')}>
-          <img
-            src={TYPEWRITER_HERO} alt="A burgundy portable typewriter"
-            style={{ width: 'clamp(230px, 34vw, 470px)', maxWidth: fitW(0.7894), ...cutOut(26, 30, 20) }}
-          />
-          <span style={caption}>Use the typewriter</span>
-        </button>
+      <div style={row('clamp(38px, 8vw, 110px)')}>
+        <Choice
+          key="letter" v={v} choice="letter" gapLabel="20px" onClick={v.pickLetterPath} label="Write a letter"
+          src={LETTER_HERO} alt="A sheet of ruled writing paper" rot={-2.4}
+          imgStyle={{ width: 'clamp(180px, 24vw, 330px)', maxWidth: fitW(0.7073), ...sheet }}
+        />
+        <Choice
+          key="typewriter" v={v} choice="typewriter" gapLabel="20px" onClick={v.pickTypewriterPath} label="Use the typewriter"
+          src={TYPEWRITER_HERO} alt="A burgundy portable typewriter" cut keys
+          imgStyle={{ width: 'clamp(230px, 34vw, 470px)', maxWidth: fitW(0.7894), ...cutOut(26, 30, 20) }}
+        />
       </div>
     );
   }
 
   if (v.isS2) {
     return (
-      <div style={{ ...row('clamp(30px, 6vw, 84px)'), animation: 'tdFade 520ms ease both' }}>
-        <button type="button" onClick={v.pickDiary} className="td-lift" style={pick('18px')}>
-          <img
-            src={DIARY_HERO} alt="An open notebook"
-            style={{ width: 'clamp(210px, 30vw, 430px)', maxWidth: fitW(0.6161), ...cutOut(24, 30, 18) }}
-          />
-          <span style={caption}>Diary</span>
-        </button>
-
-        <button type="button" onClick={v.pickPage} className="td-lift" style={pick('18px')}>
-          <img
-            src={LETTER_HERO} alt="A sheet of ruled writing paper"
-            style={{
-              display: 'block', width: 'clamp(170px, 23vw, 310px)', maxWidth: fitW(0.7073),
-              transform: 'rotate(1.8deg)', ...sheet,
-            }}
-          />
-          <span style={caption}>Letter</span>
-        </button>
-
-        <button type="button" onClick={v.pickPostcard} className="td-lift" style={pick('18px')}>
-          <img
-            src={POSTCARD_HERO} alt="A card bordered with gold stars"
-            style={{
-              display: 'block', width: 'clamp(170px, 23vw, 310px)', maxWidth: fitW(0.6664),
-              transform: 'rotate(-1.4deg)', ...sheet,
-            }}
-          />
-          <span style={caption}>Postcard</span>
-        </button>
+      <div style={row('clamp(30px, 6vw, 84px)')}>
+        <Choice
+          key="diary" v={v} choice="diary" gapLabel="18px" onClick={v.pickDiary} label="Diary"
+          src={DIARY_HERO} alt="An open notebook" cut
+          imgStyle={{ width: 'clamp(210px, 30vw, 430px)', maxWidth: fitW(0.6161), ...cutOut(24, 30, 18) }}
+        />
+        <Choice
+          key="page" v={v} choice="page" gapLabel="18px" onClick={v.pickPage} label="Letter"
+          src={LETTER_HERO} alt="A sheet of ruled writing paper" rot={1.8}
+          imgStyle={{ width: 'clamp(170px, 23vw, 310px)', maxWidth: fitW(0.7073), ...sheet }}
+        />
+        <Choice
+          key="postcard" v={v} choice="postcard" gapLabel="18px" onClick={v.pickPostcard} label="Postcard"
+          src={POSTCARD_HERO} alt="A card bordered with gold stars" rot={-1.4}
+          imgStyle={{ width: 'clamp(170px, 23vw, 310px)', maxWidth: fitW(0.6664), ...sheet }}
+        />
       </div>
     );
   }

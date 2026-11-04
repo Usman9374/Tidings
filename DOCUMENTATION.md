@@ -189,14 +189,16 @@ drawers and a row of words along the bottom.
 Click anywhere on the paper and type. If you click past the end of what you've
 written, the app types in the line breaks and spaces needed to get there, so
 your writing starts where you clicked and the letter stays one continuous piece
-of text. One undo removes the padding.
+of text. One undo removes the padding. A small bead of ink lands where the pen
+came down and soaks into the paper, so you can see where your writing will start.
 
 ### The word count
 
 The counter in the bottom-right reads something like `93 / 700`. That's the
 whole letter — every sheet, both sides — against a limit of 700 words. The limit
-is hard: at 700, new words are refused as you type and pasted text is trimmed to
-fit. Nothing you have already written is deleted.
+is hard: at 700, new words are refused as you type (the counter gives a small
+shake to say so) and pasted text is trimmed to fit. Nothing you have already
+written is deleted.
 
 ### Turning the sheet over
 
@@ -490,17 +492,24 @@ resets the stamp to the first one. There is no way to send without a stamp.
 
 ## 11. Screen 5 — as your reader sees it
 
-This is the letter as it arrives.
+This is the letter as it arrives. **Send it** tucks the letter into its
+envelope, presses the seal, cancels the stamp with a postmark and posts it off;
+it drifts down onto the reader's desk.
 
 ![The envelope, before you click it](docs/screenshots/28b-send-sealed-clean.png)
 
-The envelope sits there with its stamp and its wax seal, and a line underneath
-says *Click the envelope to open it.*
+The envelope sits there with its stamp, its postmark and its wax seal, and a
+line underneath says *Click the envelope to open it.* It leans gently toward
+your pointer, as a letter held up to the light does. (A postal mark chosen in
+place of a stamp — the ink postmark, airmail and the like — is not franked
+again.)
 
 ![After clicking: the letter appears](docs/screenshots/29b-send-opened-clean.png)
 
-The letter appears above the envelope. If you wrote on the back, a line appears:
-*There is more on the back — click the sheet to turn it over.*
+The seal cracks in two and the letter is drawn up out of the envelope; the
+writing inks itself in and the stickers are pressed back on. If you wrote on the
+back, a line appears: *There is more on the back — click the sheet to turn it
+over.*
 
 ![The back of the letter](docs/screenshots/30-send-back.png)
 
@@ -787,11 +796,14 @@ src/
   fonts.js            the 40 fonts, loading and fitting them
   fontFaces.js        the @font-face imports, loaded as its own chunk
   editing.js          caret maths for click-and-type
+  motion.js           every animation from the Claude Design motion export
+  flourish.js         the app's own animations on top of it
   components/
     Menu.jsx          a toolbar dropdown
     Transformable.jsx move, turn, resize, remove
     ImageSlot.jsx     a picture well
     ColorWheel.jsx    hue disc plus brightness
+    Postmark.jsx      the postmark struck on a sent letter's stamp
   screens/
     Header.jsx        wordmark, Back, step trail, status
     Chooser.jsx       screens 1 and 2
@@ -801,7 +813,7 @@ src/
     Menus.jsx         the dropdown panels
   styles/
     tokens.css        design tokens and @font-face
-    app.css           reset, keyframes, hover states
+    app.css           reset, hover states, the properties motion registers
 ```
 
 ### All the state lives in App.jsx
@@ -827,9 +839,9 @@ state — whether a drawer is open, whether a drag is in progress. If you want t
 change *what* the app does, you edit `App.jsx` or `data.js`. If you want to
 change *how it looks*, you edit a screen.
 
-### The three knobs on `App`
+### The knobs on `App`
 
-`App` takes three props, none of which `main.jsx` passes today, so each falls
+`App` takes these props, none of which `main.jsx` passes today, so each falls
 back to its default:
 
 | Prop | Default | What it does |
@@ -837,11 +849,34 @@ back to its default:
 | `startScreen` | `1` | Which screen to open on — handy when working on screen 5 |
 | `wordLimit` | `700` | The word cap for the whole letter |
 | `letterInk` | `#201e1d` | The colour the letter is written in |
+| `motion` | `'Full'` | `'Calm'` makes every movement shorter and smaller and stops the idle loops and the tilt; `'Off'` stops all of it |
+| `tilt` | `7` | How far, in degrees, things turn toward the pointer |
+| `deskLight` | `true` | The lamp that follows the pointer over the desk |
+| `carriage` | `true` | Whether the typewriter's sheet travels with the line |
 
 ```jsx
 // src/main.jsx — open straight onto the send screen with a bigger cap
 <App startScreen={5} wordLimit={1200} />
 ```
+
+If the reader's system asks for reduced motion, the app runs at Calm whatever
+`motion` says.
+
+### How the motion works
+
+Everything that moves is in two files. `motion.js` is the Claude Design motion
+export, copied as it was designed; `flourish.js` is the app's own, on top of it
+(the nib, the postmark, the signature, the platen, the detents, the ticks, the
+word-cap shake, "shake it"). Both use the browser's Web Animations API and
+nothing else.
+
+`App` calls them from three places: `enterScreen()` when the screen changes,
+`reactTo()` for changes within a screen, and a handful of sequences —
+`sendIt`, `envelopeClick`, `reseal`, `turnOver`, `turnTo`, `twDone`, `choose` —
+that run their animation before (or around) the state change they stand for.
+The elements are found by `data-m-*` attributes on the screens (`data-f-*` for
+the app's own). A sequence that is still running when the reader moves to
+another screen stands down, and every one of them completes even with motion off.
 
 ### How pictures are served
 

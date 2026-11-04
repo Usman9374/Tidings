@@ -12,6 +12,9 @@ const wheelDot = {
  * The bar below the field: on S4 the envelope's colours, seals and stamps;
  * then the row of dropdown menus and quiet toggles, with the running count and
  * the screen's primary action held right-most even when the row wraps.
+ *
+ * Everything here is a [data-m-tool]: on each new screen the bar's contents
+ * rise in one after another (App.enterScreen).
  */
 export default function Toolbar({ v }) {
   return (
@@ -21,12 +24,12 @@ export default function Toolbar({ v }) {
           {v.showColours && (
             <>
               {v.envColours.map((c) => (
-                <span key={c.title} onClick={c.pick} title={c.title} style={c.style} />
+                <span key={c.title} data-m-tool="" onClick={c.pick} title={c.title} className="td-dot" style={c.style} />
               ))}
               <Menu
                 label={<span aria-hidden="true" style={wheelDot} />} title="Any colour" chevron={false} width={204}
-                className="td-swatch"
-                style={{ display: 'grid', placeItems: 'center', width: 26, height: 26, padding: 0, border: 0, background: 'none', cursor: 'pointer' }}
+                className="td-wheel"
+                style={{ display: 'grid', placeItems: 'center', width: 26, height: 26, padding: 0, border: 0, background: 'none', cursor: 'pointer', transition: 'transform 320ms cubic-bezier(.34,1.45,.62,1)' }}
               >
                 {() => (
                   <div style={{ padding: '8px 0 4px' }}>
@@ -39,15 +42,15 @@ export default function Toolbar({ v }) {
           )}
 
           {v.stamps.map((s) => (
-            <img key={s.key} src={s.img} alt={s.title} draggable="false" onClick={s.pick} title={s.title} style={s.style} />
+            <img key={s.key} data-m-tool="" src={s.img} alt={s.title} draggable="false" onClick={s.pick} title={s.title} className="td-stamp" style={s.style} />
           ))}
 
           <select
-            value={v.country} onChange={v.setCountry} className="td-ink"
+            data-m-tool="" value={v.country} onChange={v.setCountry} className="td-ink"
             style={{
               background: 'none', border: 0, padding: 0, cursor: 'pointer', fontSize: '11px',
               letterSpacing: '0.12em', textTransform: 'uppercase',
-              color: 'color-mix(in srgb, var(--color-text) 55%, transparent)',
+              color: 'color-mix(in srgb, var(--color-text) 55%, transparent)', transition: 'color 160ms ease',
             }}
           >
             {v.countries.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -69,20 +72,20 @@ export default function Toolbar({ v }) {
         })}
 
         {v.menus.length > 0 && v.toggles.length > 0 && (
-          <span aria-hidden="true" style={{ width: '1px', height: '16px', background: 'color-mix(in srgb, var(--color-text) 18%, transparent)' }} />
+          <span data-m-tool="" aria-hidden="true" style={{ width: '1px', height: '16px', background: 'color-mix(in srgb, var(--color-text) 18%, transparent)' }} />
         )}
 
         {v.toggles.map((w) => (
           <button
             key={w.label} type="button" onClick={w.go} title={w.title} aria-pressed={w.pressed}
-            className="td-word" style={w.style}
+            data-m-tool="" data-m-word={w.key} className="td-word" style={w.style}
           >{w.label}</button>
         ))}
 
         <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '18px', paddingLeft: '8px' }}>
-          {v.counter && <span style={v.counterStyle}>{v.counter}</span>}
+          {v.counter && <span data-m-tool="" data-m-counter="" style={v.counterStyle}>{v.counter}</span>}
           {v.primary && (
-            <button type="button" onClick={v.primary.go} className="td-primary" style={v.primary.style}>{v.primary.label}</button>
+            <button type="button" data-m-tool="" data-m-primary="" onClick={v.primary.go} className="td-primary" style={v.primary.style}>{v.primary.label}</button>
           )}
         </span>
       </div>

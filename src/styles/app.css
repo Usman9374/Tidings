@@ -1,12 +1,9 @@
-/* Page reset and the animations the screens use. Verbatim from the export. */
+/* Page reset, and the hover states the screens use. The movement itself lives
+   in motion.js (Web Animations); the CSS here is what has to be declared. */
 
 html, body { margin: 0; background: var(--color-bg); }
 a { color: var(--color-accent); }
 a:hover { color: var(--color-accent-600); }
-@keyframes tdCaret { 0%, 48% { opacity: 1; } 49%, 100% { opacity: 0; } }
-@keyframes tdRise { from { transform: translateY(34px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-@keyframes tdFlip { 0% { transform: scaleX(1); } 50% { transform: scaleX(0.02); } 100% { transform: scaleX(1); } }
-@keyframes tdFade { from { opacity: 0; } to { opacity: 1; } }
 textarea::placeholder { color: color-mix(in srgb, var(--color-text) 30%, transparent); }
 textarea, select, input { font: inherit; color: inherit; }
 select { -webkit-appearance: none; appearance: none; }
@@ -14,28 +11,56 @@ select { -webkit-appearance: none; appearance: none; }
 ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--color-text) 18%, transparent); }
 ::-webkit-scrollbar-track { background: transparent; }
 
+/* The writing inks itself in behind a moving edge (motion.inkReveal). The edge
+   can only travel if the browser knows --reveal is a percentage. */
+@property --reveal { syntax: '<percentage>'; inherits: false; initial-value: 118%; }
+
+/* The chrome's ink. Registered as a colour so it can ease: a desk eases to its
+   new colour over 700ms, and the ink on it turns with it, not ahead of it
+   (the transitions are on the app root and the field). Every value it is ever
+   given is a plain colour. */
+@property --color-text { syntax: '<color>'; inherits: true; initial-value: #201e1d; }
+
 /* Hover states. The design export carried these on a `style-hover` attribute,
    which has no React equivalent — they become classes here. `!important` is
-   load-bearing: the base values are inline styles computed per element, and a
-   class cannot outrank an inline style. */
+   load-bearing where the base value is an inline style computed per element,
+   which a class cannot otherwise outrank. */
 .td-accent-600:hover { color: var(--color-accent-600) !important; }
 .td-ink:hover { color: var(--color-text) !important; }
-.td-lift:hover { transform: translateY(-10px) !important; }
-.td-tray:hover { transform: translateY(-3px) scale(1.1) !important; }
 
 /* The chrome added in Sept 2026: toolbar words and their menus, the primary
-   action, the masthead's back link and step trail, the colour wheel's slider. */
-@keyframes tdMenu { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.td-word:hover, .td-word[aria-expanded="true"] { color: var(--color-text) !important; }
+   action, the masthead's back link and step trail, the colour wheel's slider.
+   A word's underline draws in from the left; the primary fills from below. */
+.td-word:hover, .td-word[aria-expanded="true"] { color: var(--color-text) !important; background-size: 100% 1px !important; }
 .td-word[aria-pressed="true"]:hover { color: var(--color-accent-600) !important; }
-.td-primary:hover { background: var(--color-text) !important; color: var(--desk, #f3f2f2) !important; }
+.td-primary:hover { background-size: 100% 100% !important; color: var(--desk, #f3f2f2) !important; }
+.td-primary:active { transform: scale(.96); }
 .td-wordmark:hover { color: color-mix(in srgb, var(--color-text) 78%, transparent) !important; }
-.td-back svg { transition: transform 160ms ease; }
-.td-back:hover svg { transform: translateX(-2px); }
-.td-step:hover { color: var(--color-text) !important; text-decoration: underline; text-underline-offset: 3px; }
-.td-row:hover { background: color-mix(in srgb, #201e1d 6%, transparent) !important; }
-.td-swatch { transition: transform 140ms ease; }
-.td-swatch:hover { transform: scale(1.1); }
+.td-back:hover { gap: 9px !important; margin-left: -3px !important; }
+.td-step:hover { color: var(--color-text) !important; }
+.td-prev:hover { transform: translateX(-2px); }
+.td-next:hover { transform: translateX(2px); }
+
+/* Menus: a list row slides a little under the pointer; a grid cell only darkens. */
+.td-row:hover { background: color-mix(in srgb, #201e1d 6%, transparent) !important; padding-left: 14px !important; }
+.td-cell:hover { background: color-mix(in srgb, #201e1d 6%, transparent) !important; }
+.td-tab:hover { border-color: var(--color-accent) !important; }
+/* A cut-out in the tray rests at its own angle (the `rotate` property) and
+   straightens as it is picked up. */
+.td-tray:hover { transform: translateY(-3px) scale(1.16); rotate: 0deg !important; }
+.td-sealcut:hover { transform: scale(1.16) rotate(-10deg); }
+.td-swatch:hover { transform: scale(1.12); }
+.td-thumb:hover { transform: scale(1.1); }
+.td-upload:hover { transform: scale(1.06); border-color: var(--color-accent) !important; color: var(--color-accent) !important; }
+
+/* The envelope bar: colour dots, the wheel, the stamps. */
+.td-dot:hover { transform: scale(1.18); }
+.td-wheel:hover { transform: scale(1.12) rotate(60deg); }
+.td-stamp:hover { transform: translateY(-3px) rotate(-5deg) scale(1.08); }
+
+/* An object's handles on the sheet. */
+.td-knob:hover { box-shadow: 0 0 0 1.5px var(--color-accent), 0 0 0 5px color-mix(in srgb, var(--color-accent) 18%, transparent) !important; }
+.td-x:hover { transform: scale(1.14) rotate(90deg); }
 
 .td-range {
   -webkit-appearance: none; appearance: none; height: 8px; margin: 0; border-radius: 4px; cursor: pointer;
