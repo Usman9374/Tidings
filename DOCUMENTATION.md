@@ -773,7 +773,7 @@ the middle, the count and the main button on the right.
 | | |
 |---|---|
 | Framework | React 18 |
-| Build tool | Vite 5 |
+| Build tool | Vite 8 |
 | Language | Plain JavaScript with JSX — no TypeScript |
 | Styling | Inline styles plus two CSS files of tokens and resets |
 | Fonts | 40 Google Fonts, self-hosted: 39 through `@fontsource`, and Courier Prime from woff2 files in `src/assets/fonts/` |

@@ -46,7 +46,7 @@ The top bar always shows where you are, and **Back** takes you one step back.
 | Tool | What it does here, in one line |
 |---|---|
 | **React 18** | The library that draws the screens and updates them when something changes. |
-| **Vite 5** | Runs the site on your computer while you work, and packs it into small files for the internet. |
+| **Vite 8** | Runs the site on your computer while you work, and packs it into small files for the internet. |
 | **JavaScript + JSX** | The language. JSX means writing HTML-like tags inside JavaScript. No TypeScript. |
 | **CSS** | Two small style files. Most styling is written right next to the code that uses it. |
 | **Web Animations** | The browser's own animation engine. Every movement uses it; no animation library. |
@@ -224,9 +224,6 @@ vercel --prod      # puts it live
 - **It needs a modern browser** (Chrome, Edge, Safari, or a recent Firefox).
 - **On a phone the sheets are small.** The sample letter is longer than a
   phone-sized sheet, so its end is hidden until you write your own.
-- **A security notice in the dev tools.** `npm audit` flags Vite 5. It only
-  affects the preview server on your own computer, not the live site. Fixing it
-  means moving to a newer major version of Vite.
 
 ---
 
