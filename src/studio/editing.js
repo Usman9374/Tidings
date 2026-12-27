@@ -37,6 +37,53 @@ export function textOffset(root, pos) {
   return r.toString().length;
 }
 
+const isBlock = (n) => /^(DIV|P)$/.test(n.nodeName);
+
+// The words in a run of nodes, with every line where it was. Typing and pasting
+// put real newlines in the letter, but dictation and some phone keyboards hand
+// over several lines at once and the browser wraps each in a <div>, whose line
+// breaks textContent would simply drop.
+export function plainText(root) {
+  const lines = [''];
+  let begun = false;
+  let after = false; // a block has just closed: whatever comes next is on a new line
+  const walk = (node) => node.childNodes.forEach((n) => {
+    if (isBlock(n)) {
+      if (begun) lines.push('');
+      begun = true;
+      after = false;
+      walk(n);
+      after = true;
+      return;
+    }
+    if (after) { lines.push(''); after = false; }
+    begun = true;
+    if (n.nodeType === 3) lines[lines.length - 1] += n.data;
+    else if (n.nodeName === 'BR') { if (n.nextSibling) lines[lines.length - 1] += '\n'; } // the last one only holds its line open
+    else walk(n);
+  });
+  walk(root);
+  return lines.join('\n');
+}
+
+// Put wrapped lines back to plain text with the caret where it was. Null when
+// there was nothing to unwrap.
+export function unwrapLines(el) {
+  if (!Array.from(el.childNodes).some(isBlock)) return null;
+  const text = plainText(el);
+  const sel = window.getSelection();
+  let at = text.length;
+  if (sel.rangeCount && el.contains(sel.getRangeAt(0).startContainer)) {
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    r.setEnd(sel.getRangeAt(0).startContainer, sel.getRangeAt(0).startOffset);
+    at = Math.min(text.length, plainText(r.cloneContents()).length);
+  }
+  el.textContent = text;
+  if (el.firstChild) focusAt(el, { node: el.firstChild, offset: at });
+  return text;
+}
+
 // Where a run of text ends, measured on a hidden copy of the editor with a
 // zero-width marker after the last character. (A caret after a trailing
 // newline measures as zeros, and the editor itself may be scrolled.)

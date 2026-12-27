@@ -81,7 +81,7 @@ function Clock() {
         known.add(n.id);
         const from = db.get('users', n.actorId);
         const l = letterFor(n.targetId, seen);
-        if (from && l && !l.openedAt && !window.location.pathname.startsWith('/read/') && Date.now() - n.at < 20000) toast(from.name.split(' ')[0] + ' has sent you a letter.', { label: 'Open it', go: () => navigate('/read/' + n.targetId) });
+        if (from && l && !l.openedAt && !/^\/(read|signup)/.test(window.location.pathname) && Date.now() - n.at < 20000) toast(from.name.split(' ')[0] + ' has sent you a letter.', { label: 'Open it', go: () => navigate('/read/' + n.targetId) });
       });
     });
   }, [seen, toast]);

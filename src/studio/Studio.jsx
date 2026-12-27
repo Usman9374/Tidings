@@ -19,7 +19,7 @@ import {
 } from '../fonts';
 import {
   caretFromPoint, nextChar, textOffset, measureEnd, focusAt, padTo, replaceAll,
-  selectionOffsets, spaceWidth, isTyping,
+  selectionOffsets, spaceWidth, isTyping, unwrapLines,
 } from './editing';
 import Header from './screens/Header';
 import Chooser from './screens/Chooser';
@@ -1228,7 +1228,8 @@ export default class Studio extends React.Component {
   takeText(el) {
     const cap = this.limit();
     const others = this.totalWords() - words(this.activeText());
-    let text = el.textContent;
+    const unwrapped = unwrapLines(el);
+    let text = unwrapped === null ? el.textContent : unwrapped;
     if (others + words(text) > cap) {
       text = trimWords(text, Math.max(0, cap - others));
       el.textContent = text;

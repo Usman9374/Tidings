@@ -18,3 +18,7 @@ npm-debug.log*
 # local editor/tooling config
 .claude
 .vercel
+
+# screenshots made for sending to people
+/screenshots
+/Tidings-screenshots.zip
