@@ -153,10 +153,10 @@ const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAA
 // where the address block, the stamp and the wax seal sit on that photograph.
 // `ink` is only given where the paper is too dark to be written on in ink.
 const ENVELOPES = [
-  { id: 'plain', label: 'plain', plain: true, aspect: 0.62, addr: [10, 58, 46], stamp: [7, 8, 15], seal: [50, 63, 13] },
+  { id: 'plain', label: 'plain', plain: true, aspect: 0.62, addr: [8, 44, 33], stamp: [7, 8, 15], seal: [50, 63, 13] },
   { id: 'cream-open', label: 'cream', img: E + 'env-cream-open.png', aspect: 1.2988, addr: [14, 72, 40], stamp: [10, 50, 16], seal: [50, 70, 15] },
   { id: 'cream-mono', label: 'monogram', img: E + 'env-cream-mono.png', aspect: 1.2521, addr: null, stamp: [9, 40, 15], seal: [50, 66, 13] },
-  { id: 'burgundy', label: 'burgundy & gold', img: E + 'env-burgundy-gold.jpg', aspect: 0.6942, addr: [10, 56, 44], ink: '#f0e6d2', stamp: [6, 7, 15], seal: [50, 47, 13] },
+  { id: 'burgundy', label: 'burgundy & gold', img: E + 'env-burgundy-gold.jpg', aspect: 0.6942, addr: [10, 53, 32], ink: '#f0e6d2', stamp: [6, 7, 15], seal: [50, 47, 13] },
   { id: 'red-card', label: 'red', img: E + 'env-red-card.png', aspect: 1.0617, addr: null, stamp: [8, 43, 15], seal: [50, 72, 14] },
   { id: 'red-note', label: 'red, open', img: E + 'env-red-note.png', aspect: 1.2261, addr: null, stamp: [9, 46, 14], seal: [50, 74, 13] },
   { id: 'cream-heart', label: 'red heart', img: E + 'env-cream-heart.png', aspect: 0.9731, addr: null, stamp: [7, 8, 14], seal: [30, 74, 13] },

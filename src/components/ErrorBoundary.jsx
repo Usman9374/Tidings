@@ -1,5 +1,9 @@
 import React from 'react';
-import { clearDraft } from '../draft';
+import { clearAllDesks } from '../studio/draft';
+
+// Set the moment something throws, before anything is taken down, so the editor
+// knows not to keep the letter that crashed it.
+export const failure = { now: false };
 
 // The safety net: if anything on the desk throws while drawing, the page shows
 // this instead of going blank. Reload keeps the letter saved on this device; the
@@ -28,6 +32,7 @@ export default class ErrorBoundary extends React.Component {
   state = { failed: false };
 
   static getDerivedStateFromError() {
+    failure.now = true;
     return { failed: true };
   }
 
@@ -47,8 +52,8 @@ export default class ErrorBoundary extends React.Component {
           <button type="button" className="td-primary" style={primary} onClick={() => window.location.reload()}>Reload</button>
           <button
             type="button" className="td-word" style={quiet}
-            onClick={() => { clearDraft(); window.location.reload(); }}
-          >Clear the saved letter and start again</button>
+            onClick={() => { clearAllDesks(); window.location.assign('/'); }}
+          >Clear the letter on your desk and start again</button>
         </div>
       </div>
     );

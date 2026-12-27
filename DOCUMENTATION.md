@@ -14,8 +14,8 @@ stickers and a photograph, and seal it in an envelope for your reader to open.
 |---|---|
 | **Browser** | A current Chrome, Edge or Safari. Older Firefox cannot type on the paper. |
 | **Window** | Any size. On a phone everything shrinks to fit the screen; on a laptop or desktop it looks as designed. |
-| **Saving** | Your letter saves itself in this browser as you write. Pictures you add yourself aren't kept — see [§13](#13-things-to-know-before-you-rely-on-it). |
-| **Account** | None needed. Open the link and write. |
+| **Saving** | Everything saves itself in this browser as you go, pictures included — see [§13](#13-things-to-know-before-you-rely-on-it). |
+| **Account** | None needed to look around and write. You make one, free, when you want to send or post something. |
 
 ---
 
@@ -41,12 +41,15 @@ stickers and a photograph, and seal it in an envelope for your reader to open.
 18. [Adding new stationery](#18-adding-new-stationery)
 19. [Building and deploying](#19-building-and-deploying)
 20. [Troubleshooting](#20-troubleshooting)
+21. [Everything around the editor](#21-everything-around-the-editor)
 
 ---
 
 ## 1. What Tidings is
 
-Tidings is a single web page that behaves like a stationery drawer.
+Tidings is a place to write letters to each other. At its heart is an editor that
+behaves like a stationery drawer; around it are accounts, a feed, an inbox and
+everything else that gets a letter from one person to another (section 21).
 
 Most writing apps give you a blank rectangle and a font menu. Tidings gives you
 photographs of real things — a sheet of ruled star paper, an open green
@@ -93,9 +96,7 @@ of a real notebook, and a diary doesn't go in an envelope.
 **Someone who likes typewriters.** The typewriter path is its own small toy:
 seven machines, and the key you press lights up on the one you picked.
 
-It is **not** a word processor, not a mail client, and not a team tool. There
-are no accounts, no folders and no collaborators. One person, one letter, one
-sitting.
+It is **not** a word processor, not a mail client, and not a team tool.
 
 ---
 
@@ -117,15 +118,15 @@ Then:
 4. Open **Paper** and pick a different sheet. The writing re-flows onto it.
 5. Open **Stickers**, pick a tray, click a star. It lands on the paper — drag it
    where you want it.
-6. Press **Done**, pick an envelope, write a name on it.
-7. Press **Send it** and click the envelope to open it, the way your reader
-   would.
+6. Press **Done** and pick an envelope.
+7. Press **Send it**, and choose what becomes of it: send it to somebody, post it,
+   get a link, share it as a template, or put it in Drafts.
 
 Your letter saves itself as you go, so a refresh or a closed tab doesn't lose it.
-To start afresh later, press **Start a new letter** on the first screen (twice —
-the first press asks).
+To start afresh, press **Start a new letter** on the first screen. The old one goes
+to **Drafts**.
 
-That's the whole app. Everything below is detail.
+That's the editor. Sections 4 to 16 are its details; section 21 is everything around it.
 
 ---
 
@@ -135,10 +136,10 @@ The same four things sit at the top of nearly every screen.
 
 | Part | What it does |
 |---|---|
-| **Tidings** | The wordmark, top-left. Always a way home to the first screen. |
-| **‹ Back** | One step back. Absent on the first screen, because there is nowhere to go. |
+| **Tidings** | The wordmark, top-left. Leaves the editor for Home; your letter stays on the desk. |
+| **‹ Back** | One step back. From the first screen it goes Home. |
 | The step trail | `Choose › Write › Envelope › Send`, or `Type › Preview` on the typewriter. The current step is bold; finished steps are clickable; steps still ahead are dimmed and inert. |
-| The status | Top-right. Reads **Front** or **Back** while you write and **As your reader sees it** on the send screen. Blank elsewhere. |
+| The status | Top-right. Reads **Front** or **Back** while you write and **As your reader sees it** on the send screen. When the letter was begun for somebody, it also says who it's for. |
 
 Two things to know. The **Envelope** step only appears for a letter or a
 postcard — a diary's trail reads `Choose › Write › Send`. And the step trail
@@ -498,9 +499,10 @@ resets the stamp to the first one. There is no way to send without a stamp.
 
 ## 11. Screen 5 — as your reader sees it
 
-This is the letter as it arrives. **Send it** tucks the letter into its
-envelope, presses the seal, cancels the stamp with a postmark and posts it off;
-it drifts down onto the reader's desk.
+This is the letter as it arrives. Press **See it as your reader will** on the envelope
+screen to look before you send. Sending it to somebody tucks the letter into its
+envelope, presses the seal, cancels the stamp with a postmark and posts it off; it
+drifts down as they will find it.
 
 ![The envelope, before you click it](docs/screenshots/28b-send-sealed-clean.png)
 
@@ -519,14 +521,8 @@ over.*
 
 ![The back of the letter](docs/screenshots/30-send-back.png)
 
-Along the bottom: **Copy the link**, **WhatsApp**, **Mail**, **Messages**, and
-**Seal it again** to close the envelope and start the arrival over.
-
-> All four of those words do the same thing: they copy one and the same fixed
-> address to your clipboard. None of them opens WhatsApp, Mail or Messages, and
-> the address is identical for every letter. This screen is the letter as your
-> reader would see it, shown on your own machine. If the browser refuses to
-> copy, the word says *Couldn't copy* rather than claiming it worked.
+Along the bottom before sending: **Keep writing**, **Seal it again** (once it's open),
+and **Finish**. After sending: **Write another letter** and **See it in your letters**.
 
 ---
 
@@ -599,23 +595,16 @@ The page on its own, without the machine.
 
 Honest limits of this version.
 
-**Your letter is kept in this browser.** It saves itself as you write — every
-sheet, both sides, the addresses, the stickers and the polaroids' places and
-captions, the paper, the hand, the envelope, the typewriter text, and the screen
-you were on. Refresh, close the tab or come back tomorrow and it's there. Three
-things are not kept: a photograph, a signature image or a backdrop picture you
-added yourself — they're too big to store this way, so their frames come back
-empty. It lives in this one browser on this one device; clearing the browser's
-data clears it. While there is writing of your own (or a picture of your own)
-on the desk, the browser asks before the page is closed or reloaded. **Start a
-new letter** on the first screen clears the kept letter — press it twice. Safari
-on iPhone and iPad never asks before leaving, but the autosave still covers
-it. **Download as text** on the typewriter screen is the way to get a file out.
+**Everything is kept in this browser.** The letter on your desk saves itself as you
+write, with its photographs, signature and backdrop. So do accounts, posts, letters and
+messages. They live in this one browser on this one device; clearing the browser's data
+clears them. The browser asks before you leave only if it has refused to save something.
 
-**The link goes nowhere.** **Copy the link**, **WhatsApp**, **Mail** and
-**Messages** all put the same fixed address on your clipboard — the same one for
-every letter and every visitor. The send screen is the letter as your reader
-*would* see it, on your own screen.
+**Links only open here.** A link to a post is a real address, but the post is only in
+your browser, so it won't open on somebody else's computer until there is a server.
+
+**Logging in isn't real security.** Passwords are hashed, but everything is on your own
+device. Don't use a password you use anywhere else.
 
 **Overflowing writing is hidden, not moved.** Past the "Sheet full" point the
 surplus text is simply invisible, and **Add a sheet** gives you a blank one — it
@@ -711,16 +700,18 @@ the middle, the count and the main button on the right.
 | Seal | Drawer | Eighteen wax seals, or none — hidden when there's no envelope |
 | Writing runs off this sheet — add another | Word | Only when the letter overflows. Goes back to writing, on a fresh sheet |
 | Keep writing | Word | Back to the writing screen |
-| Copy the link | Word | Copies the fixed address |
-| **Send it** | Button | To the reader's view |
+| See it as your reader will | Word | A look at the sealed envelope, before anything is sent |
+| **Send it** / **Send to …** | Button | Asks what becomes of the letter |
 
 ### Screen 5 — send
 
 | Control | What it does |
 |---|---|
 | Writing runs off this sheet — add another | Only when the letter overflows. Back to writing, on a fresh sheet |
-| Copy the link · WhatsApp · Mail · Messages | All copy the same fixed address to your clipboard. The one you press is the one that says so |
+| Keep writing | Back to the writing, before it is sent |
 | Seal it again | Closes the envelope so you can watch it open again |
+| **Finish** / **Send to …** | Asks what becomes of the letter |
+| Write another letter · **See it in your letters** | After it has been sent |
 
 ### Screen 6 — the typewriter
 
@@ -775,9 +766,9 @@ the middle, the count and the main button on the right.
 | Framework | React 18 |
 | Build tool | Vite 8 |
 | Language | Plain JavaScript with JSX — no TypeScript |
-| Styling | Inline styles plus two CSS files of tokens and resets |
+| Styling | Inline styles in the editor; `social.css` for everything around it; shared tokens |
 | Fonts | 40 Google Fonts, self-hosted: 39 through `@fontsource`, and Courier Prime from woff2 files in `src/assets/fonts/` |
-| State | One React class component. No Redux, no router, no context |
+| State | The editor is one React class component. Everything else reads live records from `src/store/`. A small router of its own |
 | Dependencies | 44 declared: 40 fonts, React, React DOM, Vite, the React plugin |
 
 ### Running it
@@ -796,59 +787,45 @@ Then open http://localhost:5173.
 | `npm run dev` | Dev server with hot reload |
 | `npm run build` | Static build into `dist/` |
 | `npm run preview` | Serves the built `dist/` |
+| `npm test` | The data layer's tests: accounts, privacy, delivery, templates, search |
 
 ### How the code is laid out
 
 ```
-DOCUMENTATION.md      this file
-OVERVIEW.md           a short plain-English tour of the site and its code
-README.md             engineering notes and the change log
-docs/
-  Tidings-Guide.docx  this guide as a Word document
-  screenshots/        the pictures in this guide
-  Tidings.docx        the original product brief
-  Tidings.dc.html     the Claude Design canvas this was built from
-public/
-  assets/             the picture library — papers, envelopes, machines, cut-outs
-  uploads/            the photographed papers and the 47 backdrops
+OVERVIEW.md             the site in plain English
+DOCUMENTATION.md        the complete user and developer guide
+docs/                   the brief, the design canvas, the Word guide, screenshots
+vercel.json             sends every address to the app, so links open directly
+tests/store.test.js     the rules of the data layer (npm test)
 src/
-  main.jsx            mounts the app
-  App.jsx             all state and every computed style
-  data.js             the design tables — the whole stationery catalogue
-  assets.js           turns a logical path into a served URL
-  fonts.js            the 40 fonts, loading and fitting them
-  fontFaces.js        the @font-face imports, loaded as its own chunk
-  editing.js          caret maths for click-and-type
-  draft.js            keeping the letter in the browser, and checking it on the way back
-  motion.js           every animation from the Claude Design motion export
-  flourish.js         the app's own animations on top of it
-  components/
-    Menu.jsx          a toolbar dropdown
-    Transformable.jsx move, turn, resize, remove
-    ImageSlot.jsx     a picture well
-    ColorWheel.jsx    hue disc plus brightness
-    Postmark.jsx      the postmark struck on a sent letter's stamp
-    ErrorBoundary.jsx the "something went wrong" screen, instead of a blank page
-  screens/
-    Header.jsx        wordmark, Back, step trail, status
-    Chooser.jsx       screens 1 and 2
-    Desk.jsx          screens 3, 4 and 5
-    Typewriter.jsx    screens 6 and 7
-    Toolbar.jsx       the bottom bar
-    Menus.jsx         the dropdown panels
-  styles/
-    tokens.css        design tokens and @font-face
-    app.css           reset, hover states, the properties motion registers
+  main.jsx              mounts the app, pulls in the stylesheets and the chrome fonts
+  app/                  App (routes, the clock), router, Shell (navigation, right rail),
+                        ui (dialogs, toasts, "join to…"), desk (opening the editor on a letter)
+  pages/                Home, Explore, Letters, Post, Profile, Templates, Activity,
+                        Drafts, Settings, Welcome, and Write (the editor's two pages)
+  social/               LetterView + EnvelopeView, the post card, pinboard, reader,
+                        share, sign-up forms, and the small pieces (bits.jsx)
+  studio/               the editor: Studio.jsx (all its state and styles), screens/,
+                        FinishDialog, draft.js (the letter on the desk), editing.js
+  letter/               format.js — what a letter is; styles.js — how one is drawn
+  store/                db.js (the records), session, accounts, posts, mail, templates,
+                        saves, drafts, activity, search, media (pictures), live (hooks)
+  store/demo/           the demo's people, letters and replies
+  components/           ImageSlot, Menu, Transformable, ColorWheel, Postmark, ErrorBoundary
+  data.js               the design tables: papers, cut-outs, envelopes, machines, backdrops
+  assets.js fonts.js fontFaces.js motion.js flourish.js
+  styles/               tokens.css, app.css (the editor), social.css (everything around it)
+public/                 the picture library, served as-is; assets/avatars/ are crops of it
 ```
 
-### All the state lives in App.jsx
+### All the editor's state lives in Studio.jsx
 
-`App.jsx` holds every piece of state and computes every style. One method,
+`Studio.jsx` holds every piece of the editor's state and computes every style. One method,
 `renderVals()`, returns a single object — called `v` everywhere — and each screen
 component reads what it needs from it and renders.
 
 ```jsx
-// App.jsx
+// Studio.jsx
 render() {
   const v = this.renderVals();
   return <div style={v.rootStyle}>
@@ -861,13 +838,13 @@ render() {
 
 So the screens are presentational and hold nothing but short-lived interaction
 state — whether a drawer is open, whether a drag is in progress. If you want to
-change *what* the app does, you edit `App.jsx` or `data.js`. If you want to
+change *what* the editor does, you edit `Studio.jsx` or `data.js`. If you want to
 change *how it looks*, you edit a screen.
 
-### The knobs on `App`
+### The knobs on `Studio`
 
-`App` takes these props, none of which `main.jsx` passes today, so each falls
-back to its default:
+Besides the props that connect it to the app (`mode`, `owner`, `letter`, `onFinish`
+and the rest, passed by `pages/Write.jsx`), `Studio` takes these, each with a default:
 
 | Prop | Default | What it does |
 |---|---|---|
@@ -880,8 +857,8 @@ back to its default:
 | `carriage` | `true` | Whether the typewriter's sheet travels with the line |
 
 ```jsx
-// src/main.jsx — open straight onto the send screen with a bigger cap
-<App startScreen={5} wordLimit={1200} />
+// src/pages/Write.jsx — a bigger cap
+<Studio wordLimit={1200} … />
 ```
 
 If the reader's system asks for reduced motion, the app runs at Calm whatever
@@ -895,7 +872,7 @@ export, copied as it was designed; `flourish.js` is the app's own, on top of it
 word-cap shake, "shake it"). Both use the browser's Web Animations API and
 nothing else.
 
-`App` calls them from three places: `enterScreen()` when the screen changes,
+`Studio` calls them from three places: `enterScreen()` when the screen changes,
 `reactTo()` for changes within a screen, and a handful of sequences —
 `sendIt`, `envelopeClick`, `reseal`, `turnOver`, `turnTo`, `twDone`, `choose` —
 that run their animation before (or around) the state change they stand for.
@@ -996,8 +973,8 @@ adjust it against the picture.
 npm run build
 ```
 
-Emits `dist/` — about 34 MB, almost all of it pictures. The JavaScript is
-roughly 296 KB, 92 KB gzipped.
+Emits `dist/` — about 34 MB, almost all of it pictures. The first page's JavaScript is
+about 116 KB gzipped; each other page, and the editor (34 KB), is a file of its own.
 
 The app is deployed on Vercel:
 
@@ -1005,7 +982,8 @@ The app is deployed on Vercel:
 vercel --prod
 ```
 
-Vercel detects Vite on its own — no configuration file needed. The live app is
+Vercel detects Vite on its own. `vercel.json` sends every address to the app, so a link
+straight to a profile or a letter opens. The live app is
 at https://tidings-letters.vercel.app.
 
 Pushing to GitHub does not deploy on its own. To make it automatic, connect the
@@ -1039,13 +1017,104 @@ offered when it refuses one.
 
 **My letter disappeared.**
 It's kept in the browser it was written in. A different browser, a private
-window, or clearing the browser's data each start without it. Photographs,
-signature images and backdrop pictures you added yourself are never kept.
+window, or clearing the browser's data each start without it. If you started something
+new since, look in **Drafts**.
 
 **The page says "Something went wrong on the desk".**
-Press **Reload**. If it comes back, press **Clear the saved letter and start
-again** — the kept letter is the likeliest cause, and this clears it.
+Press **Reload**. If it comes back, press **Clear the letter on your
+desk and start again** — that letter is the likeliest cause, and this clears it.
 
 **The step trail is missing.**
 It hides itself on windows 820 pixels wide or narrower. The Back button still
 works.
+
+---
+
+## 21. Everything around the editor
+
+![Home](docs/screenshots/40-home.png)
+
+### Getting in
+
+You can look around and write without an account. When you reach for something that
+involves other people — sending, posting, liking, following, saving, commenting — you're
+asked to join, and then the thing you were doing carries on. A letter you had started
+comes with you.
+
+**Sign up** asks for a name, a username and a password, then a picture and a few people
+to follow. A username is 3 to 20 letters, numbers, dots or underscores, and starts with
+a letter. A welcome letter arrives straight away.
+
+![Signing up](docs/screenshots/49-signup.png)
+
+**The demo accounts.** Click your name (or use the log-in page), then **Switch account**,
+to step into any of sixteen made-up people. Each tab remembers who it is, so two tabs can
+be two people writing to each other, live.
+
+### Home
+
+**For you** mixes the people you follow with what everybody has liked; **Following** is
+only them, newest first. A sealed letter waiting for you is always at the top. Under each
+letter: **Like** presses its wax seal, **Comment**, **Share**, and the ribbon saves it.
+**Pin up a quick note** posts a few handwritten lines on a slip of paper.
+
+### Explore
+
+![Explore](docs/screenshots/41-explore.png)
+
+Search as you type, across names, usernames, captions, the words of public letters, kinds
+of paper, templates and #tags. Capitals and accents don't matter. Press **/** anywhere to
+search. With nothing typed it shows people to write to, trending tags and the pinboard.
+
+### Finishing a letter
+
+![What becomes of it](docs/screenshots/44-finish.png)
+
+| Choice | Who can read it |
+|---|---|
+| Send it to somebody | Only them, and you. Now, tomorrow at 8 in the morning, or on a day up to a year away |
+| Post it | Everyone: the feed, your profile and search |
+| Get a link | Anyone with the link. It is never listed or found |
+| Share it as a template | Everyone gets the design. Your words, photographs, signature and addresses are taken out, and you choose the starter words |
+| Put it in Drafts | Only you |
+
+A letter posted for later can be **called back** until it arrives. Its recipient is told
+nothing before then.
+
+### Letters
+
+![The inbox](docs/screenshots/42-letters.png)
+
+Sealed letters lie on the desk until you open them. Breaking the seal is the same one the
+editor shows its writer. After that you can turn the letter over, **Keep it** on your
+shelf, read its **Plain text**, or **Write back**, which opens the editor already addressed.
+
+![A conversation](docs/screenshots/43-conversation.png)
+
+Between letters, a conversation holds short notes. **Requests** holds people you don't
+follow who have written to you, until you let them in or turn them away. Under **Settings**
+you can let everyone straight in, or only people you follow, and choose whether people see
+that you've opened their letter.
+
+### Templates
+
+![Templates](docs/screenshots/46-templates.png)
+
+Browse by occasion, popular or new. **Use this template** puts a copy on your desk. The
+original never changes; its maker sees that it was used.
+
+### Profiles, saving and activity
+
+![A profile](docs/screenshots/45-profile.png)
+
+A profile shows posted letters, postcards and templates. **Saved** appears only on your
+own, and can be sorted into collections. **Activity** gathers alike things together ("Inês,
+Lucía and 10 others liked your letter"). From a post or profile's **⋯** menu you can report
+or block; blocking hides each of you from the other everywhere.
+
+### On a phone
+
+![Home on a phone](docs/screenshots/50-phone-home.png)
+
+The places move to a bar along the bottom, and Activity and Templates to the top. Letters
+on a phone are small; **Plain text** gives their words full size.

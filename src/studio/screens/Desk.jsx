@@ -1,6 +1,6 @@
-import ImageSlot from '../components/ImageSlot';
-import Transformable from '../components/Transformable';
-import Postmark from '../components/Postmark';
+import ImageSlot from '../../components/ImageSlot';
+import Transformable from '../../components/Transformable';
+import Postmark from '../../components/Postmark';
 
 const hiddenInput = { position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' };
 const fxLayer = { position: 'absolute', inset: 0, pointerEvents: 'none' };

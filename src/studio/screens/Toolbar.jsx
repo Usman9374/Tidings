@@ -1,5 +1,5 @@
-import Menu from '../components/Menu';
-import ColorWheel from '../components/ColorWheel';
+import Menu from '../../components/Menu';
+import ColorWheel from '../../components/ColorWheel';
 import { MENU_BODIES } from './Menus';
 
 const wheelDot = {

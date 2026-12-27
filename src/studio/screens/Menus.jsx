@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
-import ColorWheel from '../components/ColorWheel';
-import * as M from '../motion';
+import ColorWheel from '../../components/ColorWheel';
+import * as M from '../../motion';
 
 /**
  * The toolbar menus' panels, keyed by menu id. Each reads the descriptor App

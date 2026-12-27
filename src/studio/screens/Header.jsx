@@ -35,7 +35,7 @@ export default function Header({ v }) {
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '22px', minWidth: 0 }}>
         <button
-          type="button" onClick={v.home} onPointerEnter={v.wordmarkWave} title="Tidings — back to the start" aria-label="Tidings"
+          type="button" onClick={v.home} onPointerEnter={v.wordmarkWave} title="Tidings — home" aria-label="Tidings"
           className="td-wordmark"
           style={{
             display: 'flex', background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'var(--color-text)',
@@ -111,6 +111,7 @@ export default function Header({ v }) {
             <Step onClick={v.sheetNav.next} label="Next sheet" d="M6 3.5 10.5 8 6 12.5" dir={1} />
           </span>
         )}
+        {v.forName && <span className="td-for">For {v.forName}</span>}
         {v.topRight && <span data-m-status="" style={{ display: 'inline-block' }}>{v.topRight}</span>}
       </div>
     </header>

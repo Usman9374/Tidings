@@ -11,21 +11,51 @@ together. For every button and setting, see the full guide in
 
 ## What it is
 
-Tidings is a website for writing letters the old-fashioned way, on screen.
+Tidings is a place to write letters to each other, on screen, the old-fashioned way.
 
-You write on photographs of real paper, like ruled star paper, an open
-notebook or a postcard. You decorate the page with real cut-out stickers, a
-polaroid and your signature. Then you fold it into a photographed envelope with
-a wax seal and a stamp, and watch it get posted.
+You write on photographs of real paper, decorate the page with real cut-out
+stickers, a polaroid and your signature, then seal it in a photographed envelope
+with wax and a stamp. Then you **send it to somebody**, and they break the seal and
+read it. Or you **post it**, and everyone can.
 
-There is also a typewriter you can type on, with its keys lighting up as you go.
+Around the letters is everything you'd expect of a social platform: accounts,
+profiles, a feed, search, follows, likes, comments, messages and notifications.
 
-There are no accounts, no sign-up and no server. Everything happens inside your
-browser.
+It's a **demo for now**. There's no server, so everything lives in your own
+browser, and the people you meet in it are made up.
 
 ---
 
-## How you use it: the seven screens
+## The places in it
+
+| Place | What it's for |
+|---|---|
+| **Home** | Letters from people you follow and people you might like, big enough to read. A letter waiting for you is always at the top. |
+| **Explore** | Search for people, letters, postcards, templates and #tags, or browse the pinboard. |
+| **Letters** | Your inbox. Sealed envelopes, and conversations with short notes in between. Strangers wait in *Requests*. |
+| **Templates** | Designs other people made for you to write on. Using one always makes your own copy. |
+| **Activity** | Who followed you, liked, commented, wrote to you, or opened your letter. |
+| **Profile** | Your picture, your bio, and the letters you chose to post. *Saved* is only visible to you. |
+| **Write a letter** | The editor. |
+
+![Home](docs/screenshots/40-home.png)
+
+## Who can see what
+
+| You choose | Who can read it |
+|---|---|
+| **Send it to somebody** | Only the two of you. It arrives now, tomorrow morning, or on a day you pick, and they aren't told until it does. |
+| **Post it** | Everyone. |
+| **Get a link** | Only people who have the link. |
+| **Share it as a template** | Everyone gets the design. Your own words and photos are taken out first. |
+| **Put it in Drafts** | Only you. |
+
+You can look around and write without an account. You're asked to join only when you
+do something that reaches other people, and your letter is still there afterwards.
+
+---
+
+## The editor: seven screens
 
 | # | Screen | What you do there |
 |---|---|---|
@@ -33,7 +63,7 @@ browser.
 | 2 | **Choose** | Pick a *Diary*, a *Letter* or a *Postcard*. |
 | 3 | **Write** | Type on the paper. Open the drawers at the bottom to change the paper, font, stickers, photo and desk. Turn the sheet over, add more sheets, sign it. |
 | 4 | **Envelope** | Letters and postcards only. Pick an envelope, write the address, choose a wax seal and a stamp. |
-| 5 | **Send** | The letter is tucked in, sealed, stamped and posted. Then you see it as your reader would: click the envelope to open it. |
+| 5 | **Send** | Choose who it's for. The letter is tucked in, sealed, stamped and posted, and you see it as your reader will. |
 | 6 | **Typewriter** | Type on one of seven machines. The keys light up and the paper moves with the carriage. |
 | 7 | **Typed page** | Download it as a text file, copy it, or turn it into a letter. |
 
@@ -51,35 +81,27 @@ The top bar always shows where you are, and **Back** takes you one step back.
 | **CSS** | Two small style files. Most styling is written right next to the code that uses it. |
 | **Web Animations** | The browser's own animation engine. Every movement uses it; no animation library. |
 | **Fontsource** | 40 Google Fonts stored with the site, so nothing is fetched from Google. |
-| **localStorage** | A small storage space in your browser. Your letter is kept there between visits. |
+| **localStorage and IndexedDB** | Storage in your browser: one for accounts and letters, one for pictures. |
 | **Vercel** | The hosting. It serves the finished files to visitors from all over the world. |
 
-That is the whole list. There's no database, no login system and no tracking.
+That is the whole list. There's no real database yet (Firebase comes later) and no tracking.
 
 ---
 
 ## The kind of code it is
 
-It's a **single-page app**. One web page swaps between seven screens without
-ever reloading.
+It's a **single-page app**: one web page that swaps its contents without reloading,
+though every place has its own address you can link to.
 
-The code is split into jobs:
-
-- **One "brain" file, `src/App.jsx`.** It holds everything that can change: the
-  text, the stickers, which screen you're on and so on. It also works out how
-  every piece should look.
-- **Screen files** in `src/screens/`. They only draw what the brain hands them.
-  They make no decisions of their own.
-- **A catalogue, `src/data.js`.** Every paper, envelope, sticker and typewriter,
-  with measurements taken off its photograph. These are what make the writing
-  sit exactly on the printed lines.
-- **The movement, `src/motion.js` and `src/flourish.js`.** Every animation,
-  in one place.
-- **Saving, `src/draft.js`.** It keeps your letter in the browser and checks it
-  carefully when reading it back.
-- **Small reusable pieces** in `src/components/`. These are the drop-down menus,
-  dragging and turning stickers, the colour wheel, the postmark, and the
-  safety-net screen shown if something ever breaks.
+- **Pages** (`src/pages/`): one file for each place in the table above.
+- **The editor** (`src/studio/`): one "brain" file, `Studio.jsx`, and the screens it draws.
+- **What a letter is** (`src/letter/`): one description of a letter and how it's
+  drawn. The editor, the feed and the inbox all use it, so they always match.
+- **The records** (`src/store/`): people, posts, letters, likes and the rules about
+  who can see what. Firebase will replace the inside of this folder.
+- **The demo** (`src/store/demo/`): the made-up people and what they say.
+- **The catalogue** (`src/data.js`): every paper, envelope, sticker and typewriter.
+- **The movement** (`src/motion.js`, `src/flourish.js`).
 
 ---
 
@@ -119,7 +141,10 @@ computer is set to "reduce motion", the app calms everything down.
 
 ## The layout
 
-Every screen has the same three bands:
+On a computer the places are listed down the left side, and suggestions sit on the
+right. On a phone they move to a bar along the bottom.
+
+In the editor, every screen has the same three bands:
 
 ```
 ┌──────────────────────────────────────────────────────────┐
@@ -134,7 +159,7 @@ Every screen has the same three bands:
 └──────────────────────────────────────────────────────────┘
 ```
 
-- **Top bar:** the logo (click it to go home), Back, the steps, and a
+- **Top bar:** the logo (click it to go Home), Back, the steps, who it's for, and a
   page counter when the letter has more than one sheet.
 - **Desk:** the thing you're working on. It grows and shrinks with the window.
 - **Toolbar:** the drawers on the left, quick actions in the middle, and the
@@ -149,31 +174,30 @@ laptop or desktop it looks exactly as designed.
 ## Where everything lives
 
 ```
-tidings/
-├── index.html            the one web page (title, icon, description)
-├── package.json          the list of tools the project uses
-├── vite.config.js        Vite's settings
-├── OVERVIEW.md           this guide
-├── DOCUMENTATION.md      the complete user and developer guide
-├── README.md             engineering notes and the change log
-├── public/               the picture library, served as-is (~26 MB)
-│   ├── assets/           papers, envelopes, typewriters, stickers, seals
-│   ├── uploads/          photographed papers and the 47 backdrops
-│   └── favicon.png       the browser-tab icon (the sun wax seal)
-├── docs/                 screenshots, the original brief, the Word guide
-└── src/                  the code
-    ├── main.jsx          starts the app (wrapped in the safety net)
-    ├── App.jsx           the brain: all state, all styles
-    ├── data.js           the catalogue and its measurements
-    ├── draft.js          keeping your letter between visits
-    ├── motion.js         the designed animations
-    ├── flourish.js       the app's own small animations
-    ├── fonts.js          the 40 letter fonts, loaded only when needed
-    ├── editing.js        click-anywhere-and-type on the paper
-    ├── assets.js         turns picture names into web addresses
-    ├── screens/          Header, Chooser, Desk, Typewriter, Toolbar, Menus
-    ├── components/       Menu, stickers, picture slot, colour wheel, postmark, safety net
-    └── styles/           colours, fonts and hover effects
+OVERVIEW.md             the site in plain English
+DOCUMENTATION.md        the complete user and developer guide
+docs/                   the brief, the design canvas, the Word guide, screenshots
+vercel.json             sends every address to the app, so links open directly
+tests/store.test.js     the rules of the data layer (npm test)
+src/
+  main.jsx              mounts the app, pulls in the stylesheets and the chrome fonts
+  app/                  App (routes, the clock), router, Shell (navigation, right rail),
+                        ui (dialogs, toasts, "join to…"), desk (opening the editor on a letter)
+  pages/                Home, Explore, Letters, Post, Profile, Templates, Activity,
+                        Drafts, Settings, Welcome, and Write (the editor's two pages)
+  social/               LetterView + EnvelopeView, the post card, pinboard, reader,
+                        share, sign-up forms, and the small pieces (bits.jsx)
+  studio/               the editor: Studio.jsx (all its state and styles), screens/,
+                        FinishDialog, draft.js (the letter on the desk), editing.js
+  letter/               format.js — what a letter is; styles.js — how one is drawn
+  store/                db.js (the records), session, accounts, posts, mail, templates,
+                        saves, drafts, activity, search, media (pictures), live (hooks)
+  store/demo/           the demo's people, letters and replies
+  components/           ImageSlot, Menu, Transformable, ColorWheel, Postmark, ErrorBoundary
+  data.js               the design tables: papers, cut-outs, envelopes, machines, backdrops
+  assets.js fonts.js fontFaces.js motion.js flourish.js
+  styles/               tokens.css, app.css (the editor), social.css (everything around it)
+public/                 the picture library, served as-is; assets/avatars/ are crops of it
 ```
 
 ---
@@ -183,6 +207,7 @@ tidings/
 ```bash
 npm install        # once: downloads the tools
 npm run dev        # opens it at http://localhost:5173 while you work
+npm test           # checks the rules about accounts, privacy and sending
 npm run build      # makes the finished site in dist/
 vercel --prod      # puts it live
 ```
@@ -191,7 +216,8 @@ vercel --prod      # puts it live
 
 ## Speed
 
-- The code is small: about **92 KB** once compressed. It loads in a blink.
+- The first page's code is about **116 KB** compressed. The rest is fetched quietly
+  afterwards, so opening the editor feels instant.
 - The pictures (about 26 MB in total) are **only downloaded when needed**. A
   drawer fetches its pictures when you open it, and a backdrop when you pick it.
 - While you're busy writing, the app quietly fetches the **next screen's
@@ -202,28 +228,25 @@ vercel --prod      # puts it live
 
 ## Saving
 
-- Your letter **saves itself in this browser** as you write: the text, the
-  paper, the font, the stickers, the envelope and which screen you were on.
-  Refresh or come back later and it's all there.
-- **Photos, a signature image or your own backdrop** that you added yourself are
-  *not* kept. They're too big to store this way.
-- **Start a new letter** on the first screen clears the saved letter (press it
-  twice).
-- If you've written something, the browser **asks before you leave or
-  refresh**.
+- Everything is kept **in this browser**: accounts, letters, messages, pictures.
+- The letter you're writing **saves itself** as you go, photos included.
+- Starting something new never loses the old letter. It goes to **Drafts**.
+- **Settings → Start the demo again** erases everything.
 
 ---
 
 ## Honest limits
 
-- **Sending is pretend.** There's no server, so a letter can't actually reach
-  anyone. *Copy the link*, *WhatsApp*, *Mail* and *Messages* all copy the same
-  placeholder address.
-- **Your letter lives in one browser.** It isn't synced between devices, and
-  clearing your browser data clears it.
+- **It's all in one browser.** Two people on two computers can't reach each other
+  yet, and a link you copy only opens on the same device. That needs Firebase.
+- **Logging in is pretend.** Passwords are scrambled, but it isn't real security. Don't
+  use a password you use anywhere else.
+- **The people are made up.** They answer from a small set of prepared notes and letters.
 - **It needs a modern browser** (Chrome, Edge, Safari, or a recent Firefox).
-- **On a phone the sheets are small.** The sample letter is longer than a
-  phone-sized sheet, so its end is hidden until you write your own.
+- **On a phone the letters are small.** *Plain text* shows any letter's words full size.
+
+**Try it as two people:** open Tidings in two tabs, pick a different demo account in
+each (click your name, then *Switch account*), and write to each other.
 
 ---
 

@@ -1,4 +1,4 @@
-import { LETTER_HERO, POSTCARD_HERO, DIARY_HERO, TYPEWRITER_HERO } from '../assets';
+import { LETTER_HERO, POSTCARD_HERO, DIARY_HERO, TYPEWRITER_HERO } from '../../assets';
 
 // The objects share a ground line — align-items:flex-end is what makes them
 // read as things resting on a desk rather than floating. The row itself is

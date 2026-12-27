@@ -1,11 +1,15 @@
 # Tidings
 
-Write a letter by hand or on a typewriter, dress it with stars, wax seals and
-photographs, seal it in an envelope and send it.
+A place to write letters to each other. Write by hand or on a typewriter, dress
+the page with stars, wax seals and photographs, seal it in an envelope, and send
+it to somebody — or post it for everyone to read.
 
-A React port of the original single-file Claude Design export.
-`docs/Tidings.docx` is the product brief the app was built from — the
-screen-by-screen spec.
+It began as a React port of a single-file Claude Design export (the editor, now
+`src/studio/`), and grew a social platform around it. `docs/Tidings.docx` is the
+original product brief.
+
+There is no server yet: accounts, letters and pictures live in the browser. See
+"The social platform" below for how that is laid out and what Firebase replaces.
 
 ## Running it
 
@@ -14,58 +18,36 @@ npm install
 npm run dev
 ```
 
-`npm run build` emits a static `dist/`; `npm run preview` serves it.
+`npm run build` emits a static `dist/`; `npm run preview` serves it. `npm test`
+runs the data layer's tests on Node's own runner.
 
 ## Layout
 
 ```
-OVERVIEW.md             the site in plain English: what it is, what it's built with, how it fits together
-docs/Tidings.docx       the product brief
-docs/Tidings.dc.html    the Claude Design canvas this was ported from — the
-                        source of every number in data.js (reference only; it
-                        needs the canvas runtime to render)
+OVERVIEW.md             the site in plain English
+DOCUMENTATION.md        the complete user and developer guide
+docs/                   the brief, the design canvas, the Word guide, screenshots
+vercel.json             sends every address to the app, so links open directly
+tests/store.test.js     the rules of the data layer (npm test)
 src/
   main.jsx              mounts the app, pulls in the stylesheets and the chrome fonts
-  App.jsx               all state, all computed styles — renderVals() returns the
-                        single object every screen reads from
-  data.js               the design tables: paper geometry for 38 surfaces, ~150
-                        cut-outs in seven trays, 10 envelopes, 7 machines, the 47
-                        backdrops, polaroid shapes, seed copy
-  assets.js             logical path -> served URL (public/), and the chooser art
-  fonts.js              the 40 letter fonts, loading them, and fitting each one
-                        to the paper's rules
-  fontFaces.js          the letter fonts' @font-face imports (loaded as its own chunk)
-  editing.js            caret hit-testing and execCommand inserts for the letter
-  draft.js              the letter kept in localStorage: save, and validate field by field on load
-  motion.js             every animation from the Claude Design motion export —
-                        Web Animations, no dependencies (see Motion below)
-  flourish.js           the app's own animations on top of it: the nib, the
-                        postmark, the signature, the platen, detents, ticks
-  components/
-    ImageSlot.jsx       a controlled picture well (polaroid photos, signature)
-    Menu.jsx            a toolbar dropdown, portaled above its trigger
-    Transformable.jsx   move, turn, resize and remove for stickers and polaroids
-    ColorWheel.jsx      a hue/saturation disc with a brightness slider
-    Postmark.jsx        the cancellation struck on a posted letter's stamp
-    ErrorBoundary.jsx   the fallback shown instead of a blank page if rendering throws
-  screens/
-    Header.jsx          wordmark, Back, the step trail, status
-    Chooser.jsx         screens 1-2 — pick a path, then a medium
-    Desk.jsx            screens 3-5 — the writing surface and the envelope
-    Typewriter.jsx      screens 6-7 — the machine and the page it typed
-    Toolbar.jsx         the bottom bar: menus, toggles, count, primary action
-    Menus.jsx           the menu panels — paper/envelope/machine/sheet all share
-                        ThumbMenu; font, format, stickers, seal, photo, backdrop
-  styles/
-    tokens.css          design-system tokens + @font-face (from the export) + chrome type
-    app.css             page reset, hover states, the two registered properties
-                        motion needs (--reveal, --color-text)
-  assets/fonts/         the 18 woff2 subsets tokens.css points at
-public/
-  assets/               the picture library — papers, books, envelopes, machines,
-                        cut-outs, and the four backdrop sprite strips
-  uploads/tidings/      the five photographed papers and the seed polaroid
-  uploads/backgrounds/  the 47 backdrops, full size
+  app/                  App (routes, the clock), router, Shell (navigation, right rail),
+                        ui (dialogs, toasts, "join to…"), desk (opening the editor on a letter)
+  pages/                Home, Explore, Letters, Post, Profile, Templates, Activity,
+                        Drafts, Settings, Welcome, and Write (the editor's two pages)
+  social/               LetterView + EnvelopeView, the post card, pinboard, reader,
+                        share, sign-up forms, and the small pieces (bits.jsx)
+  studio/               the editor: Studio.jsx (all its state and styles), screens/,
+                        FinishDialog, draft.js (the letter on the desk), editing.js
+  letter/               format.js — what a letter is; styles.js — how one is drawn
+  store/                db.js (the records), session, accounts, posts, mail, templates,
+                        saves, drafts, activity, search, media (pictures), live (hooks)
+  store/demo/           the demo's people, letters and replies
+  components/           ImageSlot, Menu, Transformable, ColorWheel, Postmark, ErrorBoundary
+  data.js               the design tables: papers, cut-outs, envelopes, machines, backdrops
+  assets.js fonts.js fontFaces.js motion.js flourish.js
+  styles/               tokens.css, app.css (the editor), social.css (everything around it)
+public/                 the picture library, served as-is; assets/avatars/ are crops of it
 ```
 
 The picture library is served from `public/` rather than imported: ~230 files,
@@ -75,7 +57,7 @@ are the design's own (`assets/paper/p-roses.jpg`) — adding art is dropping a f
 in and naming it in the table. `R()` in `assets.js` resolves those paths against
 `BASE_URL` and passes blob:/data: URLs straight through.
 
-`App.jsx` holds the state and computes every style; the screens are presentational
+`Studio.jsx` holds the editor's state and computes every style; its screens are presentational
 and read from the `v` object it passes down. That is the same split the export
 had — its template consumed a values object — so screens can be moved or
 restyled without touching the state machine. Components keep only short-lived
@@ -93,9 +75,64 @@ interaction state (a menu's open flag, a drag in progress, the wheel's hue).
 | 6 | `isS6` | the typewriter |
 | 7 | `isS7` | the typed page |
 
+## The social platform (27 December 2026)
+
+**One letter format.** `letter/format.js` is the single definition of a letter:
+`packLetter()` takes one off the editor's state, `readLetter()` checks one read
+from storage field by field. Posts, private letters, templates and drafts all hold
+one, and always a copy, so using a template or receiving a letter can never change
+the original.
+
+**One drawing of a letter.** The paper, writing, cut-out and envelope styles moved
+out of `renderVals()` into `letter/styles.js`. The editor and `LetterView` both use
+them, so a letter in the feed is the letter that was written. The 11px minimum type
+size is a parameter: the editor keeps it, a picture of a letter passes 0.
+
+**The editor's two modes.** `<Studio mode="compose">` is the editor as it was.
+`mode="read"` is its screen 5 alone, holding a letter somebody sent, so the seal,
+the envelope and the opening are the original ones. Finishing calls `onFinish`,
+which opens `FinishDialog`: send, post, link, template or draft.
+
+**The records.** `store/db.js` is a small set of collections shaped like
+Firestore's: rows with predictable ids (`postId_userId` for a like), live local
+reads, simple writes. Screens never import it; they call the functions beside it,
+which hold the rules. Reads go through `useLive()`. To move to Firebase:
+
+| Here | Becomes |
+|---|---|
+| `store/db.js` | Firestore collections, with `onSnapshot` feeding the same local copy |
+| `store/session.js`, and hashing in `accounts.js` | Firebase Auth |
+| `store/media.js` | Storage uploads (`media:<id>` → a download URL) |
+| the checks in `mail.js` / `posts.js` (`letterFor`, `canSee`, `need`) | the same rules again as security rules, because the browser's own can be bypassed |
+| `deliverDue()` | a scheduled function |
+| `store/demo/` | deleted, with its three calls in `app/App.jsx` and `greet()` in `social/join.jsx` |
+
+**Privacy.** Every way of reading a private letter goes through `letterFor()`: the
+sender, or the recipient once it has arrived. A dated letter gives its recipient no
+sign of itself before then. Unlisted posts open by address and are never listed.
+
+**Two tabs, two people.** The session is per tab and the records are shared, so two
+tabs can be two accounts writing to each other. The demo people never answer for an
+account that is open somewhere.
+
+**Also changed in the editor.** The letter that was on the desk goes to Drafts
+instead of being replaced; photographs, signatures and backdrops of your own survive
+a refresh (IndexedDB, shrunk to 1600px); the browser only asks before leaving if it
+has refused to save. The plain and burgundy envelopes' address lines moved up, since
+the third fell off the bottom edge. Fourteen wax seals lost the slivers of their
+neighbours left by the original cut-out.
+
+**Checked** in Chrome. The editor was compared with the previous build at 1440, 1024
+and 375 wide: every element of the start, choosing, writing and envelope screens and
+the typewriter has the same box and style. On the reader's screen only the postmark's
+random angle differs, and on a phone its toolbar is a row shorter. Twelve end-to-end
+journeys were run — joining, sending between two tabs, dated letters, templates,
+drafts, photographs, blocking, a phone, the keyboard with reduced motion — and three
+of them again under React's strict development mode. Scrolling held 60 fps.
+
 ## Vite 8 (4 November 2026)
 
-`vite` 5.4 → 8.3 and `@vitejs/plugin-react` 4.7 → 6.2, and `npm audit` is
+(8.4 since 27 December, for a dev-server advisory.) `vite` 5.4 → 8.3 and `@vitejs/plugin-react` 4.7 → 6.2, and `npm audit` is
 clean. Every advisory was in Vite 5's dev server or the esbuild it carried: path
 traversal in optimized deps, `server.fs.allow`/`deny` bypasses, cross-origin
 script execution through custom middleware, launch-editor's open-in-editor

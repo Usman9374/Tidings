@@ -101,6 +101,9 @@ export async function prepareFont(f) {
   return m;
 }
 
+// Whether a face has been measured, so a letter can be set in it straight away.
+export const isFitted = (id) => metrics.has(id) && metrics.has(DEFAULT_FONT);
+
 export const prepareAll = () => Promise.all(LETTER_FONTS.map((f) => prepareFont(f).catch(() => null)));
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));

@@ -1,0 +1,52 @@
+import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import * as M from '../motion';
+import { Dialog } from '../app/ui';
+import { paperOf } from '../letter/styles';
+import { LetterView } from './LetterView';
+import { Mark } from './bits';
+
+/** The letter's words in plain type, for small screens, tired eyes and screen readers. */
+export function WordsDialog({ letter, title, onClose }) {
+  const pages = letter.sheets.flatMap((sh, i) => [[sh.front, letter.sheets.length > 1 ? 'Sheet ' + (i + 1) : ''], [sh.back, 'On the back']]).filter(([t]) => t.trim());
+  return (
+    <Dialog title={title} onClose={onClose}>
+      <div className="dlg-body words">{pages.map(([t, name], i) => <div key={i}>{name && <h3>{name}</h3>}<p>{t.trim()}</p></div>)}</div>
+    </Dialog>
+  );
+}
+
+/** A public letter held up to read: turn it over, go through its sheets. */
+export default function Reader({ letter, title }) {
+  const [at, setAt] = useState({ sheet: 0, side: 'front' });
+  const [words, setWords] = useState(false);
+  const el = useRef(null);
+  const busy = useRef(false);
+  const p = paperOf(letter.medium, letter.paperId);
+  const n = letter.sheets.length;
+  const hasBack = !!letter.sheets[at.sheet].back.trim();
+
+  useEffect(() => {
+    M.drop(el.current, 0, { persp: 1400, duration: 800 });
+    const stop = M.follow(el.current, { k: 0.35 });
+    return () => { if (stop) stop(); };
+  }, []);
+
+  const move = (run) => { if (busy.current) return; busy.current = true; Promise.resolve(run()).finally(() => { busy.current = false; }); };
+  const flip = () => move(() => M.turn(el.current, () => flushSync(() => setAt((a) => ({ ...a, side: a.side === 'front' ? 'back' : 'front' })))));
+  const go = (d) => move(() => M.pageTurn(el.current, d, () => flushSync(() => setAt((a) => ({ sheet: a.sheet + d, side: 'front' })))));
+
+  return (
+    <div className="reader">
+      <div className="reader-stage" style={{ '--fit': p.aspect, '--read': Math.min(p.maxW, Math.round(1200 / p.fs)) + 'px', maxWidth: p.maxW }}>
+        <LetterView sheetRef={el} letter={letter} sheet={at.sheet} side={at.side} eager label={title} />
+      </div>
+      <div className="reader-acts">
+        {n > 1 && <span className="reader-pages"><button type="button" className="icon-btn" disabled={at.sheet === 0} onClick={() => go(-1)} aria-label="Previous sheet"><Mark name="back" /></button><span>Sheet {at.sheet + 1} of {n}</span><button type="button" className="icon-btn" disabled={at.sheet === n - 1} onClick={() => go(1)} aria-label="Next sheet"><Mark name="next" /></button></span>}
+        {hasBack && <button type="button" className="btn-quiet" onClick={flip}><Mark name="turn" size={18} />{at.side === 'front' ? 'There’s more on the back' : 'Turn it back over'}</button>}
+        <button type="button" className="btn-quiet" onClick={() => setWords(true)}><Mark name="words" size={18} />Plain text</button>
+      </div>
+      {words && <WordsDialog letter={letter} title={title} onClose={() => setWords(false)} />}
+    </div>
+  );
+}
