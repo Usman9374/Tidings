@@ -17,15 +17,32 @@ import { titleOf } from './words';
 
 const Sheet = createContext(null);
 
+// Boards waiting to be filled in, taken one at a time when the page is at rest.
+const waiting = [];
+let turn = 0;
+const next = () => {
+  turn = 0;
+  if (!waiting.length) return;
+  if (!document.documentElement.hasAttribute('data-scrolling')) waiting.shift()();
+  turn = setTimeout(next, 260);
+};
+function whenQuiet(fn) {
+  waiting.push(fn);
+  if (!turn) turn = setTimeout(next, 1500);
+  return () => { const i = waiting.indexOf(fn); if (i >= 0) waiting.splice(i, 1); };
+}
+
 /** `size` and `phone` are [width, height] of the two sheets; `max` is as wide as the big one gets. */
 export function Board({ name, label, size, phone, max = 1080, back, children }) {
   const el = useRef(null);
   const [near, setNear] = useState(false);
-  // what is far off is only its own shape until you come near it
+  // what is far off is only its own shape at first. It is filled in while nothing
+  // else is going on, one board at a time, and in any case before you get to it
   useEffect(() => {
     const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setNear(true); io.disconnect(); } }, { rootMargin: '1100px 0px' });
     io.observe(el.current);
-    return () => io.disconnect();
+    const forget = whenQuiet(() => setNear(true));
+    return () => { io.disconnect(); forget(); };
   }, []);
   // and what is out of sight keeps still
   useEffect(() => {
@@ -54,8 +71,7 @@ export function At({ x, y, w, r, m, z, className = '', style, as: Tag = 'div', c
 }
 
 /** A picture put down somewhere. */
-const LOOSE = /record|note-|burst|moth|bear|sweet|heart|tin-/;
-export const Bit = ({ src, className = '', ...at }) => <At {...at} className={'bit ' + (LOOSE.test(src) ? 'loose ' : '') + className}><img src={A(src)} width={ART[src][0]} height={ART[src][1]} alt="" draggable="false" loading="lazy" decoding="async" /></At>;
+export const Bit = ({ src, className = '', ...at }) => <At {...at} className={'bit ' + className}><img src={A(src)} width={ART[src][0]} height={ART[src][1]} alt="" draggable="false" loading="lazy" decoding="async" /></At>;
 
 export const Pin = ({ colour = 'red', push = false, ...at }) => <Bit src={`shared/pin-${push ? 'push' : 'ball'}-${colour}.svg`} className="pin" z={6} {...at} />;
 

@@ -886,13 +886,26 @@ COMING.bundle = (el, delay) => {
   return play(el.querySelector('.bundle-tag'), [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: delay + 300 });
 };
 
+// When the page last moved. While it is moving, nothing on it does anything of its own.
+let scrolledAt = -1e9;
+let resting = 0;
+if (typeof window !== 'undefined') {
+  window.addEventListener('scroll', () => {
+    scrolledAt = performance.now();
+    if (!resting) document.documentElement.setAttribute('data-scrolling', '');
+    clearTimeout(resting);
+    resting = setTimeout(() => { resting = 0; document.documentElement.removeAttribute('data-scrolling'); }, 160);
+  }, { passive: true });
+}
+const scrolling = () => performance.now() - scrolledAt < 160;
+
 /**
- * Watch a part of the page, and bring in whatever turns up in it: at once if it
- * can be seen, or when it is scrolled to. Each thing comes in once. Nothing is
- * hidden while it waits, so nothing can be left hidden.
+ * Watch a part of the page, and bring in whatever turns up in it where it can be
+ * seen. What is further down is simply there when you get to it: a thing that is
+ * already in sight must never vanish so as to arrive.
  */
 export function arrivals(root) {
-  if (!root || typeof IntersectionObserver === 'undefined') return () => {};
+  if (!root) return () => {};
   let n = 0; let last = 0;
   const come = (el) => {
     const now = performance.now();
@@ -905,25 +918,26 @@ export function arrivals(root) {
     watchSpeed();
   };
   const seen = new WeakSet();
-  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); come(e.target); } }));
   const meet = (el) => {
     if (seen.has(el)) return;
     seen.add(el);
+    if (scrolling()) return;
     const r = el.getBoundingClientRect();
-    if (r.width && r.top < window.innerHeight && r.bottom > 0) come(el); else io.observe(el);
+    if (r.width && r.top < window.innerHeight && r.bottom > 0) come(el);
   };
   const look = (n2) => { if (n2.nodeType !== 1) return; if (n2.matches(THINGS)) meet(n2); n2.querySelectorAll(THINGS).forEach(meet); };
   const mo = new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(look)));
   look(root);
   mo.observe(root, { childList: true, subtree: true });
-  return () => { mo.disconnect(); io.disconnect(); };
+  return () => mo.disconnect();
 }
 
 /** A letter brushed by the pointer swings from its pin, away from the hand that touched it. */
 const PINNED = '.print, .cork-slip, .peg-card, .peg-mini';
 export function swings(root) {
   const over = (e) => {
-    if (e.pointerType !== 'mouse' || !full()) return;
+    // a letter that the page carries under a still mouse has not been touched
+    if (e.pointerType !== 'mouse' || !full() || scrolling()) return;
     const letter = e.target.closest && e.target.closest('.pick-letter');
     if (!letter || letter.contains(e.relatedTarget)) return;
     // what hangs from a pin swings from it, frame and all; what is stuck down only lifts and rocks

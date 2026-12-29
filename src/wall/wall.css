@@ -15,8 +15,9 @@
 /* a second, softer shadow parts from the paper as the letter comes off the board */
 .pick-letter::before { content: ''; position: absolute; z-index: -1; inset: 6% 5% 3%; border-radius: 4px; background: rgba(38, 10, 24, .42); box-shadow: 0 0 13px 7px rgba(38, 10, 24, .42); opacity: 0; translate: 0 0; transition: opacity 260ms ease, translate 320ms var(--spring); }
 @media (hover: hover) and (min-width: 821px) {
-  .pick-letter:hover, .pick-letter:focus-visible { scale: 1.045; translate: 0 -5px; z-index: 3; }
-  .pick-letter:hover::before, .pick-letter:focus-visible::before { opacity: .6; translate: 7px 17px; }
+  /* not while the page is moving: then it is the page that came to the mouse */
+  html:not([data-scrolling]) .pick-letter:hover, .pick-letter:focus-visible { scale: 1.045; translate: 0 -5px; z-index: 3; }
+  html:not([data-scrolling]) .pick-letter:hover::before, .pick-letter:focus-visible::before { opacity: .6; translate: 7px 17px; }
   .at:has(.pick-letter:hover) { z-index: 7 !important; }
 }
 .board :focus-visible { outline: 3px solid #1c0611; outline-offset: 3px; box-shadow: 0 0 0 3px #fff; border-radius: 3px; }
@@ -277,13 +278,6 @@
 @keyframes flutter { 0%, 62%, 100% { rotate: 0deg; scale: 1; } 66% { rotate: 3deg; scale: .93 1.02; } 70% { rotate: -2deg; scale: 1.02 1; } 74% { rotate: 2deg; scale: .95 1.01; } 79% { rotate: 0deg; scale: 1; } }
 .board[data-still] .spinning img, .board[data-still] .moth { animation-play-state: paused; }
 
-/* — loose things lie a little nearer than the board, and shift as it goes by — */
-@supports (animation-timeline: view()) {
-  @media (min-width: 821px) and (prefers-reduced-motion: no-preference) {
-    .at:has(> .loose) { animation: nearer linear both; animation-timeline: view(); }
-    @keyframes nearer { from { transform: translateY(26px); } to { transform: translateY(-26px); } }
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .spinning img, .moth { animation: none; }
   .pick-letter, .pick-letter::before { transition: none; }
