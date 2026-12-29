@@ -98,8 +98,8 @@ messages between letters. Old addresses still work: `/explore` goes to `/`,
 
 **The wall** (`src/wall/`) is the front page: six boards in one scroll. Each is a file
 that lays its pieces out in the pixels of its own sheet (`<At x y w r m>`, where `m` is
-the place on a phone's sheet), and each letter on it is a live `LetterView`. A board is
-drawn only as it approaches, and what is off screen keeps still. All of its art is
+the place on a phone's sheet), and each letter on it is a live `LetterView`. What is off
+screen keeps still. All of its art is
 original and listed in `wall/assets.js`; `tools/textures/` remakes it.
 
 The letters lie on cut-out shapes (`shapes.jsx`: flowers, hearts, clouds, scallops, bubbles),
