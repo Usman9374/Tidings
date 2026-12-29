@@ -1,8 +1,9 @@
-import { Component, Suspense, lazy, useEffect } from 'react';
-import { useRoute, navigate, Link } from './router';
+import { Component, Suspense, lazy, useEffect, useLayoutEffect } from 'react';
+import { useAt, useRoute, navigate, Link, PageAt, pageUnder } from './router';
 import { UiProvider, useUi } from './ui';
-import Shell, { Rail } from './Shell';
-import Home from '../pages/Home';
+import Shell from './Shell';
+import Explore from '../pages/Explore';
+import Held from '../social/Held';
 import JoinDialog from '../social/join';
 import { Empty } from '../social/bits';
 import { useMe } from '../store/live';
@@ -17,21 +18,15 @@ import { runDemo } from '../store/demo/engine';
 import { migrate } from '../store/permits';
 import { hangWall } from '../store/wall';
 
-// Home comes with the app; everything else is fetched on its own and, once the
+// The wall comes with the app; everything else is fetched on its own and, once the
 // first page is quiet, ahead of time — so going to write is as quick as a tab.
 const load = {
-  explore: () => import('../pages/Explore'), profile: () => import('../pages/Profile'), letters: () => import('../pages/Letters'), post: () => import('../pages/Post'),
-  templates: () => import('../pages/Templates'), activity: () => import('../pages/Activity'), settings: () => import('../pages/Settings'), welcome: () => import('../pages/Welcome'),
-  drafts: () => import('../pages/Drafts'), write: () => import('../pages/Write'),
+  profile: () => import('../pages/Profile'), letters: () => import('../pages/Letters'), settings: () => import('../pages/Settings'),
+  welcome: () => import('../pages/Welcome'), drafts: () => import('../pages/Drafts'), write: () => import('../pages/Write'),
 };
 const pick = (name, key = 'default') => lazy(() => load[name]().then((m) => ({ default: m[key] })));
-const Explore = pick('explore');
 const Profile = pick('profile');
 const Letters = pick('letters');
-const Post = pick('post');
-const Templates = pick('templates');
-const TemplatePage = pick('templates', 'TemplatePage');
-const Activity = pick('activity');
 const Settings = pick('settings');
 const SignUp = pick('welcome', 'SignUp');
 const LogIn = pick('welcome', 'LogIn');
@@ -91,32 +86,48 @@ function Clock() {
   return null;
 }
 
-function page(path) {
+// Where things used to be, so that old links and bookmarks still arrive.
+function moved(path, query) {
+  const q = new URLSearchParams(query);
+  if (path === '/explore' || path === '/home') {
+    if (q.get('tab') === 'people') q.set('tab', 'penpals');
+    if (q.get('tab') === 'top') q.delete('tab');
+    return '/' + (String(q) ? '?' + q : '');
+  }
+  if (path === '/templates') { q.set('tab', 'templates'); return '/?' + q; }
+  return null;
+}
+
+/** An address that is only a way to somewhere else. */
+function Onward({ to }) {
+  useLayoutEffect(() => { navigate(to, { replace: true }); }, [to]);
+  return null;
+}
+function ToMine({ tab }) {
+  const me = useMe();
+  return <Onward to={me ? '/@' + me.username + '/' + tab : '/login'} />;
+}
+
+// `look` is the cloth a page is laid on.
+function page(path, query) {
   const parts = path.split('/').filter(Boolean).map((p) => { try { return decodeURIComponent(p); } catch (err) { return p; } });
   const [a, b] = parts;
-  if (!a) return { el: <Home />, rail: true };
-  if (a.startsWith('@')) return { el: <Profile key={a} username={a.slice(1).toLowerCase()} tab={b} />, wide: true };
+  const on = moved(path, query);
+  if (on) return { el: <Onward to={on} /> };
+  if (!a) return { el: <Explore />, look: 'wall' };
+  if (a.startsWith('@')) return { el: <Profile key={a} username={a.slice(1).toLowerCase()} tab={b} />, look: 'profile' };
   switch (a) {
-    case 'explore': return { el: <Explore />, wide: true };
-    case 'letters': return { el: <Letters username={b && b.toLowerCase()} />, mail: true, talking: !!b };
-    case 'p': return b ? { el: <Post key={b} id={b} />, wide: true } : null;
-    case 'templates': return { el: b ? <TemplatePage key={b} id={b} /> : <Templates />, wide: true };
-    case 'activity': return { el: <Activity />, rail: true };
-    case 'settings': return { el: <Settings />, rail: true };
-    case 'drafts': return { el: <Drafts />, rail: true };
-    case 'saved': return { el: <ToSaved /> };
+    case 'letters': return { el: <Letters key={b || ''} username={b && b.toLowerCase()} />, look: 'letters' };
+    case 'activity': return { el: <ToMine tab="activity" /> };
+    case 'saved': return { el: <ToMine tab="saved" /> };
+    case 'settings': return { el: <Settings />, look: 'settings' };
+    case 'drafts': return { el: <Drafts />, look: 'drafts' };
     case 'write': return { el: <Write />, alone: true };
     case 'read': return b ? { el: <Read key={b} id={b} />, alone: true } : null;
     case 'signup': case 'welcome': return { el: <SignUp />, alone: true };
     case 'login': return { el: <LogIn />, alone: true };
     default: return null;
   }
-}
-
-function ToSaved() {
-  const me = useMe();
-  useEffect(() => { navigate(me ? '/@' + me.username + '/saved' : '/login', { replace: true }); }, [me]);
-  return null;
 }
 
 const Coming = () => <div className="coming" role="status"><span className="sr">Coming</span></div>;
@@ -135,13 +146,19 @@ class PageGuard extends Component {
 }
 
 function Pages() {
-  const { path } = useRoute();
-  const p = page(path) || { el: <Empty title="Return to sender" action={<Link to="/" className="btn-ink">Go home</Link>}>There’s no page at this address.</Empty> };
+  const { path, query } = useRoute();
+  const p = page(path, String(query)) || { look: 'settings', el: <Empty title="Return to sender" action={<Link to="/" className="btn-ink">Back to the wall</Link>}>There’s no page at this address.</Empty> };
   const inside = <PageGuard key={path.split('/')[1]}><Suspense fallback={<Coming />}>{p.el}</Suspense></PageGuard>;
-  if (p.alone) return inside;
-  return <Shell rail={p.rail ? <Rail /> : null} wide={p.wide || p.mail} bare={p.talking}>{inside}</Shell>;
+  return p.alone ? inside : <Shell look={p.look}>{inside}</Shell>;
 }
 
 export default function App() {
-  return <UiProvider join={JoinDialog}><Clock /><Pages /></UiProvider>;
+  const at = useAt();
+  return (
+    <UiProvider join={JoinDialog}>
+      <Clock />
+      <PageAt value={pageUnder()}><Pages /></PageAt>
+      <Held at={at} />
+    </UiProvider>
+  );
 }

@@ -4,10 +4,11 @@ import { useLive } from '../store/live';
 import { userOf } from '../store/accounts';
 import { likesOf } from '../store/posts';
 import { categoryName } from '../store/templates';
+import { usesOf } from '../store/uses';
 import { paperOf } from '../letter/styles';
 import { excerpt } from '../letter/format';
 import { LetterView } from './LetterView';
-import { Avatar, count, plural } from './bits';
+import { Avatar, plural } from './bits';
 import { Pinboard, SaveButton, describe } from './post';
 
 /** A letter on the pinboard. */
@@ -17,7 +18,7 @@ export const PostTile = memo(function PostTile({ post, showBy = true }) {
   if (!by) return null;
   return (
     <div className="tile">
-      <Link to={paths.post(post)} className="tile-letter" aria-label={describe(post, by)}><LetterView letter={post.letter} label={excerpt(post.letter, 120)} /></Link>
+      <Link to={paths.post(post)} className="tile-letter" data-hold={'post/' + post.id} aria-label={describe(post, by)}><LetterView letter={post.letter} label={excerpt(post.letter, 120)} /></Link>
       <SaveButton type="post" id={post.id} className="tile-save" />
       <div className="tile-foot">
         {showBy ? <Link to={paths.person(by)}><Avatar user={by} size={22} /><span>{by.name}</span></Link> : <span className="tile-cap">{post.visibility === 'unlisted' ? 'Unlisted' : (post.caption || excerpt(post.letter, 40))}</span>}
@@ -29,14 +30,15 @@ export const PostTile = memo(function PostTile({ post, showBy = true }) {
 
 export const TemplateTile = memo(function TemplateTile({ template: t, showBy = true }) {
   const by = userOf(t.authorId);
+  const uses = useLive(() => usesOf('template', t.id), [t.id]);
   if (!by) return null;
   return (
     <div className="tile">
-      <Link to={paths.template(t)} className="tile-letter" aria-label={t.title + ', a template by ' + by.name}><LetterView letter={t.letter} label={t.title} /></Link>
+      <Link to={paths.template(t)} className="tile-letter" data-hold={'template/' + t.id} aria-label={t.title + ', a template by ' + by.name}><LetterView letter={t.letter} label={t.title} /></Link>
       <SaveButton type="template" id={t.id} className="tile-save" />
       <div className="tile-words">
         <Link to={paths.template(t)}><b>{t.title}</b></Link>
-        <span>{showBy ? by.name : categoryName(t.category)} · used {count(t.uses)} {t.uses === 1 ? 'time' : 'times'}</span>
+        <span>{showBy ? by.name : categoryName(t.category)}{uses ? ' · used ' + plural(uses, 'time') : ''}</span>
       </div>
     </div>
   );

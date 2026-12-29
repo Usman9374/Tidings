@@ -8,7 +8,7 @@ import { postsBy } from '../store/posts';
 import { templatesFor } from '../store/templates';
 import { savedItems, collectionsOf, makeCollection, deleteCollection } from '../store/saves';
 import { writingProblem } from '../store/mail';
-import { Avatar, Empty, FollowButton, Mark, MoreMenu, PersonRow, Tabs, count, firstName } from '../social/bits';
+import { Avatar, Empty, Mark, MoreMenu, PersonRow, Tabs, count, firstName } from '../social/bits';
 import { ReportDialog } from '../social/post';
 import { copyText } from '../social/share';
 import { PostBoard, TemplateBoard, MixedBoard } from '../social/tiles';
@@ -66,7 +66,6 @@ export default function Profile({ username, tab: raw }) {
             ) : !user.official ? (
               <>
                 <button type="button" className="btn-ink" onClick={write} disabled={!!cannot && !!me} title={cannot && me ? cannot : undefined}><Mark name="write" size={17} />Write a letter</button>
-                <FollowButton user={user} />
                 <Link to={paths.talk(user)} className="btn-line">Message</Link>
                 <MoreMenu items={[
                   { label: 'Copy link to profile', go: () => copyText(window.location.origin + paths.person(user)).then((ok) => toast(ok ? 'Link copied.' : 'Couldn’t copy the link.')) },
@@ -74,7 +73,7 @@ export default function Profile({ username, tab: raw }) {
                   { label: 'Block', warn: true, go: () => asMember('block somebody', () => setDialog('block')) },
                 ]} />
               </>
-            ) : <><FollowButton user={user} /><Link to={paths.talk(user)} className="btn-line">Message</Link></>}
+            ) : <><Link to={paths.talk(user)} className="btn-line">Message</Link></>}
           </div>
         </div>
       </header>

@@ -1,7 +1,8 @@
 // Tidings — search across people, letters, postcards, templates and tags.
 
+import { arePenPals } from './penpals.js';
 import { db } from './db.js';
-import { isBlocked, isFollowing } from './accounts.js';
+import { isBlocked} from './accounts.js';
 import { publicPosts, trendingTags } from './posts.js';
 import { templatesFor, categoryName } from './templates.js';
 import { letterText } from '../letter/format.js';
@@ -44,7 +45,7 @@ export function search(raw, viewer) {
 
   const people = tagOnly ? [] : rank(
     db.where('users', (u) => !isBlocked(viewer, u.id)),
-    (u) => { const s = score(words, [[u.username, 3], [u.name, 3], [u.location, 1], [u.bio, 1]]); return s && s + (isFollowing(viewer, u.id) ? 6 : 0); },
+    (u) => { const s = score(words, [[u.username, 3], [u.name, 3], [u.location, 1], [u.bio, 1]]); return s && s + (arePenPals(viewer, u.id) ? 6 : 0); },
   );
   const names = new Map(db.all('users').map((u) => [u.id, u]));
   const posts = rank(publicPosts(viewer), (p) => {

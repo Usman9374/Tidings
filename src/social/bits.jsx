@@ -2,9 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import * as M from '../motion';
 import { Link, paths } from '../app/router';
-import { useUi } from '../app/ui';
-import { useLive, useMe } from '../store/live';
-import { follow, unfollow, isFollowing } from '../store/accounts';
 import { pic, useMedia } from '../store/media';
 
 // The interface's few line marks, drawn like the editor's arrows: one stroke, round ends.
@@ -80,22 +77,7 @@ export const count = (n) => (n >= 10000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1
 export const plural = (n, one, many = one + 's') => count(n) + ' ' + (n === 1 ? one : many);
 export const firstName = (u) => u.name.trim().split(/\s+/)[0];
 
-export function FollowButton({ user, small = false }) {
-  const me = useMe();
-  const { asMember } = useUi();
-  const on = useLive(() => isFollowing(me && me.id, user.id), [me && me.id, user.id]);
-  const back = useLive(() => !!me && isFollowing(user.id, me.id), [me && me.id, user.id]);
-  if (me && me.id === user.id) return null;
-  return (
-    <button
-      type="button" className={'btn-follow' + (on ? ' on' : '') + (small ? ' small' : '')} aria-pressed={on}
-      aria-label={(on ? 'Unfollow ' : 'Follow ') + user.name}
-      onClick={(e) => { e.preventDefault(); e.stopPropagation(); asMember('follow ' + firstName(user), () => (isFollowing(me && me.id, user.id) ? unfollow(user.id) : follow(user.id))); }}
-    ><span className="t">{on ? 'Following' : (back ? 'Follow back' : 'Follow')}</span></button>
-  );
-}
-
-/** A person in a list: picture, name, handle, and a line about why they are here. */
+/** A person in a list: picture, name, handle, a line about them, and whatever can be done. */
 export function PersonRow({ user, note, action, size = 44, onGo }) {
   return (
     <div className="person">
@@ -107,7 +89,7 @@ export function PersonRow({ user, note, action, size = 44, onGo }) {
           {note && <span className="person-note">{note}</span>}
         </span>
       </Link>
-      {action === undefined ? <FollowButton user={user} small /> : action}
+      {action}
     </div>
   );
 }

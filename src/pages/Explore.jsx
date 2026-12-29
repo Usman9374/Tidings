@@ -1,21 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, navigate, paths, useRoute } from '../app/router';
+import { openDesk } from '../app/desk';
 import { useLive, useMe } from '../store/live';
-import { suggestPeople } from '../store/accounts';
+import { suggestPenPals } from '../store/penpals';
+import { wouldAsk } from '../store/mail';
 import { trendingPosts, trendingTags } from '../store/posts';
-import { templatesFor } from '../store/templates';
+import { CATEGORIES, categoryName, templatesFor } from '../store/templates';
 import { search, recentSearches, rememberSearch, forgetSearch } from '../store/search';
-import { Avatar, Empty, FollowButton, Mark, PersonRow, Tabs, count, plural } from '../social/bits';
+import { Avatar, Empty, Mark, PersonRow, Tabs, count, firstName, plural } from '../social/bits';
+import { useWriteTo } from '../social/post';
 import { PostBoard, TemplateBoard } from '../social/tiles';
+import { LetterView } from '../social/LetterView';
+import { excerpt } from '../letter/format';
+import Wall from '../wall/Wall';
 
-const TABS = [['top', 'Top'], ['people', 'People'], ['letters', 'Letters'], ['postcards', 'Postcards'], ['templates', 'Templates'], ['tags', 'Tags']];
+const TABS = [['wall', 'The wall'], ['letters', 'Letters'], ['postcards', 'Postcards'], ['templates', 'Templates'], ['penpals', 'Pen pals'], ['tags', 'Tags']];
 
 export default function Explore() {
   const me = useMe();
   const id = me && me.id;
   const { query } = useRoute();
   const q = query.get('q') || '';
-  const tab = TABS.some((t) => t[0] === query.get('tab')) ? query.get('tab') : 'top';
+  const tab = TABS.some((t) => t[0] === query.get('tab')) ? query.get('tab') : 'wall';
   const [typed, setTyped] = useState(q);
   const [focused, setFocused] = useState(false);
   const [recent, setRecent] = useState(() => recentSearches(id));
@@ -25,12 +31,12 @@ export default function Explore() {
   const go = (next, t = tab) => {
     const s = new URLSearchParams();
     if (next.trim()) s.set('q', next.trim());
-    if (t !== 'top') s.set('tab', t);
+    if (t !== 'wall') s.set('tab', t);
     // typing refines one search; it isn't a page per letter
-    navigate('/explore' + (String(s) ? '?' + s : ''), { replace: true });
+    navigate('/' + (String(s) ? '?' + s : ''), { replace: true });
   };
   useEffect(() => { setTyped((t) => (t.trim() === q ? t : q)); }, [q]);
-  useEffect(() => { if (query.get('focus') && input.current) { input.current.focus(); navigate('/explore', { replace: true }); } }, [query]);
+  useEffect(() => { if (query.get('focus') && input.current) { input.current.focus(); navigate('/', { replace: true }); } }, [query]);
   useEffect(() => () => clearTimeout(timer.current), []);
   const keep = (text) => { rememberSearch(id, text); setRecent(recentSearches(id)); };
   const type = (text) => { setTyped(text); clearTimeout(timer.current); timer.current = setTimeout(() => go(text), 140); };
@@ -39,7 +45,8 @@ export default function Explore() {
   const showRecent = focused && !typed && recent.length > 0;
 
   return (
-    <div className="page explore">
+    <div className="explore">
+      <div className="explore-top">
       <h1 className="sr">Explore</h1>
       <form role="search" className="search" onSubmit={(e) => { e.preventDefault(); clearTimeout(timer.current); go(typed); keep(typed); input.current.blur(); }}>
         <div className="search-box big">
@@ -60,23 +67,9 @@ export default function Explore() {
           </div>
         )}
       </form>
-      <Tabs label="What to look for" value={tab} onChange={(t) => go(q, t)} tabs={TABS.map(([i, name]) => ({ id: i, name, n: found && i !== 'top' ? found[i].length : 0 }))} />
-      {found ? <Results q={q} tab={tab} found={found} go={go} /> : <Browse tab={tab} />}
-    </div>
-  );
-}
-
-function PeopleGrid({ people }) {
-  return (
-    <div className="people-grid">
-      {people.map(({ user, reason }) => (
-        <div key={user.id} className="people-card">
-          <Link to={paths.person(user)}><Avatar user={user} size={76} /><b>{user.name}</b><small>@{user.username}</small></Link>
-          <p>{user.bio}</p>
-          <span className="fine">{reason}</span>
-          <FollowButton user={user} />
-        </div>
-      ))}
+      <Tabs label="What to look for" value={tab} onChange={(t) => go(q, t)} tabs={TABS.map(([i, name]) => ({ id: i, name: found && i === 'wall' ? 'Everything' : name, n: found && i !== 'wall' ? found[i === 'penpals' ? 'people' : i].length : 0 }))} />
+      </div>
+      {!found && tab === 'wall' ? <Wall /> : <div className="page">{found ? <Results q={q} tab={tab} found={found} go={go} /> : <Browse tab={tab} />}</div>}
     </div>
   );
 }
@@ -86,41 +79,91 @@ const TagList = ({ tags }) => <div className="tag-list">{tags.map((t) => <Link k
 function Browse({ tab }) {
   const me = useMe();
   const id = me && me.id;
-  const people = useLive(() => suggestPeople(id, tab === 'people' ? 60 : 4), [id, tab]);
   const posts = useLive(() => trendingPosts(id), [id]);
-  const tags = useLive(() => trendingTags(id, tab === 'tags' ? 60 : 8), [id, tab]);
-  const templates = useLive(() => templatesFor(id), [id]);
   // settled on arrival, so a like doesn't rearrange the board
   const board = useMemo(() => posts, [tab, id]);
-  if (tab === 'people') return people.length ? <PeopleGrid people={people} /> : <Empty title="You follow everybody">That’s the whole town. Go and write to some of them.</Empty>;
-  if (tab === 'tags') return <TagList tags={tags} />;
-  if (tab === 'templates') return <TemplateBoard templates={templates} />;
-  if (tab === 'letters') return <PostBoard posts={board.filter((p) => p.letter.medium !== 'postcard')} />;
+  if (tab === 'penpals') return <PenPals id={id} />;
+  if (tab === 'tags') return <Tags id={id} />;
+  if (tab === 'templates') return <Templates id={id} />;
   if (tab === 'postcards') return <PostBoard posts={board.filter((p) => p.letter.medium === 'postcard')} min={280} />;
+  return <PostBoard posts={board.filter((p) => p.letter.medium !== 'postcard')} />;
+}
+
+function Tags({ id }) {
+  const tags = useLive(() => trendingTags(id, 60), [id]);
+  return tags.length ? <TagList tags={tags} /> : <Empty title="No tags yet">Put a #tag in a caption and it will turn up here.</Empty>;
+}
+
+/** Designs other people have left out for you to write on. */
+function Templates({ id }) {
+  const { query } = useRoute();
+  const category = CATEGORIES.some((c) => c.id === query.get('for')) ? query.get('for') : null;
+  const sort = query.get('sort') === 'new' ? 'new' : 'popular';
+  const list = useLive(() => templatesFor(id, { category, sort }), [id, category, sort]);
+  const pick = (cat, by) => navigate(paths.templates(cat) + (by === 'new' ? '&sort=new' : ''), { replace: true });
   return (
     <>
-      <div className="chips">{tags.map((t) => <Link key={t.tag} to={paths.tag(t.tag)}>#{t.tag}</Link>)}</div>
-      {people.length > 0 && <section className="band"><header><h2>People to write to</h2><Link to="/explore?tab=people">See all</Link></header><PeopleGrid people={people} /></section>}
-      <section className="band"><header><h2>On everybody’s wall this week</h2></header><PostBoard posts={board} /></section>
+      <div className="tpl-bar">
+        <div className="seg-row" role="group" aria-label="Order">
+          {[['popular', 'Popular'], ['new', 'New']].map(([i, name]) => <button key={i} type="button" aria-pressed={sort === i} onClick={() => pick(category, i)}>{name}</button>)}
+        </div>
+        <button type="button" className="btn-line" onClick={openDesk}><Mark name="write" size={17} />Design one</button>
+      </div>
+      <div className="chips">
+        <button type="button" aria-pressed={!category} onClick={() => pick(null, sort)}>All</button>
+        {CATEGORIES.map((c) => <button key={c.id} type="button" aria-pressed={category === c.id} onClick={() => pick(c.id, sort)}>{c.name}</button>)}
+      </div>
+      {list.length ? <TemplateBoard templates={list} /> : <Empty title={'Nothing for ' + categoryName(category).toLowerCase() + ' yet'} action={<button type="button" className="btn-ink" onClick={openDesk}>Design the first</button>}>Write one you like, and choose “Share as a template” when you finish.</Empty>}
+    </>
+  );
+}
+
+/** People you might like to write to, introduced by their letters. */
+function PenPals({ id }) {
+  const writeTo = useWriteTo();
+  const now = useLive(() => suggestPenPals(id, 24), [id]);
+  const people = useMemo(() => now, [id]);
+  if (!people.length) return <Empty title="You’ve written to everybody" action={<Link to="/letters" className="btn-ink">Your letters</Link>}>That’s the whole town. See who has written back.</Empty>;
+  return (
+    <>
+      <header className="page-top"><div><h1>Find a pen pal</h1><p>Read a few of their letters. If you’d like more of them, write one.</p></div></header>
+      <div className="pals">
+        {people.map(({ user, posts, reason }) => (
+          <article key={user.id} className="pal">
+            <div className="pal-letters">
+              {posts.map((p) => <Link key={p.id} to={paths.post(p)} data-hold={'post/' + p.id} aria-label={'Read: ' + excerpt(p.letter, 80)}><LetterView letter={p.letter} /></Link>)}
+              {!posts.length && <span className="fine">No letters on show yet.</span>}
+            </div>
+            <div className="pal-who">
+              <Link to={paths.person(user)}><Avatar user={user} size={56} /><span><b>{user.name}</b><small>{user.location || '@' + user.username}</small></span></Link>
+              <p>{user.bio}</p>
+              <span className="label label-butter">{reason}</span>
+              <button type="button" className="btn-ink" onClick={() => writeTo(user)}><Mark name="write" size={17} />Write {firstName(user)} a first letter</button>
+              {id && wouldAsk(id, user.id) && <small className="fine">It arrives as a letter request.</small>}
+            </div>
+          </article>
+        ))}
+      </div>
     </>
   );
 }
 
 function Results({ q, tab, found, go }) {
-  if (!found.total) return <Empty title={'Nothing for “' + q + '”'} action={<button type="button" className="btn-line" onClick={() => go('', 'top')}>Look around instead</button>}>Check the spelling, or try a name, a kind of paper, or a #tag.</Empty>;
-  const none = <Empty title={'No ' + tab + ' for “' + q + '”'}>There are {count(found.total)} other results under Top.</Empty>;
-  if (tab === 'people') return found.people.length ? <div className="person-list">{found.people.map((u) => <PersonRow key={u.id} user={u} note={u.bio} size={52} />)}</div> : none;
+  if (!found.total) return <Empty title={'Nothing for “' + q + '”'} action={<button type="button" className="btn-line" onClick={() => go('', 'wall')}>Back to the wall</button>}>Check the spelling, or try a name, a kind of paper, or a #tag.</Empty>;
+  const none = <Empty title={'No ' + ({ penpals: 'people' }[tab] || tab) + ' for “' + q + '”'}>There are {count(found.total)} other results under Everything.</Empty>;
+  const people = (list) => <div className="person-list">{list.map((u) => <PersonRow key={u.id} user={u} note={u.bio} size={52} />)}</div>;
+  if (tab === 'penpals') return found.people.length ? people(found.people) : none;
   if (tab === 'letters') return found.letters.length ? <PostBoard posts={found.letters} /> : none;
   if (tab === 'postcards') return found.postcards.length ? <PostBoard posts={found.postcards} min={280} /> : none;
   if (tab === 'templates') return found.templates.length ? <TemplateBoard templates={found.templates} /> : none;
   if (tab === 'tags') return found.tags.length ? <TagList tags={found.tags} /> : none;
   const posts = found.letters.concat(found.postcards);
+  const all = (n, t) => <button type="button" className="btn-quiet" onClick={() => go(q, t)}>See all {n}</button>;
   return (
     <>
-      {found.people.length > 0 && <section className="band"><header><h2>People</h2>{found.people.length > 4 && <button type="button" className="btn-quiet" onClick={() => go(q, 'people')}>See all {found.people.length}</button>}</header><div className="person-list">{found.people.slice(0, 4).map((u) => <PersonRow key={u.id} user={u} note={u.bio} size={52} />)}</div></section>}
-      {found.tags.length > 0 && <div className="chips">{found.tags.slice(0, 8).map((t) => <Link key={t.tag} to={paths.tag(t.tag)}>#{t.tag}</Link>)}</div>}
-      {found.templates.length > 0 && <section className="band"><header><h2>Templates</h2>{found.templates.length > 4 && <button type="button" className="btn-quiet" onClick={() => go(q, 'templates')}>See all {found.templates.length}</button>}</header><TemplateBoard templates={found.templates.slice(0, 4)} /></section>}
+      {found.people.length > 0 && <section className="band"><header><h2>People</h2>{found.people.length > 4 && all(found.people.length, 'penpals')}</header>{people(found.people.slice(0, 4))}</section>}
       {posts.length > 0 && <section className="band"><header><h2>Letters</h2></header><PostBoard posts={posts} /></section>}
+      {found.templates.length > 0 && <section className="band"><header><h2>Templates</h2>{found.templates.length > 4 && all(found.templates.length, 'templates')}</header><TemplateBoard templates={found.templates.slice(0, 4)} /></section>}
     </>
   );
 }

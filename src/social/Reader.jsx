@@ -16,8 +16,8 @@ export function WordsDialog({ letter, title, onClose }) {
   );
 }
 
-/** A public letter held up to read: turn it over, go through its sheets. */
-export default function Reader({ letter, title }) {
+/** A letter in your hands: it leans with the pointer, turns over, and goes through its sheets. */
+export default function Reader({ letter, title, stageRef }) {
   const [at, setAt] = useState({ sheet: 0, side: 'front' });
   const [words, setWords] = useState(false);
   const el = useRef(null);
@@ -27,8 +27,7 @@ export default function Reader({ letter, title }) {
   const hasBack = !!letter.sheets[at.sheet].back.trim();
 
   useEffect(() => {
-    M.drop(el.current, 0, { persp: 1400, duration: 800 });
-    const stop = M.follow(el.current, { k: 0.35 });
+    const stop = M.follow(el.current, { k: 0.5 });
     return () => { if (stop) stop(); };
   }, []);
 
@@ -38,10 +37,10 @@ export default function Reader({ letter, title }) {
 
   return (
     <div className="reader">
-      <div className="reader-stage" style={{ '--fit': p.aspect, '--read': Math.min(p.maxW, Math.round(1200 / p.fs)) + 'px', maxWidth: p.maxW }}>
+      <div ref={stageRef} className="reader-stage" data-solid="" style={{ '--fit': p.aspect, '--read': Math.min(p.maxW, Math.round(1200 / p.fs)) + 'px', maxWidth: p.maxW }}>
         <LetterView sheetRef={el} letter={letter} sheet={at.sheet} side={at.side} eager label={title} />
       </div>
-      <div className="reader-acts">
+      <div className="reader-acts" data-solid="">
         {n > 1 && <span className="reader-pages"><button type="button" className="icon-btn" disabled={at.sheet === 0} onClick={() => go(-1)} aria-label="Previous sheet"><Mark name="back" /></button><span>Sheet {at.sheet + 1} of {n}</span><button type="button" className="icon-btn" disabled={at.sheet === n - 1} onClick={() => go(1)} aria-label="Next sheet"><Mark name="next" /></button></span>}
         {hasBack && <button type="button" className="btn-quiet" onClick={flip}><Mark name="turn" size={18} />{at.side === 'front' ? 'There’s more on the back' : 'Turn it back over'}</button>}
         <button type="button" className="btn-quiet" onClick={() => setWords(true)}><Mark name="words" size={18} />Plain text</button>

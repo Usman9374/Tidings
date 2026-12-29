@@ -6,6 +6,7 @@ import { navigate } from './router';
 import { currentId } from '../store/session';
 import { putInDrafts, takeDraft, claimDrafts } from '../store/drafts';
 import { takeTemplate } from '../store/templates';
+import { takeDesign } from '../store/uses';
 import { layOnDesk, loadDesk, clearDesk, worthKeeping } from '../studio/draft';
 import { blankLetter } from '../letter/format';
 import { SEED_TW } from '../data';
@@ -53,6 +54,15 @@ export function beginFromTemplate(id) {
   const letter = takeTemplate(id);
   const moved = makeRoom();
   layOnDesk(owner(), letter, { screen: 3, templateId: id });
+  open();
+  return moved;
+}
+
+/** Start from the design of a letter on the wall: its paper, hand and cut-outs, with none of its words. */
+export function beginFromPost(id) {
+  const letter = takeDesign(id);
+  const moved = makeRoom();
+  layOnDesk(owner(), letter, { screen: 3 });
   open();
   return moved;
 }

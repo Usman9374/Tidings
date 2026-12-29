@@ -1,17 +1,28 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as M from '../motion';
 import { R } from '../assets';
 import { OBJECTS } from '../data';
-import { Link, navigate, paths } from '../app/router';
+import { navigate, paths } from '../app/router';
+import { beginLetter } from '../app/desk';
 import { Confirm, Dialog, useUi } from '../app/ui';
 import { useLive, useMe } from '../store/live';
 import { userOf, block, report } from '../store/accounts';
-import { likesOf, hasLiked, toggleLike, commentsOf, editPost, deletePost, VISIBILITY, CAPTION_MAX } from '../store/posts';
+import { likesOf, hasLiked, toggleLike, editPost, deletePost, VISIBILITY, CAPTION_MAX } from '../store/posts';
+import { writingProblem } from '../store/mail';
 import { isSaved, toggleSave, collectionsOf, placesOf, togglePlace, makeCollection } from '../store/saves';
 import { excerpt, KIND_NAME } from '../letter/format';
-import { LetterView } from './LetterView';
-import { Avatar, When, MoreMenu, Mark, Rich, count, plural, firstName } from './bits';
-import { ShareDialog } from './share';
+import { MoreMenu, Mark, count, firstName } from './bits';
+
+/** Sit down to write to somebody — or be told, plainly, why you can't. */
+export function useWriteTo() {
+  const me = useMe();
+  const { asMember, toast } = useUi();
+  return (person, replyTo = null) => asMember('write to ' + firstName(person), () => {
+    const no = me && writingProblem(me.id, person.id);
+    if (no) { toast(no); return; }
+    if (beginLetter({ to: person.id, replyTo })) toast('Your other letter is in Drafts.');
+  });
+}
 
 /** Liking a letter presses its own wax seal beside it. */
 export function LikeButton({ post, withCount = true }) {
@@ -143,13 +154,14 @@ export function PostMenu({ post, onDeleted }) {
   const by = userOf(post.authorId);
   const mine = me && me.id === post.authorId;
   const close = () => setOpen(null);
+  const writeTo = useWriteTo();
   return (
     <>
       <MoreMenu label="More about this post" items={mine ? [
         { label: 'Edit caption or visibility', go: () => setOpen('edit') },
         { label: 'Delete post', warn: true, go: () => setOpen('delete') },
       ] : [
-        { label: 'Write to ' + firstName(by), go: () => navigate(paths.talk(by)) },
+        !by.official && { label: 'Write to ' + firstName(by), go: () => writeTo(by) },
         { label: 'Visit ' + firstName(by) + '’s profile', go: () => navigate(paths.person(by)) },
         { rule: true },
         { label: 'Report post', go: () => asMember('report this', () => setOpen('report')) },
@@ -157,55 +169,13 @@ export function PostMenu({ post, onDeleted }) {
       ]} />
       {open === 'edit' && <EditDialog post={post} onClose={close} />}
       {open === 'report' && <ReportDialog type="post" id={post.id} onClose={close} />}
-      {open === 'delete' && <Confirm title="Delete this post?" yes="Delete" onClose={close} onYes={() => deletePost(post.id).then(() => { toast('Deleted.'); if (onDeleted) onDeleted(); }, sorry)}>It goes from your profile and the feed, with its likes and comments. This can’t be undone.</Confirm>}
+      {open === 'delete' && <Confirm title="Delete this post?" yes="Delete" onClose={close} onYes={() => deletePost(post.id).then(() => { toast('Deleted.'); if (onDeleted) onDeleted(); }, sorry)}>It goes from your profile and the wall, with its likes and comments. This can’t be undone.</Confirm>}
       {open === 'block' && <Confirm title={'Block ' + by.name + '?'} yes="Block" onClose={close} onYes={() => block(by.id).then(() => { toast('Blocked. You won’t see each other here.'); if (onDeleted) onDeleted(); }, sorry)}>You won’t see each other’s letters or be able to write to each other. They won’t be told.</Confirm>}
     </>
   );
 }
 
-const about = (l) => {
-  const n = l.sheets.length;
-  if (n > 1) return n + ' sheets';
-  return l.sheets[0].back.trim() ? 'Written on both sides' : null;
-};
-
 export const describe = (post, by) => `${KIND_NAME[post.kind] || 'letter'} by ${by.name}: ${excerpt(post.letter, 140)}`;
-
-/** One letter in the feed. The letter is the thing; the rest keeps out of its way. */
-export const PostCard = memo(function PostCard({ post, eager = false }) {
-  const by = useLive(() => userOf(post.authorId), [post.authorId]);
-  const said = useLive(() => commentsOf(post.id), [post.id]);
-  const [sharing, setSharing] = useState(false);
-  if (!by) return null;
-  const last = said[said.length - 1];
-  const extra = about(post.letter);
-  return (
-    <article className={'post' + (post.kind === 'note' ? ' post-note' : '')} aria-label={describe(post, by)}>
-      <header className="post-top">
-        <Link to={paths.person(by)} className="post-by"><Avatar user={by} size={40} /><span><b>{by.name}</b><small>@{by.username} · <When at={post.createdAt} />{post.visibility === 'unlisted' ? ' · Unlisted' : ''}</small></span></Link>
-        <PostMenu post={post} />
-      </header>
-      <Link to={paths.post(post)} className="post-letter" aria-label={'Read the ' + describe(post, by)}>
-        <LetterView letter={post.letter} eager={eager} label={excerpt(post.letter, 200)} />
-      </Link>
-      <div className="post-acts">
-        <LikeButton post={post} />
-        <Link to={paths.post(post) + '?say=1'} className="act" aria-label={plural(said.length, 'comment')} title="Comment"><Mark name="comment" /><span className="n">{said.length ? count(said.length) : 'Comment'}</span></Link>
-        <button type="button" className="act" onClick={() => setSharing(true)} aria-label="Share" title="Share"><Mark name="share" /><span className="n">Share</span></button>
-        {extra && <Link to={paths.post(post)} className="post-extra">{extra}</Link>}
-        <SaveButton type="post" id={post.id} />
-      </div>
-      {post.caption && <p className="post-cap"><Rich text={post.caption} /></p>}
-      {last && (
-        <Link to={paths.post(post)} className="post-said">
-          <b>{userOf(last.authorId).username}</b> {last.text}
-          {said.length > 1 && <span> · {plural(said.length - 1, 'more comment')}</span>}
-        </Link>
-      )}
-      {sharing && <ShareDialog post={post} onClose={() => setSharing(false)} />}
-    </article>
-  );
-});
 
 /** Letters pinned up at their own shapes, in columns kept about the same length. */
 export function Pinboard({ items, render, aspect, min = 230, gap = 26, foot = 56 }) {

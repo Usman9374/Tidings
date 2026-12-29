@@ -762,3 +762,56 @@ export function track(root) {
     window.removeEventListener('resize', wake);
   };
 }
+
+// ——— picking a letter up, and putting it back ———
+//
+// Added for the wall. The same rules as above: Web Animations only, only
+// transform and opacity, and every one resolves whether or not it can move.
+
+/** Where a thing really lies: its middle, its width, and the angle it is at. */
+export function poseOf(el) {
+  const r = el.getBoundingClientRect();
+  let m = new DOMMatrix();
+  for (let n = el; n && n !== document.body; n = n.parentElement) {
+    const s = getComputedStyle(n);
+    let own = new DOMMatrix();
+    if (s.rotate && s.rotate !== 'none') own = own.rotate(parseFloat(s.rotate) || 0);
+    if (s.scale && s.scale !== 'none') own = own.scale(parseFloat(s.scale) || 1);
+    if (s.transform && s.transform !== 'none') own = own.multiply(new DOMMatrix(s.transform));
+    m = own.multiply(m);
+  }
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: el.offsetWidth * Math.hypot(m.a, m.b), rot: (Math.atan2(m.b, m.a) * 180) / Math.PI };
+}
+
+// A spring, let go at 0 and settling at 1, sampled so that any browser can play it.
+const spring = (t, bounce) => 1 - Math.exp(-6.4 * t) * Math.cos(bounce * Math.PI * t) - Math.exp(-6.4) * t * (1 - Math.cos(bounce * Math.PI));
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2);
+
+/**
+ * Carry an element along an arc between where `from` lies and its own place:
+ * it comes off the wall towards you, leaning into the way it is going.
+ */
+export function carry(el, from, opts) {
+  const o = opts || {};
+  if (!el || !from || !on()) return null;
+  if (!full()) return play(el, [{ opacity: o.back ? 1 : 0 }, { opacity: o.back ? 0 : 1 }], { duration: 260, easing: 'ease', fill: o.back ? 'forwards' : 'backwards' });
+  const r = el.getBoundingClientRect();
+  if (!r.width) return null;
+  const dx = from.x - (r.left + r.width / 2);
+  const dy = from.y - (r.top + r.height / 2);
+  const s = from.w / el.offsetWidth;
+  const lean = clamp(dx / 40, -16, 16);
+  const N = 28;
+  const frames = [];
+  for (let i = 0; i <= N; i += 1) {
+    const t = i / N;
+    const k = o.back ? 1 - ease(t) : spring(t, 1.15);      // how much in hand
+    const air = Math.sin(Math.PI * Math.min(1, o.back ? ease(t) : t * 1.25)); // how far off the wall
+    const x = dx * (1 - k);
+    const y = dy * (1 - k) - air * 34;
+    const size = (s + (1 - s) * k) * (1 + air * 0.05);
+    frames.push({ transform: `perspective(1500px) translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotateX(${(air * 15).toFixed(2)}deg) rotateY(${(-air * lean).toFixed(2)}deg) rotate(${(from.rot * (1 - k)).toFixed(3)}deg) scale(${size.toFixed(4)})` });
+  }
+  if (!o.back) frames[N].transform = 'none';
+  return play(el, frames, { duration: o.duration || (o.back ? 520 : 780), easing: 'linear', fill: o.back ? 'forwards' : 'backwards' });
+}
