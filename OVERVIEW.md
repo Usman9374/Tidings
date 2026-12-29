@@ -16,10 +16,11 @@ Tidings is a place to write letters to each other, on screen, the old-fashioned 
 You write on photographs of real paper, decorate the page with real cut-out
 stickers, a polaroid and your signature, then seal it in a photographed envelope
 with wax and a stamp. Then you **send it to somebody**, and they break the seal and
-read it. Or you **post it**, and everyone can.
+read it. Or you **post it**, and it can go up on the wall for everyone.
 
-Around the letters is everything you'd expect of a social platform: accounts,
-profiles, a feed, search, follows, likes, comments, messages and notifications.
+Around the letters is a stationery shop: a wall of beautiful letters to look at and
+borrow from, and people to become pen pals with. There is no following, no follower
+counts and no chat. If you want to say something to somebody, you write them a letter.
 
 It's a **demo for now**. There's no server, so everything lives in your own
 browser, and the people you meet in it are made up.
@@ -30,15 +31,27 @@ browser, and the people you meet in it are made up.
 
 | Place | What it's for |
 |---|---|
-| **Home** | Letters from people you follow and people you might like, big enough to read. A letter waiting for you is always at the top. |
-| **Explore** | Search for people, letters, postcards, templates and #tags, or browse the pinboard. |
-| **Letters** | Your inbox. Sealed envelopes, and conversations with short notes in between. Strangers wait in *Requests*. |
-| **Templates** | Designs other people made for you to write on. Using one always makes your own copy. |
-| **Activity** | Who followed you, liked, commented, wrote to you, or opened your letter. |
-| **Profile** | Your picture, your bio, and the letters you chose to post. *Saved* is only visible to you. |
+| **Explore** | The front page. It opens on **the wall**, with tabs for Letters, Postcards, Templates, Pen pals and Tags, and a search box. |
+| **Letters** | Envelopes to open, letter requests, and a ribbon-tied bundle for each person you write to. |
+| **Profile** | Your picture, your letters on show, your activity, your pen pals, and what you saved. |
 | **Write a letter** | The editor. |
 
-![Home](docs/screenshots/40-home.png)
+![The wall](docs/screenshots/40-wall.png)
+
+**The wall** is six boards in one long scroll: cork, pegboard, a sticker sheet, purple
+halftone, lilac gingham and a blue notebook. It changes once a day, at midnight UTC.
+Designs people have used, saved and liked count for more, but new and little-seen
+letters always get places, and nothing appears twice.
+
+**Click any letter** and it lifts off the board into the middle of the screen. Close it
+and it goes back exactly where it was. **Make this design yours** turns it over onto
+your desk, with everything in place and plain words where theirs were.
+
+**Pen pals** are two people who have each had a letter from the other. You can write to
+anybody you find; if they ask strangers to ask first, your letter arrives as a request,
+and they can reply, accept it or decline.
+
+---
 
 ## Who can see what
 
@@ -78,7 +91,7 @@ The top bar always shows where you are, and **Back** takes you one step back.
 | **React 18** | The library that draws the screens and updates them when something changes. |
 | **Vite 8** | Runs the site on your computer while you work, and packs it into small files for the internet. |
 | **JavaScript + JSX** | The language. JSX means writing HTML-like tags inside JavaScript. No TypeScript. |
-| **CSS** | Two small style files. Most styling is written right next to the code that uses it. |
+| **CSS** | A handful of style files for the shop and the wall. The editor's styling is written right next to the code that uses it. |
 | **Web Animations** | The browser's own animation engine. Every movement uses it; no animation library. |
 | **Fontsource** | 40 Google Fonts stored with the site, so nothing is fetched from Google. |
 | **localStorage and IndexedDB** | Storage in your browser: one for accounts and letters, one for pictures. |
@@ -94,9 +107,10 @@ It's a **single-page app**: one web page that swaps its contents without reloadi
 though every place has its own address you can link to.
 
 - **Pages** (`src/pages/`): one file for each place in the table above.
+- **The wall** (`src/wall/`): one file for each of the six boards.
 - **The editor** (`src/studio/`): one "brain" file, `Studio.jsx`, and the screens it draws.
 - **What a letter is** (`src/letter/`): one description of a letter and how it's
-  drawn. The editor, the feed and the inbox all use it, so they always match.
+  drawn. The editor, the wall and your letters all use it, so they always match.
 - **The records** (`src/store/`): people, posts, letters, likes and the rules about
   who can see what. Firebase will replace the inside of this folder.
 - **The demo** (`src/store/demo/`): the made-up people and what they say.
@@ -107,10 +121,21 @@ though every place has its own address you can link to.
 
 ## The look and feel
 
-The style is **vintage and chic stationery**: a quiet desk, real paper, real
-ink. It was designed in Claude Design and is treated as finished art.
+There are two rooms. **The desk**, where you write, is vintage and chic: quiet, real
+paper, real ink. It was designed in Claude Design and is treated as finished art.
+**The shop** around it feels like a stationery shop from the early 2000s: cream and
+raspberry, gingham and dots, lace, layered panels, and buttons that press down. Each
+room has its own cloth, and the six boards each have a world of their own.
 
-**Colours**
+**Colours in the shop**
+
+| Colour | Hex | Used for |
+|---|---|---|
+| Cream | `#fff7ec` | The paper everything sits on |
+| Raspberry | `#c92f5c` | Main buttons, title bars, the sign |
+| Butter, sky, leaf, lilac | | Smaller things, and each room's cloth |
+
+**Colours on the desk**
 
 | Colour | Hex | Used for |
 |---|---|---|
@@ -123,26 +148,27 @@ ink. It was designed in Claude Design and is treated as finished art.
 
 | Font | Where |
 |---|---|
-| **Abril Fatface** | The "Tidings" logo |
+| **Abril Fatface** | The "Tidings" logo and the shop's headings |
 | **Libre Franklin** | Buttons, menus and the top bar |
 | **Source Serif 4** | The small italic hints under the paper |
 | **Courier Prime** | The letter's default handwriting, and the typewriter |
 | 39 more | Letter fonts to choose from, in five groups: Handwriting, Script, Serif, Typewriter, Sans |
 
-**Pictures.** Everything is a real photograph or cut-out, never a drawn icon.
-That covers 38 papers, about 150 stickers, 18 wax seals, 10 envelopes, 7
+**Pictures.** On the desk everything is a real photograph or cut-out, never a drawn
+icon. That covers 38 papers, about 150 stickers, 18 wax seals, 10 envelopes, 7
 typewriters and 47 desk backdrops.
 
 **Movement.** Paper drops onto the desk, ink writes itself in, the seal cracks
-when the envelope is opened, and things tilt gently toward your mouse. If your
+when the envelope is opened, and things tilt gently toward your mouse. On the wall,
+letters swing from their pins and lift into your hands. If your
 computer is set to "reduce motion", the app calms everything down.
 
 ---
 
 ## The layout
 
-On a computer the places are listed down the left side, and suggestions sit on the
-right. On a phone they move to a bar along the bottom.
+On a computer the places are listed down the left side, with **Write a letter** at the
+top. On a phone they move to a bar along the bottom.
 
 In the editor, every screen has the same three bands:
 
@@ -159,7 +185,7 @@ In the editor, every screen has the same three bands:
 └──────────────────────────────────────────────────────────┘
 ```
 
-- **Top bar:** the logo (click it to go Home), Back, the steps, who it's for, and a
+- **Top bar:** the logo (click it to go to the wall), Back, the steps, who it's for, and a
   page counter when the letter has more than one sheet.
 - **Desk:** the thing you're working on. It grows and shrinks with the window.
 - **Toolbar:** the drawers on the left, quick actions in the middle, and the
@@ -179,25 +205,33 @@ DOCUMENTATION.md        the complete user and developer guide
 docs/                   the brief, the design canvas, the Word guide, screenshots
 vercel.json             sends every address to the app, so links open directly
 tests/store.test.js     the rules of the data layer (npm test)
+tools/textures/         the scripts that made the wall's textures; not needed to build
 src/
   main.jsx              mounts the app, pulls in the stylesheets and the chrome fonts
-  app/                  App (routes, the clock), router, Shell (navigation, right rail),
+  app/                  App (routes, the clock), router, Shell (navigation),
                         ui (dialogs, toasts, "join to…"), desk (opening the editor on a letter)
-  pages/                Home, Explore, Letters, Post, Profile, Templates, Activity,
-                        Drafts, Settings, Welcome, and Write (the editor's two pages)
-  social/               LetterView + EnvelopeView, the post card, pinboard, reader,
-                        share, sign-up forms, and the small pieces (bits.jsx)
+  pages/                Explore (the front page), Letters, Profile, Drafts, Settings,
+                        Welcome, and Write (the editor's two pages)
+  wall/                 the six boards: a file each, their shared parts, hang.js (which
+                        letter goes where), assets.js (every picture they use)
+  social/               LetterView + EnvelopeView, Held (a letter picked up off the page),
+                        reader, tiles, pen pals, news, share, sign-up, small pieces (bits.jsx)
+  ui/                   the shop's shared pieces: panels, pins, icons, drawn art
   studio/               the editor: Studio.jsx (all its state and styles), screens/,
                         FinishDialog, draft.js (the letter on the desk), editing.js
-  letter/               format.js — what a letter is; styles.js — how one is drawn
+  letter/               format.js — what a letter is; styles.js — how one is drawn;
+                        generic.js — a design with somebody's words taken out
   store/                db.js (the records), session, accounts, posts, mail, templates,
-                        saves, drafts, activity, search, media (pictures), live (hooks)
+                        saves, drafts, activity, search, media (pictures), live (hooks),
+                        wall (today's order), uses, penpals, permits (who may write to whom)
   store/demo/           the demo's people, letters and replies
   components/           ImageSlot, Menu, Transformable, ColorWheel, Postmark, ErrorBoundary
   data.js               the design tables: papers, cut-outs, envelopes, machines, backdrops
   assets.js fonts.js fontFaces.js motion.js flourish.js
-  styles/               tokens.css, app.css (the editor), social.css (everything around it)
-public/                 the picture library, served as-is; assets/avatars/ are crops of it
+  styles/               tokens.css, app.css (the editor), shop.css (the look), frame.css,
+                        pages.css, rooms.css, held.css; the boards' own is wall/wall.css
+public/                 the picture library, served as-is; assets/avatars/ are crops of it,
+                        assets/wall/ is original art for the boards
 ```
 
 ---
@@ -216,19 +250,20 @@ vercel --prod      # puts it live
 
 ## Speed
 
-- The first page's code is about **116 KB** compressed. The rest is fetched quietly
+- The first page's code is about **140 KB** compressed. The rest is fetched quietly
   afterwards, so opening the editor feels instant.
-- The pictures (about 26 MB in total) are **only downloaded when needed**. A
+- The pictures (about 21 MB in total) are **only downloaded when needed**. A
   drawer fetches its pictures when you open it, and a backdrop when you pick it.
 - While you're busy writing, the app quietly fetches the **next screen's
   pictures** ahead of time, so the envelope never arrives empty.
-- Tested smooth at 60 frames a second with more than 30 stickers on one page.
+- Tested smooth at 60 frames a second, scrolling the whole wall and with more than 30
+  stickers on one page. A board you can't see isn't drawn.
 
 ---
 
 ## Saving
 
-- Everything is kept **in this browser**: accounts, letters, messages, pictures.
+- Everything is kept **in this browser**: accounts, letters, pictures.
 - The letter you're writing **saves itself** as you go, photos included.
 - Starting something new never loses the old letter. It goes to **Drafts**.
 - **Settings → Start the demo again** erases everything.
@@ -241,7 +276,9 @@ vercel --prod      # puts it live
   yet, and a link you copy only opens on the same device. That needs Firebase.
 - **Logging in is pretend.** Passwords are scrambled, but it isn't real security. Don't
   use a password you use anywhere else.
-- **The people are made up.** They answer from a small set of prepared notes and letters.
+- **The people are made up.** They answer from a small set of prepared letters.
+- **Today's wall only knows this browser.** Until there's a server it can't count what
+  other people did elsewhere, so two people can see different walls.
 - **It needs a modern browser** (Chrome, Edge, Safari, or a recent Firefox).
 - **On a phone the letters are small.** *Plain text* shows any letter's words full size.
 

@@ -9,7 +9,8 @@ It began as a React port of a single-file Claude Design export (the editor, now
 original product brief.
 
 There is no server yet: accounts, letters and pictures live in the browser. See
-"The social platform" below for how that is laid out and what Firebase replaces.
+"The stationery shop" for the site around the editor, and "The social platform" for how
+the records are laid out and what Firebase replaces.
 
 ## Running it
 
@@ -29,25 +30,33 @@ DOCUMENTATION.md        the complete user and developer guide
 docs/                   the brief, the design canvas, the Word guide, screenshots
 vercel.json             sends every address to the app, so links open directly
 tests/store.test.js     the rules of the data layer (npm test)
+tools/textures/         the scripts that made the wall's textures; not needed to build
 src/
   main.jsx              mounts the app, pulls in the stylesheets and the chrome fonts
-  app/                  App (routes, the clock), router, Shell (navigation, right rail),
+  app/                  App (routes, the clock), router, Shell (navigation),
                         ui (dialogs, toasts, "join to…"), desk (opening the editor on a letter)
-  pages/                Home, Explore, Letters, Post, Profile, Templates, Activity,
-                        Drafts, Settings, Welcome, and Write (the editor's two pages)
-  social/               LetterView + EnvelopeView, the post card, pinboard, reader,
-                        share, sign-up forms, and the small pieces (bits.jsx)
+  pages/                Explore (the front page), Letters, Profile, Drafts, Settings,
+                        Welcome, and Write (the editor's two pages)
+  wall/                 the six boards: a file each, their shared parts, hang.js (which
+                        letter goes where), assets.js (every picture they use)
+  social/               LetterView + EnvelopeView, Held (a letter picked up off the page),
+                        reader, tiles, pen pals, news, share, sign-up, small pieces (bits.jsx)
+  ui/                   the shop's shared pieces: panels, pins, icons, drawn art
   studio/               the editor: Studio.jsx (all its state and styles), screens/,
                         FinishDialog, draft.js (the letter on the desk), editing.js
-  letter/               format.js — what a letter is; styles.js — how one is drawn
+  letter/               format.js — what a letter is; styles.js — how one is drawn;
+                        generic.js — a design with somebody's words taken out
   store/                db.js (the records), session, accounts, posts, mail, templates,
-                        saves, drafts, activity, search, media (pictures), live (hooks)
+                        saves, drafts, activity, search, media (pictures), live (hooks),
+                        wall (today's order), uses, penpals, permits (who may write to whom)
   store/demo/           the demo's people, letters and replies
   components/           ImageSlot, Menu, Transformable, ColorWheel, Postmark, ErrorBoundary
   data.js               the design tables: papers, cut-outs, envelopes, machines, backdrops
   assets.js fonts.js fontFaces.js motion.js flourish.js
-  styles/               tokens.css, app.css (the editor), social.css (everything around it)
-public/                 the picture library, served as-is; assets/avatars/ are crops of it
+  styles/               tokens.css, app.css (the editor), shop.css (the look), frame.css,
+                        pages.css, rooms.css, held.css; the boards' own is wall/wall.css
+public/                 the picture library, served as-is; assets/avatars/ are crops of it,
+                        assets/wall/ is original art for the boards
 ```
 
 The picture library is served from `public/` rather than imported: ~230 files,
@@ -75,7 +84,77 @@ interaction state (a menu's open flag, a drag in progress, the wheel's hue).
 | 6 | `isS6` | the typewriter |
 | 7 | `isS7` | the typed page |
 
+## The stationery shop (29 December 2026)
+
+A redesign for a client, on top of the platform below. The editor, the letter format
+and every stored record stay. What sits around them changed: Tidings is a place to
+discover, make and exchange letters, and no longer has the parts of a social network
+that worked against that.
+
+**Gone from the site:** the Home feed, the right-hand column, following, follower
+counts, "liked by", "more from", the separate Templates and Activity pages, and the
+messages between letters. Old addresses still work: `/explore` goes to `/`,
+`/templates` to its tab, `/activity` to the section on your profile.
+
+**The wall** (`src/wall/`) is the front page: six boards in one scroll. Each is a file
+that lays its pieces out in the pixels of its own sheet (`<At x y w r m>`, where `m` is
+the place on a phone's sheet), and each letter on it is a live `LetterView`. A board is
+drawn only as it approaches, and what is off screen keeps still. All of its art is
+original and listed in `wall/assets.js`; `tools/textures/` remakes it.
+
+**What is up today** (`store/wall.js`). The day turns at 00:00 UTC. The order is worked
+out from what had happened by then and written down in `walls`, so it holds still until
+the next one, and the same records always give the same wall. Making a design yours counts
+most, then saves, comments and likes, each fading by half in a fortnight. Designs shown in
+the last week are held back, a maker normally has at most three, and new or little-seen work has
+places kept for it. When there isn't enough it falls back to letters not shown lately, then
+templates, then fewer pieces, and never repeats one. What the demo people did is not counted.
+
+**Make it yours** (`letter/generic.js`). `asDesign()` copies a letter whole (paper, hand,
+colours, cut-outs, envelope, seal, stamp, positions) and swaps each paragraph for plain words
+of the same count and nearly the same length. Photographs become empty frames; captions,
+signatures and addresses are cleared. `uses` records that it happened.
+
+**Pen pals** (`store/penpals.js`) are two people who have each had a letter from the other.
+Nothing else makes them so. A first letter to somebody who asks strangers to ask first
+arrives as a request: they can reply, accept or decline. The writer may have one waiting at a
+time, and is not told if it is declined; both people's copies are kept.
+
+**Permissions** (`store/permits.js`). Following used to do two hidden jobs: it let a person
+skip the request, and past "only people I follow". On first load `migrate()` copies each follow
+into `permits`, and turns that setting into "only my pen pals", which also lets in anybody with
+a permit. It only ever adds, is safe to run again, and writes the old setting down in
+`migrations`. Follow rows and old messages stay in storage, unread. *Settings → People you've
+let in* shows every permit and can take it back.
+
+**Motion** (`motion.js`, from "picking a letter up" down). A letter is carried off the page and
+back to the exact spot by CSS 3D and Web Animations; springs are sampled into keyframes, since
+the older browsers in `build.target` have no `linear()`. Only `transform` and `opacity` move.
+Reduced motion turns it all into fades, and a device that drops frames is calmed by itself.
+Two things learnt the hard way: a `filter` on something tilted softens or drops its small
+writing, so shadows sit on the paper and not on the letter; and a board must be
+`overflow: clip`, since a hidden one can still be scrolled inside its own frame.
+
+**Checked** in Chrome on 29 December 2026:
+
+| | |
+|---|---|
+| Data layer | 24 tests pass |
+| A browser used with the version before, then opened with this one | all 1,023 records and the picture kept; who may write to whom the same for all 306 pairs; draft and session kept |
+| Every letter on the wall | opens and goes back to the same spot, on a desktop and a phone |
+| Journeys | request, accept, decline, reply, pen pals only, dated letters, joining, settings, old addresses, keyboard, Back and Forward |
+| Scrolling the wall | 60 fps on a desktop; 59–60 at phone size with the processor slowed four times |
+| Picking a letter up | 55–60 fps; the very first one drops a frame or two |
+| Layout shift | 0.0015 on a desktop, 0 on a phone |
+| Memory | level at 6 MB from the 15th letter opened to the 45th |
+| 18 pages at two sizes | names, contrast, headings, touch sizes, nothing running off the side |
+
+Not tested: Safari, Firefox, and a real phone.
+
 ## The social platform (27 December 2026)
+
+(The feed, following and messages described in the first version of this are gone; see above.
+The rest still holds.)
 
 **One letter format.** `letter/format.js` is the single definition of a letter:
 `packLetter()` takes one off the editor's state, `readLetter()` checks one read
@@ -85,7 +164,7 @@ the original.
 
 **One drawing of a letter.** The paper, writing, cut-out and envelope styles moved
 out of `renderVals()` into `letter/styles.js`. The editor and `LetterView` both use
-them, so a letter in the feed is the letter that was written. The 11px minimum type
+them, so a letter on the wall is the letter that was written. The 11px minimum type
 size is a parameter: the editor keeps it, a picture of a letter passes 0.
 
 **The editor's two modes.** `<Studio mode="compose">` is the editor as it was.
@@ -104,7 +183,7 @@ which hold the rules. Reads go through `useLive()`. To move to Firebase:
 | `store/session.js`, and hashing in `accounts.js` | Firebase Auth |
 | `store/media.js` | Storage uploads (`media:<id>` → a download URL) |
 | the checks in `mail.js` / `posts.js` (`letterFor`, `canSee`, `need`) | the same rules again as security rules, because the browser's own can be bypassed |
-| `deliverDue()` | a scheduled function |
+| `deliverDue()`, and `rankWall()` in `wall.js` | scheduled functions, so everybody gets the same wall |
 | `store/demo/` | deleted, with its three calls in `app/App.jsx` and `greet()` in `social/join.jsx` |
 
 **Privacy.** Every way of reading a private letter goes through `letterFor()`: the

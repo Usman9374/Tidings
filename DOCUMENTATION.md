@@ -48,7 +48,7 @@ stickers and a photograph, and seal it in an envelope for your reader to open.
 ## 1. What Tidings is
 
 Tidings is a place to write letters to each other. At its heart is an editor that
-behaves like a stationery drawer; around it are accounts, a feed, an inbox and
+behaves like a stationery drawer; around it are a wall of letters, pen pals, and
 everything else that gets a letter from one person to another (section 21).
 
 Most writing apps give you a blank rectangle and a font menu. Tidings gives you
@@ -136,8 +136,8 @@ The same four things sit at the top of nearly every screen.
 
 | Part | What it does |
 |---|---|
-| **Tidings** | The wordmark, top-left. Leaves the editor for Home; your letter stays on the desk. |
-| **‹ Back** | One step back. From the first screen it goes Home. |
+| **Tidings** | The wordmark, top-left. Leaves the editor for the wall; your letter stays on the desk. |
+| **‹ Back** | One step back. From the first screen it goes to the wall. |
 | The step trail | `Choose › Write › Envelope › Send`, or `Type › Preview` on the typewriter. The current step is bold; finished steps are clickable; steps still ahead are dimmed and inert. |
 | The status | Top-right. Reads **Front** or **Back** while you write and **As your reader sees it** on the send screen. When the letter was begun for somebody, it also says who it's for. |
 
@@ -596,12 +596,15 @@ The page on its own, without the machine.
 Honest limits of this version.
 
 **Everything is kept in this browser.** The letter on your desk saves itself as you
-write, with its photographs, signature and backdrop. So do accounts, posts, letters and
-messages. They live in this one browser on this one device; clearing the browser's data
+write, with its photographs, signature and backdrop. So do accounts, posts and
+letters. They live in this one browser on this one device; clearing the browser's data
 clears them. The browser asks before you leave only if it has refused to save something.
 
 **Links only open here.** A link to a post is a real address, but the post is only in
 your browser, so it won't open on somebody else's computer until there is a server.
+
+**Today's wall only knows this browser.** It changes at midnight UTC for everybody, but it
+ranks what this browser has seen, so two people can have different walls until there is a server.
 
 **Logging in isn't real security.** Passwords are hashed, but everything is on your own
 device. Don't use a password you use anywhere else.
@@ -766,7 +769,7 @@ the middle, the count and the main button on the right.
 | Framework | React 18 |
 | Build tool | Vite 8 |
 | Language | Plain JavaScript with JSX — no TypeScript |
-| Styling | Inline styles in the editor; `social.css` for everything around it; shared tokens |
+| Styling | Inline styles in the editor; `shop.css` and a file for each area around it; shared tokens |
 | Fonts | 40 Google Fonts, self-hosted: 39 through `@fontsource`, and Courier Prime from woff2 files in `src/assets/fonts/` |
 | State | The editor is one React class component. Everything else reads live records from `src/store/`. A small router of its own |
 | Dependencies | 44 declared: 40 fonts, React, React DOM, Vite, the React plugin |
@@ -787,7 +790,7 @@ Then open http://localhost:5173.
 | `npm run dev` | Dev server with hot reload |
 | `npm run build` | Static build into `dist/` |
 | `npm run preview` | Serves the built `dist/` |
-| `npm test` | The data layer's tests: accounts, privacy, delivery, templates, search |
+| `npm test` | The data layer's tests: accounts, privacy, delivery, requests, pen pals, the daily wall, designs, templates, search |
 
 ### How the code is laid out
 
@@ -797,25 +800,33 @@ DOCUMENTATION.md        the complete user and developer guide
 docs/                   the brief, the design canvas, the Word guide, screenshots
 vercel.json             sends every address to the app, so links open directly
 tests/store.test.js     the rules of the data layer (npm test)
+tools/textures/         the scripts that made the wall's textures; not needed to build
 src/
   main.jsx              mounts the app, pulls in the stylesheets and the chrome fonts
-  app/                  App (routes, the clock), router, Shell (navigation, right rail),
+  app/                  App (routes, the clock), router, Shell (navigation),
                         ui (dialogs, toasts, "join to…"), desk (opening the editor on a letter)
-  pages/                Home, Explore, Letters, Post, Profile, Templates, Activity,
-                        Drafts, Settings, Welcome, and Write (the editor's two pages)
-  social/               LetterView + EnvelopeView, the post card, pinboard, reader,
-                        share, sign-up forms, and the small pieces (bits.jsx)
+  pages/                Explore (the front page), Letters, Profile, Drafts, Settings,
+                        Welcome, and Write (the editor's two pages)
+  wall/                 the six boards: a file each, their shared parts, hang.js (which
+                        letter goes where), assets.js (every picture they use)
+  social/               LetterView + EnvelopeView, Held (a letter picked up off the page),
+                        reader, tiles, pen pals, news, share, sign-up, small pieces (bits.jsx)
+  ui/                   the shop's shared pieces: panels, pins, icons, drawn art
   studio/               the editor: Studio.jsx (all its state and styles), screens/,
                         FinishDialog, draft.js (the letter on the desk), editing.js
-  letter/               format.js — what a letter is; styles.js — how one is drawn
+  letter/               format.js — what a letter is; styles.js — how one is drawn;
+                        generic.js — a design with somebody's words taken out
   store/                db.js (the records), session, accounts, posts, mail, templates,
-                        saves, drafts, activity, search, media (pictures), live (hooks)
+                        saves, drafts, activity, search, media (pictures), live (hooks),
+                        wall (today's order), uses, penpals, permits (who may write to whom)
   store/demo/           the demo's people, letters and replies
   components/           ImageSlot, Menu, Transformable, ColorWheel, Postmark, ErrorBoundary
   data.js               the design tables: papers, cut-outs, envelopes, machines, backdrops
   assets.js fonts.js fontFaces.js motion.js flourish.js
-  styles/               tokens.css, app.css (the editor), social.css (everything around it)
-public/                 the picture library, served as-is; assets/avatars/ are crops of it
+  styles/               tokens.css, app.css (the editor), shop.css (the look), frame.css,
+                        pages.css, rooms.css, held.css; the boards' own is wall/wall.css
+public/                 the picture library, served as-is; assets/avatars/ are crops of it,
+                        assets/wall/ is original art for the boards
 ```
 
 ### All the editor's state lives in Studio.jsx
@@ -870,7 +881,8 @@ Everything that moves is in two files. `motion.js` is the Claude Design motion
 export, copied as it was designed; `flourish.js` is the app's own, on top of it
 (the nib, the postmark, the signature, the platen, the detents, the ticks, the
 word-cap shake, "shake it"). Both use the browser's Web Animations API and
-nothing else.
+nothing else. The later part of `motion.js` is the wall's and the shop's: arrivals, picking a
+letter up and putting it back, and a design turning over onto the desk.
 
 `Studio` calls them from three places: `enterScreen()` when the screen changes,
 `reactTo()` for changes within a screen, and a handful of sequences —
@@ -882,7 +894,7 @@ another screen stands down, and every one of them completes even with motion off
 
 ### How pictures are served
 
-The picture library — about 230 files, 26 MB — lives in `public/` at the exact
+The picture library — about 260 files, 21 MB — lives in `public/` at the exact
 paths `data.js` refers to:
 
 ```js
@@ -973,8 +985,8 @@ adjust it against the picture.
 npm run build
 ```
 
-Emits `dist/` — about 34 MB, almost all of it pictures. The first page's JavaScript is
-about 116 KB gzipped; each other page, and the editor (34 KB), is a file of its own.
+Emits `dist/` — about 38 MB, almost all of it pictures. The first page's JavaScript is
+about 140 KB gzipped; each other page, and the editor (34 KB), is a file of its own.
 
 The app is deployed on Vercel:
 
@@ -1032,18 +1044,17 @@ works.
 
 ## 21. Everything around the editor
 
-![Home](docs/screenshots/40-home.png)
+![The wall](docs/screenshots/40-wall.png)
 
 ### Getting in
 
 You can look around and write without an account. When you reach for something that
-involves other people — sending, posting, liking, following, saving, commenting — you're
-asked to join, and then the thing you were doing carries on. A letter you had started
-comes with you.
+involves other people (sending, posting, liking, saving, commenting) you're asked to
+join, and then the thing you were doing carries on. A letter you had started comes with you.
 
-**Sign up** asks for a name, a username and a password, then a picture and a few people
-to follow. A username is 3 to 20 letters, numbers, dots or underscores, and starts with
-a letter. A welcome letter arrives straight away.
+**Sign up** asks for a name, a username and a password, then a picture, then shows you a
+few people you might like to write to. A username is 3 to 20 letters, numbers, dots or
+underscores, and starts with a letter. A welcome letter arrives straight away.
 
 ![Signing up](docs/screenshots/49-signup.png)
 
@@ -1051,20 +1062,48 @@ a letter. A welcome letter arrives straight away.
 to step into any of sixteen made-up people. Each tab remembers who it is, so two tabs can
 be two people writing to each other, live.
 
-### Home
+### The wall
 
-**For you** mixes the people you follow with what everybody has liked; **Following** is
-only them, newest first. A sealed letter waiting for you is always at the top. Under each
-letter: **Like** presses its wax seal, **Comment**, **Share**, and the ribbon saves it.
-**Pin up a quick note** posts a few handwritten lines on a slip of paper.
+The front page is six boards in one long scroll: cork, pegboard, a sticker sheet, purple
+halftone, lilac gingham and a blue notebook. Every letter on them is real and can be
+picked up.
+
+![The pegboard](docs/screenshots/41-wall-pegboard.png)
+
+It changes once a day, at midnight UTC, and holds still in between. Designs people have
+made their own count most, then saves, comments and likes, with recent interest worth
+more. What was up in the last week steps aside, nobody has the wall to themselves, and new
+and little-seen letters always have places. The same design never appears twice.
+
+**Leave a note**, on the cork board, pins up a few handwritten lines of your own.
+
+![The halftone board](docs/screenshots/41b-wall-halftone.png)
+
+### Picking a letter up
+
+![A letter in your hands](docs/screenshots/47-letter.png)
+
+Click a letter and it lifts off the board into the middle of the screen, with its maker
+above it. Turn it over, page through it, or read it as **Plain text**. Below are **like**,
+**comment**, **save**, **share** and the caption. **Esc**, the browser's Back, the cross, or
+a click outside puts it back where it was.
+
+**Make this design yours** turns the letter over and lands it on your desk: the same paper,
+hand, colours, cut-outs, envelope and seal, each where its maker put it. Plain words of the
+same length stand where theirs were, and photographs become empty frames, ready for yours.
+Whatever was on your desk goes to **Drafts**.
 
 ### Explore
 
-![Explore](docs/screenshots/41-explore.png)
+The tabs along the top are **The wall**, **Letters**, **Postcards**, **Templates**,
+**Pen pals** and **Tags**. Search as you type, across names, usernames, captions, the words
+of public letters, kinds of paper, templates and #tags. Capitals and accents don't matter.
+Press **/** anywhere to search.
 
-Search as you type, across names, usernames, captions, the words of public letters, kinds
-of paper, templates and #tags. Capitals and accents don't matter. Press **/** anywhere to
-search. With nothing typed it shows people to write to, trending tags and the pinboard.
+**Templates** can be browsed by occasion, popular or new. Using one puts a copy on your
+desk; the original never changes, and its maker sees that it was used.
+
+![Templates](docs/screenshots/46-templates.png)
 
 ### Finishing a letter
 
@@ -1073,7 +1112,7 @@ search. With nothing typed it shows people to write to, trending tags and the pi
 | Choice | Who can read it |
 |---|---|
 | Send it to somebody | Only them, and you. Now, tomorrow at 8 in the morning, or on a day up to a year away |
-| Post it | Everyone: the feed, your profile and search |
+| Post it | Everyone: your profile, search, and it's up for the wall |
 | Get a link | Anyone with the link. It is never listed or found |
 | Share it as a template | Everyone gets the design. Your words, photographs, signature and addresses are taken out, and you choose the starter words |
 | Put it in Drafts | Only you |
@@ -1081,40 +1120,62 @@ search. With nothing typed it shows people to write to, trending tags and the pi
 A letter posted for later can be **called back** until it arrives. Its recipient is told
 nothing before then.
 
+### Pen pals
+
+![Finding a pen pal](docs/screenshots/52-penpals.png)
+
+**Pen pals** in Explore suggests people by what you have in common, with a few of their
+letters to read. **Write a first letter** starts one to them.
+
+Two people become pen pals when each has had a letter from the other. Nothing else does it.
+
+**Under Settings you choose who can write to you:**
+
+| Choice | What happens |
+|---|---|
+| Everyone | Letters from anybody come straight to you |
+| Everyone, but strangers ask first | A first letter from somebody new arrives as a request |
+| Only my pen pals | Your pen pals, and anybody you've let in. Nobody new |
+
+**A request** can be opened and read before you decide. **Reply** or **Accept** and they can
+write freely; **Decline** and it goes from your letters. They aren't told, their own copy
+stays with them, and they can't ask again. Only one request can wait at a time.
+
+**People you've let in**, also in Settings, lists everybody who may write to you without
+asking, and **Remove** takes it back. Anybody you followed before the redesign is on that
+list, because following used to let them in.
+
 ### Letters
 
-![The inbox](docs/screenshots/42-letters.png)
+![Letters](docs/screenshots/42-letters.png)
 
-Sealed letters lie on the desk until you open them. Breaking the seal is the same one the
-editor shows its writer. After that you can turn the letter over, **Keep it** on your
-shelf, read its **Plain text**, or **Write back**, which opens the editor already addressed.
+Sealed letters wait in **To open**, and requests have a tray of their own. Everybody you
+write to has a bundle of envelopes tied with ribbon. Breaking the seal is the same one the
+editor shows its writer. After that you can turn the letter over, **Keep it** on your shelf,
+read its **Plain text**, or **Write back**, which opens the editor already addressed.
 
-![A conversation](docs/screenshots/43-conversation.png)
+![Every letter between two people](docs/screenshots/43-history.png)
 
-Between letters, a conversation holds short notes. **Requests** holds people you don't
-follow who have written to you, until you let them in or turn them away. Under **Settings**
-you can let everyone straight in, or only people you follow, and choose whether people see
-that you've opened their letter.
+Open a bundle and every letter between you is laid out on a string, the latest on top, with
+**New letter** above them and **Reply** on each of theirs.
 
-### Templates
-
-![Templates](docs/screenshots/46-templates.png)
-
-Browse by occasion, popular or new. **Use this template** puts a copy on your desk. The
-original never changes; its maker sees that it was used.
-
-### Profiles, saving and activity
+### Profile, activity and saving
 
 ![A profile](docs/screenshots/45-profile.png)
 
-A profile shows posted letters, postcards and templates. **Saved** appears only on your
-own, and can be sorted into collections. **Activity** gathers alike things together ("Inês,
-Lucía and 10 others liked your letter"). From a post or profile's **⋯** menu you can report
+A profile shows somebody's letters, postcards and templates, with their usual paper and hand
+on a library card. Your own has three more tabs that nobody else can see: **Activity**,
+**Pen pals** and **Saved**, which can be sorted into collections.
+
+![Activity](docs/screenshots/48-activity.png)
+
+Activity puts letters you haven't read first, then gathers alike things together ("Inês,
+Lucía and 10 others liked your letter"). From a letter or profile's **⋯** menu you can report
 or block; blocking hides each of you from the other everywhere.
 
 ### On a phone
 
-![Home on a phone](docs/screenshots/50-phone-home.png)
+![The wall on a phone](docs/screenshots/50-phone-wall.png)
 
-The places move to a bar along the bottom, and Activity and Templates to the top. Letters
-on a phone are small; **Plain text** gives their words full size.
+The boards are laid out again for a narrow screen, not shrunk, and the places move to a bar
+along the bottom. Letters on a phone are small; **Plain text** gives their words full size.
