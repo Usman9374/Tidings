@@ -54,15 +54,15 @@
 .tile-save.on { color: var(--rasp); }
 .tile-save:hover { background: var(--butter); }
 .tile-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 11px; font: 500 14px/1.3 var(--read); color: var(--ink-2); }
-.tile-foot a { display: flex; align-items: center; gap: 9px; min-width: 0; color: var(--ink); font: 700 14px/1.3 var(--font-ui); text-decoration: none; }
+.tile-foot a { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 26px; color: var(--ink); font: 700 14px/1.3 var(--font-ui); text-decoration: none; }
 .tile-foot a:hover span:last-child { text-decoration: underline; }
 .tile-foot a span:last-child, .tile-cap { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile-foot .av { margin-left: 2px; }
 .tile-n { flex: none; }
-.tile-words { margin-top: 11px; }
+.tile-words { margin-top: 8px; }
 .tile-words a { color: var(--ink); text-decoration: none; }
 .tile-words a:hover { text-decoration: underline; }
-.tile-words b { display: block; font: 700 15px/1.3 var(--font-ui); }
+.tile-words b { display: block; padding: 3px 0; font: 700 15px/1.3 var(--font-ui); }
 .tile-words > span { font: 500 14px/1.4 var(--read); color: var(--ink-2); }
 
 /* — joining: an envelope that fills itself in — */

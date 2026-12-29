@@ -96,6 +96,7 @@ export function PersonRow({ user, note, action, size = 44, onGo }) {
 
 /** A small list of things to do, hung from its own button. */
 export function MoreMenu({ items, label = 'More', children, className = 'icon-btn', align = 'end', up = false }) {
+  const named = children && className !== 'icon-btn'; // it says who you are; a picture alone doesn't
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState(null);
   const trigger = useRef(null);
@@ -143,7 +144,7 @@ export function MoreMenu({ items, label = 'More', children, className = 'icon-bt
 
   return (
     <>
-      <button ref={trigger} type="button" className={className} aria-haspopup="menu" aria-expanded={open} aria-label={children ? undefined : label} title={children ? undefined : label} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen((v) => !v); }}>
+      <button ref={trigger} type="button" className={className} aria-haspopup="menu" aria-expanded={open} aria-label={named ? undefined : label} title={children ? undefined : label} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen((v) => !v); }}>
         {children || <Mark name="more" />}
       </button>
       {open && pos && createPortal(
@@ -158,11 +159,11 @@ export function MoreMenu({ items, label = 'More', children, className = 'icon-bt
 }
 
 /** What a page says when there is nothing on it yet — and what to do about it. */
-export function Empty({ title, children, action, art }) {
+export function Empty({ title, children, action, art, as: Title = 'h2' }) {
   return (
     <div className="empty">
       {art}
-      <h2>{title}</h2>
+      <Title>{title}</Title>
       {children && <p>{children}</p>}
       {action}
     </div>
@@ -171,6 +172,12 @@ export function Empty({ title, children, action, art }) {
 
 export function Tabs({ tabs, value, onChange, label }) {
   const box = useRef(null);
+  // on a phone the row runs off the side: keep the one you are on in sight
+  useLayoutEffect(() => {
+    const row = box.current;
+    const b = row.querySelector('[aria-selected="true"]');
+    if (b && row.scrollWidth > row.clientWidth) row.scrollLeft += b.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - b.offsetWidth) / 2;
+  }, [value, tabs.length]);
   const onKey = (e) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     e.preventDefault();

@@ -140,14 +140,14 @@ class PageGuard extends Component {
 
   render() {
     if (this.state.failed === 'throw') throw this.state.err;
-    if (this.state.failed) return <Empty title="This page couldn’t be fetched" action={<button type="button" className="btn-ink" onClick={() => window.location.reload()}>Try again</button>}>Check your connection. Your letters are safe on this device.</Empty>;
+    if (this.state.failed) return <Empty as="h1" title="This page couldn’t be fetched" action={<button type="button" className="btn-ink" onClick={() => window.location.reload()}>Try again</button>}>Check your connection. Your letters are safe on this device.</Empty>;
     return this.props.children;
   }
 }
 
 function Pages() {
   const { path, query } = useRoute();
-  const p = page(path, String(query)) || { look: 'settings', el: <Empty title="Return to sender" action={<Link to="/" className="btn-ink">Back to the wall</Link>}>There’s no page at this address.</Empty> };
+  const p = page(path, String(query)) || { look: 'settings', el: <Empty as="h1" title="Return to sender" action={<Link to="/" className="btn-ink">Back to the wall</Link>}>There’s no page at this address.</Empty> };
   const inside = <PageGuard key={path.split('/')[1]}><Suspense fallback={<Coming />}>{p.el}</Suspense></PageGuard>;
   return p.alone ? inside : <Shell look={p.look}>{inside}</Shell>;
 }

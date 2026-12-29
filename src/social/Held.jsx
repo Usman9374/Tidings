@@ -219,7 +219,7 @@ function HeldTemplate({ it, stage, close, take }) {
           <button type="button" className="btn-ink held-use" onClick={use}><Mark name="write" size={18} />Make this design yours</button>
           <div className="held-acts"><SaveButton type="template" id={id} label /></div>
         </div>
-        <h1>{t.title}</h1>
+        <h2 className="held-title">{t.title}</h2>
         {t.about && <p className="held-cap">{t.about}</p>}
         <p className="fine"><Link to={paths.templates(t.category)} className="tag-link">{categoryName(t.category)}</Link>{uses ? ' · Used ' + plural(uses, 'time') : ''}</p>
         {t.letter.envId !== 'none' && t.letter.medium !== 'diary' && <div className="held-env"><div><EnvelopeView letter={t.letter} /></div><p className="fine">Comes with its own envelope and seal.</p></div>}

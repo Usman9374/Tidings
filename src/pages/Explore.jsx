@@ -122,7 +122,7 @@ function PenPals({ id }) {
   if (!people.length) return <Empty title="You’ve written to everybody" action={<Link to="/letters" className="btn-ink">Your letters</Link>}>That’s the whole town. See who has written back.</Empty>;
   return (
     <>
-      <header className="page-top"><div><h1>Find a pen pal</h1><p>Read a few of their letters. If you’d like more of them, write one.</p></div></header>
+      <header className="page-top"><div><h2>Find a pen pal</h2><p>Read a few of their letters. If you’d like more of them, write one.</p></div></header>
       <div className="pals">
         {people.map((p) => <PalCard key={p.user.id} id={id} {...p} />)}
       </div>

@@ -89,7 +89,7 @@ export default function Settings() {
           </Panel>
           <Panel title="Account" tone="pink"><div className="row"><button type="button" className="btn-line" onClick={() => setDialog('switch')}>Switch account</button><button type="button" className="btn-line" onClick={() => logOut().then(() => navigate('/'))}>Log out</button></div></Panel>
         </>
-      ) : <Empty title="Settings are for members" action={<Link to="/login" className="btn-ink">Log in</Link>}>Log in to change your profile and who can write to you.</Empty>}
+      ) : <Empty as="h1" title="Settings are for members" action={<Link to="/login" className="btn-ink">Log in</Link>}>Log in to change your profile and who can write to you.</Empty>}
       <Panel title="The demo" tone="leaf">
         <p className="fine">Tidings has no server yet. Accounts, letters and pictures live in this browser only, so nobody on another computer can see them.</p>
         <button type="button" className="btn-line warn" onClick={() => setDialog('reset')}>Start the demo again</button>

@@ -41,11 +41,11 @@ export default function Profile({ username, tab: raw }) {
   const news = useLive(() => (user && id === user.id ? unreadActivity(id) : 0), [user && user.id, id]);
   const cannot = useLive(() => (user && id && id !== user.id ? writingProblem(id, user.id) : null), [user && user.id, id]);
 
-  if (!user || theirs) return <Empty title="Nobody at this address" action={<Link to={paths.penpals()} className="btn-ink">Find a pen pal</Link>}>There’s no @{username} on Tidings. They may have changed their name.</Empty>;
+  if (!user || theirs) return <Empty as="h1" title="Nobody at this address" action={<Link to={paths.penpals()} className="btn-ink">Find a pen pal</Link>}>There’s no @{username} on Tidings. They may have changed their name.</Empty>;
   const mine = id === user.id;
   if (mineBlock) {
     return (
-      <Empty title={'You’ve blocked @' + user.username} action={<button type="button" className="btn-ink" onClick={() => unblock(user.id).then(() => toast('Unblocked.'), sorry)}>Unblock</button>}>You won’t see each other’s letters, and neither of you can write to the other.</Empty>
+      <Empty as="h1" title={'You’ve blocked @' + user.username} action={<button type="button" className="btn-ink" onClick={() => unblock(user.id).then(() => toast('Unblocked.'), sorry)}>Unblock</button>}>You won’t see each other’s letters, and neither of you can write to the other.</Empty>
     );
   }
   const letters = posts.filter((p) => p.letter.medium !== 'postcard');

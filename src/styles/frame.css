@@ -46,7 +46,7 @@
 .page { max-width: 1240px; margin: 0 auto; padding: 34px 44px 90px 52px; }
 .page.narrow { max-width: 760px; }
 .page-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 26px; }
-.page-top h1 { font: 400 42px/1.05 var(--font-display); margin: 0; }
+.page-top h1, .page-top h2 { font: 400 42px/1.05 var(--font-display); margin: 0; }
 .page-top p { margin: 8px 0 0; font: 500 17px/1.4 var(--read); color: var(--ink-2); }
 .band { margin: 0 0 48px; }
 .band > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
@@ -85,6 +85,6 @@
   .bottom .badge { position: absolute; left: calc(50% + 6px); top: 1px; min-width: 21px; height: 21px; margin: 0; font-size: 11px; }
   .page { padding: 20px 16px 44px; }
   .page-top { align-items: flex-start; flex-wrap: wrap; margin-bottom: 18px; }
-  .page-top h1 { font-size: 33px; }
+  .page-top h1, .page-top h2 { font-size: 33px; }
   .page-top p { font-size: 16px; }
 }

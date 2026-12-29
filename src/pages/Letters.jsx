@@ -24,7 +24,7 @@ export default function Letters({ username }) {
   const me = useMe();
   if (!me) {
     return (
-      <Empty title="Your letters will come here" action={<div className="row"><Link to="/signup" className="btn-ink">Make an account</Link><Link to="/login" className="btn-quiet">Log in</Link></div>}>
+      <Empty as="h1" title="Your letters will come here" action={<div className="row"><Link to="/signup" className="btn-ink">Make an account</Link><Link to="/login" className="btn-quiet">Log in</Link></div>}>
         Sealed ones, from people who sat down and wrote to you. All you need is an address.
       </Empty>
     );
@@ -165,7 +165,7 @@ function History({ me, username }) {
   const [blocking, setBlocking] = useState(false);
   // read once: being shown it settles the news of it
   const [justMet] = useState(() => !!id && db.all('notifications').some((n) => n.userId === me.id && n.type === 'penpal' && n.targetId === id && !n.readAt));
-  if (!other) return <Empty title="Nobody at this address" action={<Link to="/letters" className="btn-ink">Back to your letters</Link>}>There’s no @{username} on Tidings.</Empty>;
+  if (!other) return <Empty as="h1" title="Nobody at this address" action={<Link to="/letters" className="btn-ink">Back to your letters</Link>}>There’s no @{username} on Tidings.</Empty>;
   const first = firstName(other);
   const theirs = letters.find((l) => l.toId === me.id);
   const request = !!conv && !conv.accepted.includes(me.id) && !!theirs;
