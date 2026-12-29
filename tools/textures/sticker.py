@@ -56,6 +56,7 @@ def edge(name, above, fibre, depth=26, rough=1.0, shade=.4, W=1200):
 
 def edges():
     edge('pink', '#f4ebe6', '#ffffff')
+    edge('sheet', '#dedde3', '#ffffff', 30, 1.3, .6)
 
 
 run(crinkle, gloss, edges)

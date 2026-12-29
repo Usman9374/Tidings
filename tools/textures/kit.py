@@ -85,6 +85,11 @@ def crayon(w, h, paths, width, colour, rng, rough=.55):
     return rgba(rgb(colour), np.clip((m * 1.9 - rough) * 1.5 - np.clip(tooth, -.4, 3) * .42, 0, 1) * (m > .04))
 
 
+def soften(a, r):
+    fy, fx = np.meshgrid(np.fft.fftfreq(a.shape[0]), np.fft.fftfreq(a.shape[1]), indexing='ij')
+    return np.real(np.fft.ifft2(np.fft.fft2(a) * np.exp(-2 * (np.pi * r) ** 2 * (fx ** 2 + fy ** 2))))
+
+
 def catmull(pts, step=1.2):
     p = [np.array(q, float) for q in pts]
     p = [2 * p[0] - p[1]] + p + [2 * p[-1] - p[-2]]

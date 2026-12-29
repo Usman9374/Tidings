@@ -21,7 +21,7 @@ export const Label = ({ children, tone = 'ink', tilt = 0, className = '' }) => <
 
 /** A round ball pin, or a long push pin. Purely to look at. */
 export function Pin({ colour = 'red', kind = 'ball', style, className = '' }) {
-  return <img className={'pin pin-' + kind + ' ' + className} src={A('shared/pin-' + kind + '-' + colour + '.webp')} alt="" draggable="false" style={style} />;
+  return <img className={'pin pin-' + kind + ' ' + className} src={A('shared/pin-' + kind + '-' + colour + '.svg')} alt="" draggable="false" style={style} />;
 }
 
 export const Bow = ({ className = '', style }) => <img className={'bow ' + className} src={A('shared/bow.svg')} alt="" draggable="false" style={style} />;

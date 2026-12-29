@@ -8,6 +8,9 @@ import { titleOf } from './words';
 import Cork from './Cork';
 import Peg from './Peg';
 import Stickers from './Stickers';
+import Halftone from './Halftone';
+import Gingham from './Gingham';
+import Notebook from './Notebook';
 import './wall.css';
 
 /** The word most written about, and somebody who did. */
@@ -33,6 +36,9 @@ export default function Wall() {
       <Cork items={up.cork} notes={notes} day={day} />
       <Peg items={up.peg} day={day} word={word} />
       <Stickers items={up.sticker} day={day} />
+      <Halftone items={up.halftone} />
+      <Gingham items={up.gingham} day={day} />
+      <Notebook items={up.notebook} />
     </div>
   );
 }

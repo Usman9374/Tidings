@@ -12,6 +12,7 @@ import { paperOf } from '../letter/styles';
 import { excerpt } from '../letter/format';
 import { LetterView } from '../social/LetterView';
 import { A } from '../ui/art';
+import { ART } from './assets';
 import { titleOf } from './words';
 
 const Sheet = createContext(null);
@@ -53,7 +54,7 @@ export function At({ x, y, w, r, m, z, className = '', style, as: Tag = 'div', c
 }
 
 /** A picture put down somewhere. */
-export const Bit = ({ src, className = '', ...at }) => <At {...at} className={'bit ' + className}><img src={A(src)} alt="" draggable="false" loading="lazy" decoding="async" /></At>;
+export const Bit = ({ src, className = '', ...at }) => <At {...at} className={'bit ' + className}><img src={A(src)} width={ART[src][0]} height={ART[src][1]} alt="" draggable="false" loading="lazy" decoding="async" /></At>;
 
 export const Pin = ({ colour = 'red', push = false, ...at }) => <Bit src={`shared/pin-${push ? 'push' : 'ball'}-${colour}.svg`} className="pin" z={6} {...at} />;
 
