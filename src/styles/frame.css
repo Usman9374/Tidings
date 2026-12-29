@@ -59,7 +59,9 @@
   .sign { margin: 0 -3px; padding: 16px 0 14px; border-radius: 0 0 20px 20px; }
   .sign .wordmark { font-size: 20px !important; text-shadow: 0 1.5px 0 var(--ink); }
   .side-write { padding: 8px; }
-  .side-write span, .side-links a > span:not(.badge), .side-name, .side-me > .mark, .side-join p { display: none; }
+  .side-me > .mark, .side-join p { display: none; }
+  /* out of sight, but still read out */
+  .side-write span, .side-links a > span:not(.badge), .side-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .side-links a { justify-content: center; padding: 4px; }
   .side-links a[aria-current] { margin-right: -24px; padding-right: 20px; }
   .badge { position: absolute; left: 40px; top: -6px; }
