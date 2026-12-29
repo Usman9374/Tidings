@@ -123,17 +123,17 @@ though every place has its own address you can link to.
 
 There are two rooms. **The desk**, where you write, is vintage and chic: quiet, real
 paper, real ink. It was designed in Claude Design and is treated as finished art.
-**The shop** around it keeps the desk's quiet
-paper and elegant headings, and adds colour: raspberry buttons, a hem of gingham, and six
-panels on the wall that each have a surface of their own, with letters on flowers, hearts and
-clouds. Nothing on it overlaps anything else.
+**The shop** around it is bright and cheerful:
+polka dots, gingham, lace, a raspberry sign and a butter-yellow button. The wall is six panels,
+each with a surface of its own, with letters on stitched flowers, hearts and clouds. Nothing on
+it overlaps anything else.
 
 **Colours in the shop**
 
 | Colour | Hex | Used for |
 |---|---|---|
-| Warm paper | `#f5f2f0` | What everything sits on |
-| Raspberry | `#c92f5c` | Main buttons, title bars, the name |
+| Cream | `#fff7ec` | The dotted paper everything sits on |
+| Raspberry | `#c92f5c` | Main buttons, title bars, the sign |
 | Butter, sky, leaf, lilac | | Smaller things, and each room's cloth |
 
 **Colours on the desk**

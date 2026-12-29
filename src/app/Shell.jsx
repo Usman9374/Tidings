@@ -107,7 +107,7 @@ export default function Shell({ children, look = 'wall' }) {
           <Link to="/" className="sign" aria-label="Tidings, the wall"><span className="wordmark">Tidings</span></Link>
           <button type="button" className="icon-btn" ref={shut} aria-label="Close the side panel" title="Close" onClick={() => panel(false)}><Mark name="cross" size={16} /></button>
         </div>
-        <button type="button" className="btn-ink side-write" onClick={openDesk}><Mark name="write" size={18} /><span>Write a letter</span></button>
+        <button type="button" className="btn-ink side-write" onClick={openDesk}><Icon name="write" size={30} /><span>Write a letter</span></button>
         <div className="side-links">
           {links.map((t) => (
             <Link key={t.name} to={t.to} aria-current={t.on ? 'page' : undefined} className={'side-' + t.icon}>
@@ -132,7 +132,7 @@ export default function Shell({ children, look = 'wall' }) {
           <Link to="/" className="wordmark" aria-label="Tidings, the wall">Tidings</Link>
         </div>
         <div className="top-go">
-        <button type="button" className="btn-ink side-write" onClick={openDesk}>Write a letter</button>
+        <button type="button" className="btn-ink side-write" onClick={openDesk}><Icon name="write" size={26} />Write a letter</button>
         {me ? <MoreMenu className="icon-btn" items={account} label="Your account"><Avatar user={me} size={32} /></MoreMenu> : <Link to="/signup" className="btn-line">Sign up</Link>}
         </div>
       </header>

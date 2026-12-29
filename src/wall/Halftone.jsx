@@ -55,13 +55,14 @@ export default function Halftone({ items }) {
   return (
     <Board name="halftone" label="Letters to flick through" title="Flick through" say="With great paper comes great correspondence." aside={<Bit className="moth" src="halftone/moth.webp" />}>
       <div className="cells two">
-        {card && <div className="ht-side"><Cell it={card} shape="scallop" fill="#4a3a63" print="dots" ink="#5d4b7a" fits={0.62} turn={-2} /><Licence it={card} /></div>}
+        {card && <div className="ht-side"><Cell it={card} shape="scallop" fill="#ee5fa5" print="dots" ink="#f68cc0" stitch="#fff" fits={0.62} turn={-2} /><Licence it={card} /></div>}
         {now && (
           <div className="ht-type" ref={root}>
             <div className="ht-swap" key={holdOf(now)}>
               <Die shape="flower" fill="#4d2c5c" image={A('halftone/scene.webp')} edge="#f3e6ff" margin={4} />
               <span className="cell-letter" style={{ width: '56%', top: '49%' }}><Pick it={now} box={0.96} fill={1} /></span>
             </div>
+            <div className="ht-panel">
             <h3 aria-live="polite"><Link to={linkOf(now)} tabIndex={-1}>{titleOf(now, 30)}</Link></h3>
             <p className="ht-count">{makerOf(now).name} · {at + 1} of {n}</p>
             <div className="ht-ctls">
@@ -70,6 +71,7 @@ export default function Halftone({ items }) {
               <Ctl name={playing ? 'pause' : 'play'} label={playing ? 'Stop turning them over' : 'Turn them over for me'} onClick={() => setPlaying((p) => !p)} disabled={n < 2} />
               <Ctl name="next" label="Next letter" onClick={() => setI((at + 1) % n)} disabled={n < 2} />
               <Ctl name="loop" label="Go round again at the end" on={loop} onClick={() => setLoop((v) => !v)} />
+            </div>
             </div>
           </div>
         )}

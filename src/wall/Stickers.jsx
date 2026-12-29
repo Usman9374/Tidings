@@ -5,11 +5,11 @@ const SCRIPT = "'Sacramento', cursive";
 const GEM = 'M20 96L34 44Q38 32 50 29L148 14Q156 13 164 16L238 46Q247 50 249 60L256 112Q257 122 250 129L200 168Q194 173 186 173L62 172Q52 172 46 164L22 112Q19 104 20 96Z';
 
 const CUTS = [
-  { shape: 'heart', fill: '#f4b3cf', fits: 0.56, box: 0.86, top: 43, turn: -2 },
-  { shape: 'cloud', fill: '#b9d5f0', fits: 0.52, box: 0.8, top: 52, turn: 2 },
-  { shape: 'scallop', fill: '#e8577a', fits: 0.62, turn: -2 },
-  { shape: 'daisy', fill: '#ffdd9e', fits: 0.6, turn: 2 },
-  { shape: 'flower', fill: '#d3c1f2', fits: 0.54, box: 1.1, top: 49, turn: -2 },
+  { shape: 'heart', fill: '#f58ab8', print: 'dots', ink: '#f9a8cb', fits: 0.56, box: 0.86, top: 43, turn: -2 },
+  { shape: 'cloud', fill: '#8fc4f0', print: 'stripe', ink: '#a6d1f5', fits: 0.52, box: 0.8, top: 52, turn: 2 },
+  { shape: 'scallop', fill: '#e30847', print: 'dots', ink: '#f0416f', fits: 0.62, turn: -2 },
+  { shape: 'daisy', fill: '#ffcf6b', print: 'dots', ink: '#ffe09c', fits: 0.6, turn: 2 },
+  { shape: 'flower', fill: '#b99bee', print: 'gingham', ink: '#c9b0f4', fits: 0.54, box: 1.1, top: 49, turn: -2 },
 ];
 
 function Backing() {

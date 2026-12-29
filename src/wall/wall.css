@@ -2,18 +2,37 @@
    of cells. A cell keeps everything that belongs to it inside itself; between
    cells there is always room. That is what keeps things off one another. */
 
-.wall { box-sizing: border-box; display: grid; gap: 36px; max-width: 1360px; width: 100%; margin: 0 auto; padding: 32px 44px 90px; }
-.board { position: relative; isolation: isolate; overflow: hidden; overflow: clip; min-width: 0; container-type: inline-size; border-radius: 44px; }
+.wall { box-sizing: border-box; display: grid; gap: 36px; max-width: 1360px; width: 100%; margin: 0 auto; padding: 40px 44px 90px 52px; }
+.no-side .wall { padding-left: 44px; }
+.board { position: relative; isolation: isolate; overflow: hidden; overflow: clip; min-width: 0; container-type: inline-size; border: var(--edge); border-radius: 44px; box-shadow: 0 6px 0 var(--ink); }
 .board-in { padding: 44px 48px 52px; }
 .board-top { display: flex; align-items: center; justify-content: space-between; gap: 32px; margin-bottom: 36px; }
 .board-top h2 { margin: 0; font: 400 46px/1.06 var(--font-display); color: var(--ink); }
-.board-top p { margin: 10px 0 0; font: 500 17px/1.4 var(--read); color: var(--ink-2); }
+.board-top p { margin: 10px 0 0; font: 600 17px/1.4 var(--read); color: var(--ink-2); }
+/* what a board is called is on a label of its own, so it reads on any cloth */
+.board-top > div { padding: 18px 36px 21px; border-radius: 44px; background: var(--slip); box-shadow: 0 0 0 5px #fffdf8, 0 9px 0 3px rgba(59, 18, 38, .2); }
+.board-top > div h2 { font-size: 42px; }
+.board-cork .board-top > div { background: url('/assets/wall/shared/dots-rasp.webp') 0 0 / 66px; }
+.board-peg .board-top > div { background: #8fd6f2; }
+.board-halftone .board-top > div { background: #4b1f7d; }
+.board-sticker .board-top > div { background: url('/assets/wall/shared/dots-cream.webp') 0 0 / 70px; }
+.board-gingham .board-top > div { background: #ffe066; }
+.board-notebook .board-top > div { background: #ff94b5; }
+:is(.board-cork, .board-halftone) .board-top > div :is(h2, p) { color: #fff; }
+:is(.board-peg, .board-gingham, .board-notebook, .board-sticker) .board-top > div p { color: var(--ink); }
 .bit { display: block; width: 100%; height: auto; }
 
 .cells { display: grid; gap: 40px 36px; align-items: start; }
 .cells + .cells { margin-top: 44px; }
 .four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* two by two with a strip of music between */
+.pairs { grid-template-columns: minmax(0, 1fr) 104px minmax(0, 1fr); }
+.pairs .cell { width: 100%; max-width: 430px; justify-self: center; grid-column: 1; }
+.pairs .cell + .cell { grid-column: 3; }
+.pairs .tunes { grid-column: 2; grid-row: 1; align-self: center; display: grid; gap: 46px; }
+.pairs .tunes + .cell { grid-column: 1; grid-row: 2; }
+.pairs .tunes ~ .tunes { grid-row: 2; }
 .two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .four.small { align-items: center; }
 
@@ -25,7 +44,7 @@
 .cut .cell-letter, .ht-swap .cell-letter { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
 .die { display: block; width: 100%; height: auto; overflow: visible; }
 .cell-pin { position: absolute; left: 50%; top: 0; width: 30px; height: 30px; translate: -50% 0; }
-.cell figcaption { margin-top: 16px; padding: 0 4px; text-align: center; }
+.cell figcaption { width: fit-content; max-width: 100%; box-sizing: border-box; margin: 16px auto 4px; padding: 10px 22px 12px; border: var(--edge); border-radius: 26px; background: var(--slip); text-align: center; box-shadow: var(--hard); }
 .cell figcaption a { display: block; color: var(--ink); text-decoration: none; }
 .cell figcaption b { display: block; font: 400 21px/1.2 var(--font-display); text-wrap: balance; overflow-wrap: anywhere; }
 .cell figcaption small { display: block; margin-top: 4px; font: 600 14px/1.35 var(--font-ui); color: var(--ink-2); }
@@ -42,7 +61,7 @@
 .board :focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; box-shadow: 0 0 0 4px #fff; border-radius: 4px; }
 
 /* — one: cork — */
-.board-cork { background: linear-gradient(rgba(255, 246, 232, .52), rgba(255, 246, 232, .52)), url('/assets/wall/cork/cork.webp') 50% 0 / 620px; }
+.board-cork { background: radial-gradient(60% 42% at 0 0, rgba(255, 222, 120, .5), rgba(255, 222, 120, 0)), url('/assets/wall/cork/cork.webp') 50% 0 / 620px; }
 .cork-logo { flex: none; overflow: visible; width: min(280px, 34cqw); height: auto; font: 400 56px/1 'Bagel Fat One', sans-serif; letter-spacing: -1px; }
 .cork-logo-cut { filter: drop-shadow(1px 3px 2px rgba(60, 25, 10, .3)); }
 .board-cork .bit { width: 78%; margin: 0 auto; }
@@ -55,7 +74,8 @@
 .note-paper.blank [data-text] { opacity: .35 !important; }
 
 /* — two: pegboard — */
-.board-peg { background: radial-gradient(circle, #eee5dc 0 2.6px, transparent 3.2px) 50% 0 / 34px 34px, #fbf7f0; }
+.board-peg { background: linear-gradient(174deg, #ffd3e4, #f79cc0 30%, #ffc3da 55%, #f48fb6 82%, #ffb9d3); }
+.board-peg .board-in { margin: 20px; padding: 30px 32px 36px; border-radius: 28px; background: radial-gradient(circle, #cdb9ad 0 3px, transparent 3.7px) 50% 0 / 34px 34px, #fbf6ec; box-shadow: inset 0 0 0 2px #e08aae, inset 4px 7px 12px rgba(90, 40, 60, .16); }
 .word { position: relative; padding: 5%; container-type: inline-size; }
 .word > div { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 2cqw; padding: 0 17%; text-align: center; }
 .word p { margin: 0; font: 600 max(13px, 5.6cqw)/1.3 var(--font-ui); color: var(--ink-2); }
@@ -65,22 +85,25 @@
 .word h3 a { color: var(--rasp); text-decoration: none; }
 .word h3 a:hover { color: var(--rasp-deep); }
 .peg-go { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 20px; margin-top: 40px; }
-.peg-go p { margin: 0; font: 500 15px/1.4 var(--read); color: var(--ink-2); }
+.peg-go p { margin: 0; padding: 7px 16px; border-radius: 99px; background: #fbf6ec; font: 600 15px/1.4 var(--read); color: var(--ink-2); }
 
 /* — three: the sticker sheet — */
-.board-sticker { background: #f1eff2; }
+.board-sticker { background: #e4e3e7; }
 .stk-back { position: absolute; inset: 0; z-index: -1; }
-.stk-back svg { display: block; opacity: .1; }
-.stk-back::after { content: ''; position: absolute; inset: 0; background: url('/assets/wall/sticker/crinkle.webp') 50% 0 / 1000px; opacity: .55; }
+.stk-back svg { display: block; opacity: .55; }
+.stk-back::after { content: ''; position: absolute; inset: 0; background: url('/assets/wall/sticker/crinkle.webp') 50% 0 / 1000px; opacity: .8; }
 .badge-cell { align-self: center; padding: 8%; text-align: center; }
 .badge-cell svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(1px 3px 2px rgba(60, 30, 50, .25)); }
 .badge-cell .cut-edge { fill: #fff; stroke: #fff; stroke-linejoin: round; }
-.badge-cell p { margin: 20px 0 0; font: 400 21px/1.2 var(--font-display); color: var(--ink-2); }
+.badge-cell p { width: fit-content; margin: 18px auto 0; padding: 8px 20px 10px; border: var(--edge); border-radius: 99px; background: var(--butter); font: 400 20px/1.2 var(--font-display); color: var(--ink); }
 
 /* — four: halftone — */
-.board-halftone { background: linear-gradient(rgba(236, 226, 250, .8), rgba(236, 226, 250, .8)), #7b4fb4 url('/assets/wall/halftone/botanic.webp') 50% 0 / 900px; }
+.board-halftone { background: #7b4fb4 url('/assets/wall/halftone/botanic.webp') 50% 0 / 900px; }
 .board-halftone .moth { flex: none; width: 116px; }
 .board-halftone .two { gap: 48px; align-items: center; }
+.lic, .ht-panel { border: var(--edge); border-radius: 30px; background: var(--slip); box-shadow: var(--hard); }
+.lic { padding: 22px 22px 16px; }
+.ht-panel { max-width: 420px; box-sizing: border-box; margin: 26px auto 4px; padding: 18px 20px 12px; }
 .ht-side { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: center; }
 .lic p, .lic dl, .lic dd { margin: 0; }
 .lic-head { font: 700 14px/1.3 var(--font-ui); color: #5b2f8f; }
@@ -91,7 +114,7 @@
 .lic dd { margin-bottom: 9px; font: 600 16px/1.3 var(--font-ui); }
 .ht-type { text-align: center; }
 .ht-swap { position: relative; width: min(100%, 400px); margin: 0 auto; }
-.ht-type h3 { min-height: 1.15em; margin: 26px 0 0; font: 400 29px/1.15 var(--font-display); }
+.ht-type h3 { min-height: 1.15em; margin: 0; font: 400 29px/1.15 var(--font-display); }
 .ht-type h3 a { color: var(--ink); text-decoration: none; }
 .ht-type h3 a:hover { color: #5b2f8f; }
 .ht-count { margin: 6px 0 14px; font: 600 14px/1.3 var(--font-ui); color: var(--ink-2); }
@@ -108,7 +131,7 @@
 .ctl:disabled { opacity: .35; cursor: default; }
 
 /* — five: gingham — */
-.board-gingham { background: linear-gradient(rgba(255, 252, 255, .74), rgba(255, 252, 255, .74)), url('/assets/wall/shared/gingham-lilac.webp') 50% 0 / 132px; }
+.board-gingham { background: url('/assets/wall/shared/gingham-lilac.webp') 50% 0 / 132px; }
 .beads { flex: none; display: flex; gap: 6px; margin: 0 !important; }
 .bead { width: 40px; aspect-ratio: 1; background-size: 100% 100%; display: grid; place-items: center; font-style: normal; }
 .bead:nth-child(odd) { rotate: -5deg; } .bead:nth-child(even) { rotate: 5deg; }
@@ -117,8 +140,8 @@
 .sweets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px 24px; align-items: center; align-self: center; padding: 6% 12%; }
 
 /* — six: the blue notebook — */
-.board-notebook { background: linear-gradient(rgba(255, 255, 255, .55) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, rgba(255, 255, 255, .55) 1px, transparent 1px) 0 0 / 28px 28px, #cfe8f7; }
-.nb-words { max-width: 620px; margin: 48px auto 0; text-align: center; }
+.board-notebook { background: radial-gradient(circle, rgba(255, 255, 255, .6) 0 4px, transparent 4.8px) 0 0 / 40px 40px, #3fb8f5; }
+.nb-words { max-width: 660px; box-sizing: border-box; margin: 48px auto 4px; padding: 30px 36px 34px; border: var(--edge); border-radius: 36px; background: var(--slip); box-shadow: var(--hard); text-align: center; }
 .nb-words h3 { margin: 0 0 12px; font: 400 32px/1.15 var(--font-display); }
 .nb-words p { margin: 0; font: 500 17px/1.5 var(--read); color: var(--ink); }
 .nb-words .row { justify-content: center; margin-top: 24px; }
@@ -128,7 +151,8 @@
   .board-in { padding: 34px 30px 42px; }
   .four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .board-halftone .two { grid-template-columns: minmax(0, 1fr); }
-  .board-top h2 { font-size: 38px; }
+  .board-top > div h2 { font-size: 36px; }
+  .pairs { grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr); }
 }
 @container (max-width: 560px) {
   .board-in { padding: 28px 18px 34px; }
@@ -136,7 +160,16 @@
   .cells + .cells { margin-top: 32px; }
   .three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .board-top { margin-bottom: 24px; gap: 16px; }
-  .board-top h2 { font-size: 31px; }
+  .board-top > div { padding: 13px 20px 15px; border-radius: 26px; }
+  .board-top > div h2 { font-size: 27px; }
+  .pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pairs .tunes { display: none; }
+  .pairs .cell + .cell { grid-column: 2; }
+  .pairs .tunes + .cell { grid-column: 1; }
+  .board-peg .board-in { margin: 11px; padding: 20px 12px 24px; }
+  .cell figcaption { padding: 7px 12px 9px; border-radius: 20px; }
+  .lic { padding: 14px 13px 8px; border-radius: 24px; }
+  .nb-words { padding: 22px 18px 26px; }
   .board-top p { font-size: 15px; }
   .board-gingham .board-top { display: block; }
   .beads { margin-top: 16px !important; }
@@ -149,7 +182,7 @@
   .sweets { gap: 14px; padding: 4%; }
 }
 @media (max-width: 820px) {
-  .wall { gap: 20px; padding: 22px 12px 40px; }
+  .wall, .no-side .wall { gap: 24px; padding: 26px 12px 40px; }
   .board { border-radius: 30px; }
 }
 

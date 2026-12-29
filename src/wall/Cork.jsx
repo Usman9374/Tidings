@@ -7,8 +7,12 @@ import { LetterView } from '../social/LetterView';
 import { Bit, Board, Cell, holdOf } from './parts';
 import { Die } from './shapes';
 
-const TURN = [-2.5, 2, -1.5, 2.5];
-const PIN = ['red', 'blue', 'pink', 'lime'];
+const CARDS = [
+  { shape: 'flower', fill: '#7cc6ec', print: 'dots', ink: '#a9dcf5', fits: 0.58, box: 1.05, top: 49, turn: -3, pin: 'red' },
+  { shape: 'scallop', fill: '#c9a6ec', print: 'gingham', ink: '#b184e0', fits: 0.62, box: 1.05, turn: 3, pin: 'blue' },
+  { shape: 'heart', fill: '#f58ab8', print: 'stripe', ink: '#f9a5c9', fits: 0.55, box: 0.86, top: 43, turn: 2, pin: 'lime', pinAt: 11 },
+  { shape: 'daisy', fill: '#a5d9b5', print: 'dots', ink: '#c6ead0', fits: 0.6, turn: -2, pin: 'pink' },
+];
 
 const Sign = () => (
   <svg viewBox="-8 0 262 124" className="cork-logo" aria-hidden="true">
@@ -29,7 +33,12 @@ export default function Cork({ items, notes, day }) {
       name="cork" label="On the wall today" title="On the wall today" aside={<Sign />}
       say={day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
     >
-      <div className="cells four">{items.map((it, i) => <Cell key={holdOf(it)} it={it} box={1.12} turn={TURN[i]} pin={PIN[i]} className="print" />)}</div>
+      <div className="cells pairs">
+        {items.slice(0, 2).map((it, i) => <Cell key={holdOf(it)} it={it} {...CARDS[i]} stitch="#fff" className="print" />)}
+        <div className="tunes" aria-hidden="true"><Bit src="cork/note-pair.svg" /><Bit src="cork/note-one.svg" /></div>
+        {items.slice(2, 4).map((it, i) => <Cell key={holdOf(it)} it={it} {...CARDS[i + 2]} stitch="#fff" className="print" />)}
+        <div className="tunes" aria-hidden="true"><Bit src="cork/note-clef.svg" /><Bit src="cork/note-beam.svg" /></div>
+      </div>
       <div className="cells four small">
         <Bit className="spinning" src="cork/record-red.svg" />
         {notes.slice(0, 2).map((it, i) => <Cell key={holdOf(it)} it={it} box={0.76} turn={i ? 3 : -3} pin={i ? 'pink' : 'blue'} className="slip" />)}

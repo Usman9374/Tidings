@@ -45,6 +45,16 @@ export function Board({ name, label, title, say, aside, children }) {
     const forget = whenQuiet(() => startTransition(() => setNear(true)));
     return () => { io.disconnect(); forget(); };
   }, []);
+  // the papers are unpacked ahead of time, so that none turns up after its writing
+  useEffect(() => {
+    if (!near) return undefined;
+    let on = true;
+    const ready = async () => { for (const i of el.current ? el.current.querySelectorAll('.pick-letter img') : []) { if (!on) return; await i.decode().catch(() => {}); } };
+    const forget = whenQuiet(ready);
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) ready(); }, { rootMargin: '1400px 0px' });
+    io.observe(el.current);
+    return () => { on = false; forget(); io.disconnect(); };
+  }, [near]);
   // and what is out of sight keeps still
   useEffect(() => {
     const io = new IntersectionObserver(([e]) => el.current && el.current.toggleAttribute('data-still', !e.isIntersecting), { rootMargin: '80px 0px' });
@@ -89,13 +99,13 @@ export function Pick({ it, box = 1, fill = 0.88 }) {
  * One letter on the wall: what it lies on, and under it what it is called and
  * who wrote it. With no `shape` it is the letter alone, straight on the board.
  */
-export function Cell({ it, shape, fits = 0.6, box = 1, top = 50, turn = 0, pin, className = '', children, ...die }) {
+export function Cell({ it, shape, fits = 0.6, box = 1, top = 50, turn = 0, pin, pinAt = 0, className = '', children, ...die }) {
   return (
     <figure className={'cell ' + (shape ? 'cut ' : 'bare ') + className}>
       <div className="cell-art" style={{ rotate: turn + 'deg' }}>
         {shape && <Die shape={shape} {...die} />}
         <span className="cell-letter" style={shape ? { width: fits * 100 + '%', top: top + '%' } : undefined}><Pick it={it} box={shape ? box : Math.min(box, shapeOf(it))} fill={1} /></span>
-        {pin && <img src={A(`shared/pin-ball-${pin}.svg`)} width="60" height="60" alt="" className="cell-pin" />}
+        {pin && <img src={A(`shared/pin-ball-${pin}.svg`)} width="60" height="60" alt="" className="cell-pin" style={{ top: pinAt + '%' }} />}
       </div>
       <figcaption><Link to={linkOf(it)} tabIndex={-1}><b>{titleOf(it, 30)}</b><small>{makerOf(it).name}</small></Link>{children}</figcaption>
     </figure>

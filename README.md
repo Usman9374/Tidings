@@ -103,9 +103,10 @@ screen. Letters lie straight on the cork or on cut-out shapes (`shapes.jsx`). Wh
 is scrolling nothing on it moves of its own accord (`data-scrolling` in `motion.js`), and
 panels further down are filled in one at a time while the page is at rest.
 
-**The frame** is the first Tidings' quiet paper with the shop's raspberry on it: thin lines,
-underlined tabs, Abril Fatface headings. The panel on the left closes and stays closed
-(`tidings.panel` in localStorage).
+**The frame** is polka-dot paper with a panel of pink gingham down the left, edged in lace.
+Each room has a cloth of its own (`look-…` in `frame.css`). The panel closes and stays closed
+(`tidings.panel` in localStorage); its sign and buttons then sit along the top of the page and
+scroll away with it.
 
 **What is up today** (`store/wall.js`). The day turns at 00:00 UTC. The order is worked
 out from what had happened by then and written down in `walls`, so it holds still until

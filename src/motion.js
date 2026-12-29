@@ -933,7 +933,7 @@ export function arrivals(root) {
 }
 
 /** A letter brushed by the pointer swings from its pin, away from the hand that touched it. */
-const PINNED = '.bare';
+const PINNED = '.bare, .print';
 export function swings(root) {
   const over = (e) => {
     // a letter that the page carries under a still mouse has not been touched

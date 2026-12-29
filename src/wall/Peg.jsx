@@ -11,11 +11,11 @@ import { Die } from './shapes';
 import { titleOf } from './words';
 
 const CARDS = [
-  { shape: 'scallop', fill: '#dbe39a', print: 'dots', ink: '#e8eeb9', fits: 0.6, box: 1.1, turn: -2 },
-  { shape: 'flower', fill: '#f7a9c0', print: 'gingham', ink: '#fbc6d5', fits: 0.54, box: 1.1, turn: 2, top: 49 },
-  { shape: 'daisy', fill: '#a9d6ef', print: 'stripe', ink: '#bfe2f5', fits: 0.58, box: 1.1, turn: -1.5 },
+  { shape: 'scallop', fill: '#bfd957', print: 'dots', ink: '#d3e782', fits: 0.6, box: 1.1, turn: -2 },
+  { shape: 'flower', fill: '#f888ae', print: 'gingham', ink: '#fba9c5', fits: 0.54, box: 1.1, turn: 2, top: 49 },
+  { shape: 'daisy', fill: '#74c3ee', print: 'stripe', ink: '#93d1f3', fits: 0.58, box: 1.1, turn: -1.5 },
 ];
-const MINIS = [{ shape: 'heart', fill: '#ffb3cf', top: 44, box: 0.8 }, { shape: 'daisy', fill: '#ffd394' }, { shape: 'scallop', fill: '#a8dcc0' }, { shape: 'flower', fill: '#cfbdf2' }];
+const MINIS = [{ shape: 'heart', fill: '#ff8fba', print: 'dots', ink: '#ffb0cf', top: 44, box: 0.8 }, { shape: 'daisy', fill: '#ffc061', print: 'stripe', ink: '#ffcf86' }, { shape: 'scallop', fill: '#7fd0a5', print: 'dots', ink: '#a5e0c0' }, { shape: 'flower', fill: '#b79bee', print: 'gingham', ink: '#c8b1f4' }];
 
 function Says({ it }) {
   const uses = useLive(() => usesOf(it.type, it.item.id), [it.item.id]);

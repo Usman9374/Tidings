@@ -3,11 +3,11 @@ import { paperOf } from '../letter/styles';
 import { Bit, Board, Cell, holdOf } from './parts';
 
 const CARDS = [
-  { shape: 'scallop', fill: '#fbf0b4', print: 'dots', ink: '#fdf7d6', fits: 0.62, turn: 2 },
-  { shape: 'heart', fill: '#ffb6d6', print: 'gingham', ink: '#ffcbe1', fits: 0.55, box: 0.86, top: 43, turn: -2 },
-  { shape: 'cloud', fill: '#e6d5fb', print: 'stripe', ink: '#efe3fd', fits: 0.52, box: 0.8, top: 52, turn: 2 },
-  { shape: 'daisy', fill: '#ffd3a6', print: 'dots', ink: '#ffe2c4', fits: 0.6, turn: -2 },
-  { shape: 'flower', fill: '#bfe0f6', print: 'gingham', ink: '#d3eafa', fits: 0.54, top: 49, turn: 2 },
+  { shape: 'scallop', fill: '#ffe066', print: 'dots', ink: '#fff0a8', fits: 0.62, turn: 2 },
+  { shape: 'heart', fill: '#ff8fc0', print: 'gingham', ink: '#ffaed1', fits: 0.55, box: 0.86, top: 43, turn: -2 },
+  { shape: 'cloud', fill: '#c39df3', print: 'stripe', ink: '#d3b6f8', fits: 0.52, box: 0.8, top: 52, turn: 2 },
+  { shape: 'daisy', fill: '#ffb163', print: 'dots', ink: '#ffc98f', fits: 0.6, turn: -2 },
+  { shape: 'flower', fill: '#7fc8f0', print: 'gingham', ink: '#a0d7f5', fits: 0.54, top: 49, turn: 2 },
 ];
 const BEADS = [['T', 'pink'], ['I', 'lilac'], ['D', 'blue'], ['I', 'pink'], ['N', 'blue'], ['G', 'orange'], ['S', 'pink']];
 

@@ -3,9 +3,9 @@ import { openDesk } from '../app/desk';
 import { Board, Cell, holdOf } from './parts';
 
 const CARDS = [
-  { shape: 'daisy', fill: '#fdf0d8', print: 'dots', ink: '#ffd9a8', fits: 0.6, box: 1.1, turn: -2 },
-  { shape: 'scallop', fill: '#c9b2ee', print: 'stripe', ink: '#d5c3f3', fits: 0.62, box: 1.1, turn: 2 },
-  { shape: 'flower', fill: '#fbccd4', print: 'gingham', ink: '#fddde2', fits: 0.54, box: 1.1, top: 49, turn: -2 },
+  { shape: 'daisy', fill: '#ffe27a', print: 'dots', ink: '#fff0b0', fits: 0.6, box: 1.1, turn: -2 },
+  { shape: 'scallop', fill: '#b48cec', print: 'stripe', ink: '#c4a4f1', fits: 0.62, box: 1.1, turn: 2 },
+  { shape: 'flower', fill: '#ff94b5', print: 'gingham', ink: '#ffb2ca', fits: 0.54, box: 1.1, top: 49, turn: -2 },
 ];
 
 /** Board six, the last: three letters, and how to start your own. */
