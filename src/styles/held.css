@@ -4,6 +4,7 @@
 .held { position: fixed; inset: 0; z-index: 100; overflow-y: auto; overscroll-behavior: contain; outline: none !important; }
 .held.leaving { pointer-events: none; overflow: hidden; }
 .held-dark { position: fixed; inset: 0; background: rgba(38, 10, 24, .8); }
+.held-veil { position: fixed; inset: 0; background: #f1f1f1; opacity: 0; pointer-events: none; }
 .held-in { position: relative; min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 18px 76px 70px; }
 .held-shut { position: fixed; right: 24px; top: 20px; z-index: 3; display: grid; place-items: center; width: 50px; height: 50px; padding: 0; border: var(--edge); border-radius: 15px; background: var(--slip); color: var(--ink); cursor: pointer; box-shadow: inset 0 2.5px 0 #fff, var(--hard); transition: transform 130ms ease, box-shadow 130ms ease, background-color 140ms ease; }
 .held-shut:hover { background: var(--butter); }
@@ -17,7 +18,7 @@
 .held-letter { position: relative; z-index: 1; display: grid; justify-items: center; width: 100%; }
 .reader { display: grid; justify-items: center; width: 100%; perspective: 1600px; }
 .reader-stage { width: min(100%, max(calc((100dvh - 330px) / var(--fit)), min(100%, 320px))); }
-.reader-stage .lv { filter: drop-shadow(0 26px 34px rgba(0, 0, 0, .5)) drop-shadow(0 3px 5px rgba(0, 0, 0, .35)); }
+.reader-stage .lv > :first-child { filter: drop-shadow(0 26px 34px rgba(0, 0, 0, .5)) drop-shadow(0 3px 5px rgba(0, 0, 0, .35)); }
 .reader-acts { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin-top: 14px; min-height: 42px; }
 .reader-acts .btn-quiet, .reader-acts .icon-btn, .reader-pages { color: #ffe9ee; }
 .reader-acts .btn-quiet:hover, .reader-acts .icon-btn:hover { color: var(--ink); background: var(--butter); }

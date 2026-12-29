@@ -40,7 +40,7 @@ export default function Reader({ letter, title, stageRef }) {
       <div ref={stageRef} className="reader-stage" data-solid="" style={{ '--fit': p.aspect, '--read': Math.min(p.maxW, Math.round(1200 / p.fs)) + 'px', maxWidth: p.maxW }}>
         <LetterView sheetRef={el} letter={letter} sheet={at.sheet} side={at.side} eager label={title} />
       </div>
-      <div className="reader-acts" data-solid="">
+      <div className="reader-acts" data-solid="" data-part="">
         {n > 1 && <span className="reader-pages"><button type="button" className="icon-btn" disabled={at.sheet === 0} onClick={() => go(-1)} aria-label="Previous sheet"><Mark name="back" /></button><span>Sheet {at.sheet + 1} of {n}</span><button type="button" className="icon-btn" disabled={at.sheet === n - 1} onClick={() => go(1)} aria-label="Next sheet"><Mark name="next" /></button></span>}
         {hasBack && <button type="button" className="btn-quiet" onClick={flip}><Mark name="turn" size={18} />{at.side === 'front' ? 'There’s more on the back' : 'Turn it back over'}</button>}
         <button type="button" className="btn-quiet" onClick={() => setWords(true)}><Mark name="words" size={18} />Plain text</button>

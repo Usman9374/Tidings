@@ -48,7 +48,21 @@ function Lifted({ it, leaving, onGone }) {
   const dark = useRef(null);
   const [source, setSource] = useState(null);
   const from = useRef(null);
-  const close = useCallback(() => goBack('/'), []);
+  const veil = useRef(null);
+  const taken = useRef(false);
+  const close = useCallback(() => { if (!taken.current) goBack('/'); }, []);
+  // made yours: it is turned over, and comes down on the desk as your own
+  const take = useCallback(async (begin) => {
+    if (taken.current) return;
+    taken.current = true;
+    box.current.querySelectorAll('[data-part]').forEach((n) => M.play(n, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease', fill: 'forwards' }));
+    await Promise.all([M.turnAway(stage.current, veil.current), import('../pages/Write')]);
+    try { begin(); } catch (err) {
+      taken.current = false;
+      [stage.current, veil.current, ...box.current.querySelectorAll('[data-part]')].forEach(M.reset);
+      throw err;
+    }
+  }, []);
 
   // off the page and into your hands
   useLayoutEffect(() => {
@@ -65,8 +79,9 @@ function Lifted({ it, leaving, onGone }) {
   }, []);
 
   // and back where it was
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!leaving) return undefined;
+    if (taken.current) { onGone(); return undefined; }
     let live = true;
     const stayed = pageUnder() === from.current.page;
     const el = stayed && (source && source.isConnected ? source : lying(it));
@@ -106,8 +121,9 @@ function Lifted({ it, leaving, onGone }) {
   return (
     <div className={'held' + (leaving ? ' leaving' : '')} ref={box} role="dialog" aria-modal="true" aria-label={it.kind === 'post' ? 'A letter' : 'A template'} tabIndex={-1}>
       <div className="held-dark" ref={dark} />
+      <div className="held-veil" ref={veil} />
       <div className="held-in" onClick={outside}>
-        <What it={it} stage={stage} close={close} />
+        <What it={it} stage={stage} close={close} take={take} />
       </div>
       <button type="button" className="held-shut" data-part="" onClick={close} aria-label="Put it back"><Mark name="cross" size={22} /></button>
     </div>
@@ -126,7 +142,7 @@ function Maker({ by, small, children }) {
   );
 }
 
-function HeldPost({ it, stage, close }) {
+function HeldPost({ it, stage, close, take }) {
   const { id, query } = it;
   const me = useMe();
   const { asMember, sorry, toast } = useUi();
@@ -145,7 +161,7 @@ function HeldPost({ it, stage, close }) {
     const t = text.trim();
     if (t) asMember('comment', () => comment(id, t).then(() => setText('')));
   };
-  const use = () => { try { if (beginFromPost(id)) toast('Your other letter is in Drafts.'); } catch (err) { sorry(err); } };
+  const use = () => take(() => { if (beginFromPost(id)) toast('Your other letter is in Drafts.'); }).catch(sorry);
   return (
     <>
       <Maker by={by} small={<><When at={post.createdAt} />{post.visibility === 'unlisted' ? ' · Unlisted' : ''}</>}><PostMenu post={post} onDeleted={close} /></Maker>
@@ -181,7 +197,7 @@ function HeldPost({ it, stage, close }) {
   );
 }
 
-function HeldTemplate({ it, stage, close }) {
+function HeldTemplate({ it, stage, close, take }) {
   const { id } = it;
   const me = useMe();
   const { asMember, sorry, toast } = useUi();
@@ -191,7 +207,7 @@ function HeldTemplate({ it, stage, close }) {
   if (!t) return <Missing title="This template isn’t here" close={close}>Its maker may have taken it down.</Missing>;
   const by = userOf(t.authorId);
   const mine = me && me.id === by.id;
-  const use = () => { try { if (beginFromTemplate(id)) toast('Your other letter is in Drafts.'); } catch (err) { sorry(err); } };
+  const use = () => take(() => { if (beginFromTemplate(id)) toast('Your other letter is in Drafts.'); }).catch(sorry);
   return (
     <>
       <Maker by={by} small="A template to write on">

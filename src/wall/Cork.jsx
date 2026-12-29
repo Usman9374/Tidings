@@ -27,7 +27,7 @@ export default function Cork({ items, notes, day }) {
     >
       <Bit src="cork/mat.svg" x={1190} y={896} w={410} r={-3.6} m={[560, 1010, 300, -4]} z={0} className="cork-mat" />
       <Bit src="cork/record-black.svg" x={1168} y={1022} w={372} m={[568, 1255, 260]} z={1} />
-      <Bit src="cork/record-red.svg" x={128} y={1364} w={676} m={[60, 1500, 420]} z={0} />
+      <Bit className="spinning" src="cork/record-red.svg" x={128} y={1364} w={676} m={[60, 1500, 420]} z={0} />
 
       <At x={600} y={156} w={250} m={[174, 112, 240, -3]} z={2} className="cork-logo">
         <svg viewBox="0 0 250 124" role="img" aria-label="Tidings wall">

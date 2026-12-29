@@ -2,10 +2,12 @@
    each room is papered with. */
 
 .shell { --cloth: url('/assets/wall/shared/dots-cream.webp'); --cloth-size: 88px; display: grid; grid-template-columns: 256px minmax(0, 1fr); min-height: 100dvh; background: var(--cloth) 0 0 / var(--cloth-size); }
-.look-letters { --cloth: url('/assets/wall/shared/gingham-sky.webp'); --cloth-size: 104px; }
-.look-profile { --cloth: url('/assets/wall/shared/gingham-lilac.webp'); --cloth-size: 104px; }
-.look-settings { --cloth: url('/assets/wall/shared/gingham-butter.webp'); --cloth-size: 104px; }
-.look-drafts { --cloth: url('/assets/wall/shared/gingham-leaf.webp'); --cloth-size: 104px; }
+.shell.look-letters, .cloth-was.look-letters { --cloth: url('/assets/wall/shared/gingham-sky.webp'); --cloth-size: 104px; }
+.shell.look-profile, .cloth-was.look-profile { --cloth: url('/assets/wall/shared/gingham-lilac.webp'); --cloth-size: 104px; }
+.shell.look-settings, .cloth-was.look-settings { --cloth: url('/assets/wall/shared/gingham-butter.webp'); --cloth-size: 104px; }
+.shell.look-drafts, .cloth-was.look-drafts { --cloth: url('/assets/wall/shared/gingham-leaf.webp'); --cloth-size: 104px; }
+.shell { isolation: isolate; }
+.cloth-was { --cloth: url('/assets/wall/shared/dots-cream.webp'); --cloth-size: 88px; position: fixed; inset: 0; z-index: -1; background: var(--cloth) 0 0 / var(--cloth-size); opacity: 0; pointer-events: none; }
 .shell main { outline: none; min-width: 0; }
 
 .side { position: sticky; top: 0; z-index: 30; height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; padding: 0 22px 18px 20px; background: url('/assets/wall/shared/gingham-pink.webp') 0 0 / 104px; border-right: var(--edge); }

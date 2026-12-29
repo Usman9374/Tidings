@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import * as M from '../motion';
 import { Link, navigate, paths } from '../app/router';
 import { Confirm, Dialog, useUi } from '../app/ui';
 import { useLive, useMe } from '../store/live';
 import { db } from '../store/db';
 import { userByName, userOf, block } from '../store/accounts';
 import { acceptRequest, conversationId, declineRequest, lettersWith, mailOf, openedAtFor, recallLetter, unopenedFor, writingProblem } from '../store/mail';
+import { settle } from '../store/activity';
 import { arePenPals, suggestPenPals } from '../store/penpals';
 import { excerpt } from '../letter/format';
 import { putInDrafts } from '../store/drafts';
@@ -133,6 +135,22 @@ function Room({ me }) {
 const month = (at) => new Date(at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 const at = (l) => l.deliveredAt || l.sentAt;
 
+/** The first time each of you has a letter from the other. */
+function Franked({ me, other }) {
+  const box = useRef(null);
+  useLayoutEffect(() => { M.frank(box.current); settle(me.id, 'penpal', other.id); }, []);
+  return (
+    <div className="franked" ref={box} role="status">
+      <span className="franked-pair">
+        <span className="stamp" data-frank="a"><span><Avatar user={me} size={92} /></span></span>
+        <span className="stamp" data-frank="b"><span><Avatar user={other} size={92} /></span></span>
+        <span className="postmark" data-frank="mark" aria-hidden="true"><i>PEN PALS</i><b>{new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</b><i>TIDINGS</i></span>
+      </span>
+      <p>You and {firstName(other)} are pen pals.</p>
+    </div>
+  );
+}
+
 /** Every letter that has gone between you and one other person, the latest on top. */
 function History({ me, username }) {
   const { sorry, toast } = useUi();
@@ -145,6 +163,8 @@ function History({ me, username }) {
   const problem = useLive(() => (id ? writingProblem(me.id, id) : null), [id, me.id]);
   const pals = useLive(() => arePenPals(me.id, id), [id, me.id]);
   const [blocking, setBlocking] = useState(false);
+  // read once: being shown it settles the news of it
+  const [justMet] = useState(() => !!id && db.all('notifications').some((n) => n.userId === me.id && n.type === 'penpal' && n.targetId === id && !n.readAt));
   if (!other) return <Empty title="Nobody at this address" action={<Link to="/letters" className="btn-ink">Back to your letters</Link>}>There’s no @{username} on Tidings.</Empty>;
   const first = firstName(other);
   const theirs = letters.find((l) => l.toId === me.id);
@@ -160,6 +180,7 @@ function History({ me, username }) {
         </div>
         <MoreMenu items={[{ label: 'Visit profile', go: () => navigate(paths.person(other)) }, { label: 'Block', warn: true, go: () => setBlocking(true) }]} />
       </header>
+      {justMet && pals && <Franked me={me} other={other} />}
       {request ? <div className="history-ask"><p>This is {first}’s first letter to you. Answering it lets {first} write again.</p><Answer convId={convId} other={other} letter={theirs} /></div>
         : other.official ? null
           : problem ? <p className="history-ask">{problem}</p>

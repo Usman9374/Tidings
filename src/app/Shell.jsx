@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import * as M from '../motion';
 import { Link, navigate, paths, useRoute } from './router';
 import { useUi, Dialog } from './ui';
 import { openDesk } from './desk';
@@ -42,6 +43,20 @@ export default function Shell({ children, look = 'wall' }) {
   const mine = me ? paths.person(me) : '/login';
   const atMine = !!me && path.startsWith(mine);
 
+  // each room has its own cloth: the last one is taken down to show it
+  const cloth = useRef(null);
+  const hung = useRef(look);
+  useLayoutEffect(() => {
+    if (hung.current === look) return;
+    cloth.current.className = 'cloth-was look-' + hung.current;
+    hung.current = look;
+    M.unveil(cloth.current);
+  }, [look]);
+  // and whatever is in it comes in as the thing it is
+  useLayoutEffect(() => {
+    const stops = [M.arrivals(main.current), M.swings(main.current)];
+    return () => stops.forEach((stop) => stop());
+  }, []);
   // the tab's title says if something is waiting
   useEffect(() => { document.title = (mail ? `(${mail}) ` : '') + 'Tidings'; }, [mail]);
   // a new page is announced from its top
@@ -101,6 +116,7 @@ export default function Shell({ children, look = 'wall' }) {
         {me ? <MoreMenu className="icon-btn" items={account} label="Your account"><Avatar user={me} size={32} /></MoreMenu> : <Link to="/signup" className="btn-line small">Sign up</Link>}
       </header>
 
+      <i className="cloth-was" ref={cloth} aria-hidden="true" />
       <main id="main" ref={main} tabIndex={-1}>{children}</main>
 
       <nav className="bottom" aria-label="Main">

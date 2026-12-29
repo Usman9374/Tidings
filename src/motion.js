@@ -815,3 +815,202 @@ export function carry(el, from, opts) {
   if (!o.back) frames[N].transform = 'none';
   return play(el, frames, { duration: o.duration || (o.back ? 520 : 780), easing: 'linear', fill: o.back ? 'forwards' : 'backwards' });
 }
+
+// ——— things arriving ———
+//
+// Everything on the wall and in the rooms comes in the way the thing itself
+// would: letters fall against the board and swing from their pin, pins are
+// pressed in after them, stickers are laid down, sheets are slid on.
+
+// A swing let go at 1 that dies away to 0.
+const swung = (t, times, dying) => Math.exp(-dying * t) * Math.cos(times * 2 * Math.PI * t) * (1 - t * t * t);
+
+const letterFrames = (side) => {
+  const N = 32; const hit = 0.3; const out = [];
+  for (let i = 0; i <= N; i += 1) {
+    const t = i / N;
+    if (t < hit) {
+      const k = 1 - (t / hit) ** 2; // falling: quicker as it goes
+      out.push({ offset: t, opacity: Math.min(1, t / 0.1), transform: `perspective(1100px) translate3d(${(side * 22 * k).toFixed(2)}px, ${(-54 * k).toFixed(2)}px, ${(330 * k).toFixed(1)}px) rotateX(${(-34 * k).toFixed(2)}deg) rotate(${(side * 7 * k).toFixed(2)}deg)` });
+    } else {
+      const u = (t - hit) / (1 - hit);
+      const s = Math.sin(u * Math.PI * 3.4) * Math.exp(-3.4 * u) * (1 - u);
+      out.push({ offset: t, opacity: 1, transform: `perspective(1100px) translate3d(0px, 0px, 0px) rotateX(${(17 * s).toFixed(2)}deg) rotate(${(-side * 3.4 * s).toFixed(2)}deg)` });
+    }
+  }
+  return out;
+};
+const LETTER = [letterFrames(1), letterFrames(-1)];
+
+const COMING = {
+  letter: (el, delay, n) => { el.style.transformOrigin = '50% 3%'; return play(el, LETTER[n % 2], { duration: 980, delay, easing: 'linear' }); },
+  pin: (el, delay) => play(el, [
+    { opacity: 0, transform: 'perspective(600px) translate3d(6px, -44px, 260px)', easing: EASE.in },
+    { opacity: 1, transform: 'perspective(600px) translate3d(0, 1px, -40px)', offset: 0.55, easing: EASE.out },
+    { opacity: 1, transform: 'perspective(600px) translate3d(0, 0, 0)' },
+  ], { duration: 360, delay: delay + 330, easing: 'linear' }),
+  sticker: (el, delay, n) => { el.style.transformOrigin = '50% 0'; return play(el, [
+    { opacity: 0, transform: `perspective(700px) translate3d(0, -10px, 90px) rotateX(-62deg) rotate(${n % 2 ? 5 : -5}deg)` },
+    { opacity: 1, transform: 'perspective(700px) translate3d(0, 0, 14px) rotateX(-16deg) rotate(0deg)', offset: 0.45 },
+    { opacity: 1, transform: 'perspective(700px) translate3d(0, 0, 0) rotateX(0deg) rotate(0deg)' },
+  ], { duration: 560, delay: delay + 120, easing: EASE.out }); },
+  sheet: (el, delay, n) => play(el, [
+    { opacity: 0, transform: `perspective(1200px) translate3d(${n % 2 ? 46 : -46}px, 16px, 60px) rotate(${n % 2 ? 2.4 : -2.4}deg)` },
+    { opacity: 1, offset: 0.5 },
+    { opacity: 1, transform: 'perspective(1200px) translate3d(0, 0, 0) rotate(0deg)' },
+  ], { duration: 680, delay, easing: EASE.settle }),
+  // a panel stands up out of the page
+  panel: (el, delay) => { el.style.transformOrigin = '50% 100%'; return play(el, [
+    { opacity: 0, transform: 'perspective(1300px) translate3d(0, 38px, 0) rotateX(-24deg)' },
+    { opacity: 1, offset: 0.45 },
+    { opacity: 1, transform: 'perspective(1300px) translate3d(0, 0, 0) rotateX(0deg)' },
+  ], { duration: 640, delay, easing: EASE.settle }); },
+  // a card swings down off the string it hangs from
+  hung: (el, delay) => { el.style.transformOrigin = '50% 0'; const N = 24; return play(el, Array.from({ length: N + 1 }, (_, i) => { const t = i / N; return { offset: t, opacity: Math.min(1, t * 5), transform: `perspective(1300px) rotateX(${(-58 * swung(t, 1.5, 4.2)).toFixed(2)}deg)` }; }), { duration: 1100, delay, easing: 'linear' }); },
+};
+
+// What each thing is made of. The first that fits is the one.
+const MADE_OF = [
+  ['.it.pin', 'pin'], ['.it:has(.pick-letter)', 'letter'], ['.it.bit', 'sticker'], ['.at > .it', 'sheet'],
+  ['.tray-env, .tile, .kept > a, .ask', 'letter'], ['.entry', 'hung'], ['.bundle', 'bundle'],
+  ['.pal, .panel, .page > .page-top, .pro, .history-top, .history-ask, .page > .empty, .tag-list > a, .main-in > .empty', 'panel'],
+];
+const THINGS = MADE_OF.map(([sel]) => sel).join(', ');
+const whatIs = (el) => MADE_OF.find(([sel]) => el.matches(sel))[1];
+
+/** A bundle: the envelopes are dealt on one by one, the ribbon goes round, and the bow is tied. */
+COMING.bundle = (el, delay) => {
+  el.querySelectorAll('.bundle-env').forEach((n, i) => play(n, [{ opacity: 0, transform: `perspective(900px) translate3d(${i % 2 ? 60 : -60}px, -46px, 200px) rotateX(-30deg) rotate(${i % 2 ? 12 : -12}deg)` }, { opacity: 1, offset: 0.4 }, {}], { duration: 620, delay: delay + i * 95, easing: EASE.settle }));
+  play(el.querySelector('.ribbon'), [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { duration: 260, delay: delay + 560, easing: EASE.inOut });
+  play(el.querySelector('.ribbon-bow'), [{ opacity: 0, transform: 'translateX(-50%) scale(.2) rotate(-40deg)' }, { opacity: 1, offset: 0.4 }, {}], { duration: 460, delay: delay + 760, easing: EASE.spring });
+  return play(el.querySelector('.bundle-tag'), [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: delay + 300 });
+};
+
+/**
+ * Watch a part of the page, and bring in whatever turns up in it: at once if it
+ * can be seen, or when it is scrolled to. Each thing comes in once. Nothing is
+ * hidden while it waits, so nothing can be left hidden.
+ */
+export function arrivals(root) {
+  if (!root || typeof IntersectionObserver === 'undefined') return () => {};
+  let n = 0; let last = 0;
+  const come = (el) => {
+    const now = performance.now();
+    if (now - last > 90) n = 0;
+    last = now;
+    if (!full()) { play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease' }); return; }
+    const what = whatIs(el);
+    COMING[what](el, Math.min(n, 9) * 48, n);
+    if (what !== 'pin') n += 1;
+    watchSpeed();
+  };
+  const seen = new WeakSet();
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); come(e.target); } }));
+  const meet = (el) => {
+    if (seen.has(el)) return;
+    seen.add(el);
+    const r = el.getBoundingClientRect();
+    if (r.width && r.top < window.innerHeight && r.bottom > 0) come(el); else io.observe(el);
+  };
+  const look = (n2) => { if (n2.nodeType !== 1) return; if (n2.matches(THINGS)) meet(n2); n2.querySelectorAll(THINGS).forEach(meet); };
+  const mo = new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(look)));
+  look(root);
+  mo.observe(root, { childList: true, subtree: true });
+  return () => { mo.disconnect(); io.disconnect(); };
+}
+
+/** A letter brushed by the pointer swings from its pin, away from the hand that touched it. */
+const PINNED = '.print, .cork-slip, .peg-card, .peg-mini';
+export function swings(root) {
+  const over = (e) => {
+    if (e.pointerType !== 'mouse' || !full()) return;
+    const letter = e.target.closest && e.target.closest('.pick-letter');
+    if (!letter || letter.contains(e.relatedTarget)) return;
+    // what hangs from a pin swings from it, frame and all; what is stuck down only lifts and rocks
+    const hung = letter.closest(PINNED);
+    const el = hung || letter;
+    const r = letter.getBoundingClientRect();
+    const side = e.clientX < r.left + r.width / 2 ? 1 : -1;
+    const push = clamp(5 + Math.abs(e.movementX || 0) * 0.3, 5, 10) * (hung ? 1 : 0.7);
+    const N = 32;
+    if (!el.style.transformOrigin) el.style.transformOrigin = '50% 2%';
+    play(el, Array.from({ length: N + 1 }, (_, i) => { const t = i / N; const s = Math.sin(t * Math.PI * 5) * Math.exp(-2.6 * t) * (1 - t); return { transform: `perspective(900px) rotateX(${(push * 1.6 * Math.abs(s)).toFixed(2)}deg) rotateY(${(side * push * 1.3 * s).toFixed(2)}deg) rotate(${(-side * push * s).toFixed(2)}deg)` }; }), { duration: 1500, easing: 'linear' });
+  };
+  root.addEventListener('pointerover', over, { passive: true });
+  return () => root.removeEventListener('pointerover', over);
+}
+
+/** One room's cloth taken down to show the next. */
+export const unveil = (el) => play(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease', fill: 'forwards' });
+
+// ——— a design becoming yours ———
+
+let landing = null;
+
+/** The letter in your hands is turned over; `veil` is the desk coming up under it. */
+export async function turnAway(el, veil) {
+  if (!el || !full()) { await done(play(veil, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease', fill: 'forwards' })); return; }
+  play(veil, [{ opacity: 0 }, { opacity: 1 }], { duration: 400, easing: 'ease', fill: 'forwards' });
+  await done(play(el, [
+    { transform: 'perspective(1500px) translate3d(0, 0, 0) rotateY(0deg)' },
+    { transform: 'perspective(1500px) translate3d(0, 4px, 60px) rotateY(-24deg) rotateX(5deg)', offset: 0.42, easing: EASE.in },
+    { transform: 'perspective(1500px) translate3d(0, 0, 0) rotateY(-90deg) rotateX(8deg)' },
+  ], { duration: 430, easing: EASE.inOut, fill: 'forwards' }));
+  const r = el.getBoundingClientRect();
+  landing = { x: r.left + r.width / 2, y: r.top + r.height / 2, w: el.offsetWidth, at: performance.now() };
+}
+
+/** Whether something is on its way down to the desk. It stays so for a moment, in case the desk is laid twice. */
+export const takeLanding = () => (landing && performance.now() - landing.at < 900 ? landing : null);
+
+/** And comes round the other side as a sheet of your own, laid on the desk. */
+export function land(el, from) {
+  const r = el.getBoundingClientRect();
+  const dx = from.x - (r.left + r.width / 2); const dy = from.y - (r.top + r.height / 2);
+  const s = from.w / el.offsetWidth;
+  return play(el, [
+    { transform: `perspective(1500px) translate3d(${dx}px, ${dy}px, 0) rotateY(90deg) rotateX(8deg) scale(${s})`, easing: EASE.out },
+    { transform: `perspective(1500px) translate3d(${dx * 0.3}px, ${dy * 0.3 - 40}px, 130px) rotateY(12deg) rotateX(14deg) scale(${1 + (s - 1) * 0.3})`, offset: 0.46, easing: EASE.in },
+    { transform: 'perspective(1500px) translate3d(0, 2px, 0) rotateY(0deg) rotateX(-1.500deg) scale(1)', offset: 0.8, easing: EASE.out },
+    { transform: 'perspective(1500px) translate3d(0, 0, 0) rotateY(0deg) rotateX(0deg) scale(1)' },
+  ], { duration: 860, easing: 'linear' });
+}
+
+/** Two people become pen pals: their stamps come together, and are franked as one. */
+export function frank(box) {
+  const [a, b, mark] = ['a', 'b', 'mark'].map((k) => box.querySelector(`[data-frank="${k}"]`));
+  if (!full()) { fadeIn(box, { duration: 300 }); return; }
+  const fly = (el, side) => play(el, [
+    { opacity: 0, transform: `perspective(900px) translate3d(${side * 210}px, -70px, 240px) rotateY(${side * 70}deg) rotate(${side * 26}deg)`, easing: EASE.in },
+    { opacity: 1, transform: `perspective(900px) translate3d(${-side * 7}px, 0, 0) rotateY(0deg) rotate(${-side * 4}deg)`, offset: 0.62, easing: EASE.out },
+    { opacity: 1, transform: 'perspective(900px) translate3d(0, 0, 0) rotateY(0deg) rotate(0deg)' },
+  ], { duration: 820, delay: 40, easing: 'linear' });
+  fly(a, -1); fly(b, 1);
+  play(mark, [
+    { opacity: 0, transform: 'perspective(700px) translate3d(0, -30px, 420px) rotate(-30deg)', easing: EASE.in },
+    { opacity: 1, transform: 'perspective(700px) translate3d(0, 0, -30px) rotate(-11deg)', offset: 0.6, easing: EASE.out },
+    { opacity: 1, transform: 'perspective(700px) translate3d(0, 0, 0) rotate(-11deg)' },
+  ], { duration: 420, delay: 940, easing: 'linear' });
+  play(box, [{ transform: 'none' }, { transform: 'translateY(4px)' }, { transform: 'none' }], { duration: 200, delay: 1190 });
+}
+
+// ——— keeping up ———
+// If this device drops too many frames while things move, everything calms down
+// for the rest of the visit: shorter, no swings, no depth.
+
+let timing = false; let slow = 0; let tries = 0;
+export function watchSpeed() {
+  if (timing || !full() || tries > 12 || document.hidden) return;
+  timing = true; tries += 1;
+  let last = 0; let n = 0; let late = 0;
+  const tick2 = (t) => {
+    if (last) { n += 1; if (t - last > 42) late += 1; }
+    last = t;
+    if (n < 45) { requestAnimationFrame(tick2); return; }
+    timing = false;
+    if (document.hidden) return;
+    slow = late > 13 ? slow + 1 : 0;
+    if (slow >= 2) setLevel(0.5);
+  };
+  requestAnimationFrame(tick2);
+}

@@ -842,7 +842,10 @@ export default class Studio extends React.Component {
     const layers = this.qa('[data-m-sheet] [data-m-layer]');
     const hint = this.q('[data-m-hint]');
     if (to === 3) {
-      if (hand && sheet) {
+      const turned = !hand && from === 0 && sheet && M.takeLanding(); // somebody's design, turned over into yours
+      if (turned) {
+        M.land(sheet, turned);
+      } else if (hand && sheet) {
         M.flipFrom(sheet, hand.rect, { rot: hand.rot, fade: hand.key === 'diary', duration: 1000 });
         M.inkReveal(ink, { delay: 640 });
         M.popIn(layers, { delay: 940 });

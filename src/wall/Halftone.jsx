@@ -77,7 +77,7 @@ export default function Halftone({ items }) {
           </div>
         </At>
       )}
-      <Bit src="halftone/moth.webp" x={176} y={680} w={400} r={-24} m={[92, 600, 214, -24]} z={4} />
+      <Bit className="moth" src="halftone/moth.webp" x={176} y={680} w={400} r={-24} m={[92, 600, 214, -24]} z={4} />
 
       {now && (
         <At x={194} y={1036} w={286} r={-2} m={[164, 1172, 292, -2]} z={5} className="ht-type">

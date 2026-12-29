@@ -13,6 +13,8 @@
 .tray-env { width: 250px; color: inherit; text-decoration: none; }
 .tray-envs.n1 .tray-env { width: min(370px, 100%); }
 .tray-envs.n2 .tray-env { width: min(310px, 100%); }
+/* on a layer of its own: Chrome loses letters of the address when it draws a tilt and a shadow together */
+.tray-env .ev, .entry-art.sealed .ev, .ask-env .ev { will-change: transform; }
 .tray-env .ev, .tray-env .ev-bare { rotate: var(--tilt, 0deg); transition: transform 420ms var(--spring); }
 .tray-env:hover .ev, .tray-env:hover .ev-bare { transform: translateY(-8px) rotate(calc(var(--tilt) * -.6)); }
 .tray-from { display: flex; align-items: center; gap: 11px; width: fit-content; margin: 24px auto 0; padding: 6px 16px 6px 7px; border: 2px solid var(--ink); border-radius: 26px 10px 10px 26px; background: var(--slip); }
@@ -82,11 +84,21 @@
 .entry-text small { display: block; margin-top: 9px; font: 600 14px/1.4 var(--read); color: var(--ink-2); }
 .entry-text .row { margin-top: 15px; }
 
+/* — becoming pen pals — */
+.franked { margin: 28px 0 0; padding: 26px 20px 20px; border: var(--edge); border-radius: 16px; background: url('/assets/wall/shared/dots-cream.webp') 0 0 / 88px; box-shadow: 7px 7px 0 -2.5px var(--sky), 7px 7px 0 0 var(--ink); text-align: center; overflow: hidden; }
+.franked p { display: inline-block; margin: 20px 0 0; padding: 7px 16px 9px; border: 2px solid var(--ink); border-radius: 9px; background: var(--slip); font: 400 22px/1.2 var(--font-display); }
+.franked-pair { position: relative; display: flex; justify-content: center; width: fit-content; margin: 0 auto; }
+.stamp:first-child { rotate: -4deg; } .stamp:nth-child(2) { rotate: 5deg; margin-left: -9px; }
+.postmark { position: absolute; left: 50%; top: 50%; margin: -52px 0 0 -52px; display: grid; place-content: center; gap: 4px; width: 104px; height: 104px; box-sizing: border-box; border: 3px solid var(--rasp-deep); border-radius: 50%; box-shadow: inset 0 0 0 3px transparent, inset 0 0 0 5px var(--rasp-deep); background: rgba(255, 253, 248, .78); color: var(--rasp-deep); transform: rotate(-11deg); }
+.postmark i { font: 700 10px/1 var(--font-ui); font-style: normal; letter-spacing: .08em; }
+.postmark b { padding: 5px 0; border-block: 2px solid; font: 700 11.5px/1 var(--font-ui); white-space: nowrap; }
+
 /* — a profile: a stamp, a name, a card — */
 .pro { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 34px; align-items: center; margin: 0 0 34px; padding: 30px 32px; border: var(--edge); border-radius: 18px; background: var(--slip); box-shadow: 8px 8px 0 -2.5px var(--butter), 8px 8px 0 0 var(--ink); }
-.pro-stamp { rotate: -3deg; filter: drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 .5px var(--ink)) drop-shadow(3px 4px 0 rgba(59, 18, 38, .25)); }
-.pro-stamp > span { display: block; padding: 13px; background: #fff; mask: linear-gradient(#000 0 0) center / calc(100% - 13px) calc(100% - 13px) no-repeat, radial-gradient(circle 4px, transparent 96%, #000) 50% 50% / 12.6px 12.6px round; mask-position: center, -6.3px -6.3px; }
-.pro-stamp .av.av { display: block; border-radius: 0; box-shadow: none; text-align: center; line-height: 2.1; }
+.pro-stamp { rotate: -3deg; }
+.pro-stamp, .stamp { filter: drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 .5px var(--ink)) drop-shadow(3px 4px 0 rgba(59, 18, 38, .25)); }
+.pro-stamp > span, .stamp > span { display: block; padding: 13px; background: #fff; mask: linear-gradient(#000 0 0) center / calc(100% - 13px) calc(100% - 13px) no-repeat, radial-gradient(circle 4px, transparent 96%, #000) 50% 50% / 12.6px 12.6px round; mask-position: center, -6.3px -6.3px; }
+.pro-stamp .av.av, .stamp .av.av { display: block; border-radius: 0; box-shadow: none; text-align: center; line-height: 2.1; }
 .pro h1 { margin: 0; font: 400 46px/1.03 var(--font-display); overflow-wrap: anywhere; }
 .pro-at { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 8px 0 0; font: 500 16px/1.4 var(--read); color: var(--ink-3); }
 .pro-bio { margin: 13px 0 0; max-width: 34em; font: 500 17.5px/1.45 var(--read); }
@@ -173,7 +185,7 @@
   .mine .entry-art { order: 0; }
   .entry-art.sealed { width: min(100%, 290px); }
   .pro { grid-template-columns: 1fr; justify-items: center; gap: 18px; padding: 24px 18px; text-align: center; }
-  .pro-stamp .av.av { width: 116px !important; height: 116px !important; }
+  .pro-stamp .av.av, .stamp .av.av { width: 116px !important; height: 116px !important; }
   .pro h1 { font-size: 35px; }
   .pro-at, .pro-acts { justify-content: center; }
   .pro-bio { font-size: 16.5px; }

@@ -46,7 +46,8 @@ html:has(.shell) { scrollbar-gutter: stable; background: var(--cream); }
 .plain { background: none; border: 0; padding: 0; cursor: pointer; color: inherit; font: inherit; }
 
 /* — letters, wherever they are — */
-.lv { filter: var(--lay-small); }
+/* on the paper, not the letter: writing drawn through a filter goes soft */
+.lv > :first-child { filter: var(--lay-small); }
 .lv [data-text] { user-select: none; }
 .ev { cursor: inherit; }
 [data-hold][data-up] { visibility: hidden; }
