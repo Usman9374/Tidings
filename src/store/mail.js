@@ -1,5 +1,9 @@
-// Tidings — writing to each other: private letters, and the short notes that go
-// between them.
+// Tidings — writing to each other: private letters.
+//
+// Anybody can write first. Unless the person they write to has said otherwise,
+// that first letter arrives as a request: it can be read, then answered, let in
+// or turned down. Answering lets the writer in. Two people are pen pals once a
+// letter has reached each of them (store/penpals).
 //
 // A letter is a row of its own with one sender and one recipient, and nobody
 // else can read it: every way of getting at one goes through letterFor(). A
@@ -7,7 +11,8 @@
 // on its way, and its recipient is told nothing at all.
 
 import { db, newId, Refusal } from './db.js';
-import { need, isBlocked, isFollowing, settingsOf, userOf } from './accounts.js';
+import { need, isBlocked, settingsOf, userOf } from './accounts.js';
+import { isPermitted } from './permits.js';
 import { notify, settle } from './activity.js';
 import { copyLetter, letterText, excerpt } from '../letter/format.js';
 
@@ -15,27 +20,50 @@ export const NOTE_MAX = 1000;
 export const conversationId = (a, b) => [a, b].sort().join('_');
 export const otherIn = (conv, me) => userOf(conv.memberIds.find((id) => id !== me));
 
+const firstName = (u) => u.name.trim().split(/\s+/)[0];
+const between = (from, to) => db.get('conversations', conversationId(from, to));
+const accepts = (who, from) => { const c = between(who, from); return !!c && c.accepted.includes(who); };
+const turnedDown = (who, from) => { const c = between(who, from); return !!c && (c.declined || []).includes(who); };
+
+/** Whether a letter from this person goes straight in, without asking. */
+function letsIn(to, from) {
+  if (turnedDown(to, from)) return false;
+  return settingsOf(to).whoCanWrite !== 'requests' || isPermitted(to, from) || accepts(to, from);
+}
+
+/** Whether there is a letter from this person still waiting to be let in. */
+export function isWaiting(from, to) {
+  const c = between(from, to);
+  return !!c && !letsIn(to, from) && db.all('letters').some((l) => l.conversationId === c.id && l.fromId === from);
+}
+
 /** Why this person cannot be written to, in words — or null when they can. */
 export function writingProblem(from, to) {
   const you = userOf(to);
   if (!you) return 'That person isn’t on Tidings any more.';
   if (from === to) return 'Write to somebody else.';
   if (isBlocked(from, to)) return 'You can’t write to this person.';
-  if (settingsOf(to).whoCanWrite === 'following' && !isFollowing(to, from) && !hasWritten(to, from)) {
-    return you.name + ' only takes letters from people they follow.';
+  // the same words whether it is unanswered or was turned down: that is theirs to say
+  if (isWaiting(from, to)) return `Your letter is with ${firstName(you)}. You can write again when they answer.`;
+  if (settingsOf(to).whoCanWrite === 'penpals' && !isPermitted(to, from) && !accepts(to, from)) {
+    return firstName(you) + ' isn’t taking new letters at the moment.';
   }
   return null;
 }
-const hasWritten = (from, to) => { const c = db.get('conversations', conversationId(from, to)); return !!c && c.accepted.includes(from); };
+
+/** Whether writing to them now would be asking to. */
+export const wouldAsk = (from, to) => !writingProblem(from, to) && !letsIn(to, from);
 
 function open(from, to) {
   const id = conversationId(from, to);
   const conv = db.get('conversations', id);
-  const lets = settingsOf(to).whoCanWrite !== 'requests' || isFollowing(to, from);
+  const lets = letsIn(to, from);
   if (!conv) return db.put('conversations', { id, memberIds: [from, to].sort(), read: {}, accepted: lets ? [from, to] : [from], at: Date.now() });
-  // writing to somebody lets them in
+  // writing to somebody lets them in, and takes back having turned them down
   const accepted = Array.from(new Set(conv.accepted.concat(from, lets ? to : [])));
-  return accepted.length === conv.accepted.length ? conv : db.patch('conversations', id, { accepted });
+  const declined = (conv.declined || []).filter((x) => x !== from);
+  if (accepted.length === conv.accepted.length && declined.length === (conv.declined || []).length) return conv;
+  return db.patch('conversations', id, { accepted, declined });
 }
 
 // Each thing in a conversation comes after the one before it, even when two land
@@ -86,7 +114,13 @@ function deliver(id, at) {
   // it takes its place in the conversation when it arrives, not when it was written
   const m = db.all('messages').find((x) => x.letterId === id);
   if (m) db.patch('messages', m.id, { at: nextIn(row.conversationId, at) });
+  if (turnedDown(row.toId, row.fromId)) return;
   notify({ to: row.toId, from: row.fromId, type: 'letter', targetType: 'letter', targetId: id });
+  // the first one to come back the other way makes them pen pals
+  const here = db.where('letters', (l) => l.conversationId === row.conversationId && l.deliveredAt);
+  if (here.filter((l) => l.fromId === row.fromId).length !== 1 || !here.some((l) => l.fromId === row.toId)) return;
+  if ([row.fromId, row.toId].some((who) => (userOf(who) || {}).official)) return;
+  [[row.toId, row.fromId], [row.fromId, row.toId]].forEach(([to, from]) => notify({ to, from, type: 'penpal', targetType: 'user', targetId: from }));
 }
 
 /** Bring round whatever is due. Runs on a timer; harmless to run twice. */
@@ -115,7 +149,7 @@ export function letterFor(id, viewer) {
   const l = db.get('letters', id);
   if (!l || !viewer) return null;
   if (l.fromId === viewer) return l;
-  return l.toId === viewer && l.deliveredAt ? l : null;
+  return l.toId === viewer && l.deliveredAt && !turnedDown(viewer, l.fromId) ? l : null;
 }
 
 /** Break the seal, on behalf of whoever it was sent to. */
@@ -188,19 +222,62 @@ export function markRead(convId, viewer) {
   });
 }
 
-export async function acceptRequest(convId) { const me = need(); db.patch('conversations', convId, (c) => ({ accepted: Array.from(new Set(c.accepted.concat(me))) })); }
+// — the letters, by who they are with —
 
-/** Turn a request away: the conversation goes, for both. */
+const when = (l) => l.deliveredAt || l.sentAt;
+
+/** Every letter between this person and another, oldest first. */
+export const lettersWith = (viewer, other) => db.where('letters', (l) => l.conversationId === conversationId(viewer, other) && !!letterFor(l.id, viewer)).sort((a, b) => when(a) - when(b));
+
+/** Everybody this person has exchanged a letter with, latest first. */
+export function mailOf(viewer) {
+  const by = new Map();
+  db.all('letters').forEach((l) => {
+    if ((l.fromId !== viewer && l.toId !== viewer) || !letterFor(l.id, viewer)) return;
+    if (!by.has(l.conversationId)) by.set(l.conversationId, []);
+    by.get(l.conversationId).push(l);
+  });
+  return Array.from(by).map(([id, letters]) => {
+    const conv = db.get('conversations', id);
+    const other = conv && otherIn(conv, viewer);
+    if (!other || isBlocked(viewer, other.id)) return null;
+    letters.sort((a, b) => when(a) - when(b));
+    const last = letters[letters.length - 1];
+    const got = letters.filter((l) => l.toId === viewer);
+    const reached = letters.some((l) => l.fromId === viewer && l.deliveredAt);
+    return {
+      id, other, letters, last, at: when(last),
+      sealed: got.filter((l) => !l.openedAt).length,
+      request: !conv.accepted.includes(viewer),
+      waiting: isWaiting(viewer, other.id),
+      penPals: got.length > 0 && reached && !other.official,
+    };
+  }).filter(Boolean).sort((a, b) => b.at - a.at);
+}
+
+/** People with letters not opened yet, or asking to write: the number on the sidebar. */
+export const waitingMail = (viewer) => mailOf(viewer).filter((m) => m.sealed || m.request).length;
+
+export async function acceptRequest(convId) {
+  const me = need();
+  const conv = db.get('conversations', convId);
+  if (!conv || !conv.memberIds.includes(me)) return;
+  db.patch('conversations', convId, { accepted: Array.from(new Set(conv.accepted.concat(me))), declined: (conv.declined || []).filter((x) => x !== me) });
+}
+
+/**
+ * Turn a request down. It goes from the sight of whoever turned it down; the
+ * writer keeps the letter they wrote, and is not told.
+ */
 export async function declineRequest(convId) {
   const me = need();
   const conv = db.get('conversations', convId);
   if (!conv || !conv.memberIds.includes(me) || conv.accepted.includes(me)) return;
   db.batch(() => {
-    const gone = db.where('letters', (l) => l.conversationId === convId).map((l) => l.id);
-    db.removeWhere('messages', (m) => m.conversationId === convId);
-    db.removeWhere('letters', (l) => l.conversationId === convId);
-    db.removeWhere('notifications', (n) => n.userId === me && (n.targetId === convId || gone.includes(n.targetId)));
-    db.remove('conversations', convId);
+    const theirs = new Set(db.where('letters', (l) => l.conversationId === convId).map((l) => l.id));
+    db.patch('conversations', convId, { declined: Array.from(new Set((conv.declined || []).concat(me))) });
+    db.where('notifications', (n) => n.userId === me && !n.readAt && (n.targetId === convId || theirs.has(n.targetId)))
+      .forEach((n) => db.patch('notifications', n.id, { readAt: Date.now() }));
   });
 }
 

@@ -13,7 +13,8 @@
 //   users          public profile
 //   credentials    how somebody logs in (never read by a screen)
 //   settings       private preferences, one row per user
-//   follows        from_to
+//   follows        from_to — no longer shown or used; kept because it is people's data
+//   permits        owner_person: somebody the owner lets write to them (store/permits)
 //   blocks         from_to
 //   posts          a published letter: author, visibility, caption, tags
 //   likes          postId_userId
@@ -26,6 +27,9 @@
 //   letters        a private letter: from, to, when it arrives, when it was opened
 //   drafts         letters put aside
 //   notifications  something that happened to somebody
+//   uses           type_target_user: somebody took a design to write on
+//   walls          one row per UTC day: which designs went up, in what order
+//   migrations     what has been brought up to date, and what it was before
 //   reports        something flagged for a person to look at
 //   demoQueue      what the demo people are about to do (store/demo)
 
@@ -33,6 +37,7 @@ const PREFIX = 'tidings.db.v1.';
 export const COLLECTIONS = [
   'users', 'credentials', 'settings', 'follows', 'blocks', 'posts', 'likes', 'comments', 'templates', 'collections',
   'saves', 'conversations', 'messages', 'letters', 'drafts', 'notifications', 'reports', 'demoQueue',
+  'permits', 'uses', 'walls', 'migrations',
 ];
 
 const storage = () => { try { return globalThis.localStorage || null; } catch (err) { return null; } };

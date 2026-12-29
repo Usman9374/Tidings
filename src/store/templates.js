@@ -4,7 +4,7 @@
 import { db, newId, Refusal } from './db.js';
 import { need, isBlocked, userOf } from './accounts.js';
 import { currentId } from './session.js';
-import { notify } from './activity.js';
+import { recordUse, usesOf } from './uses.js';
 import { copyLetter } from '../letter/format.js';
 
 export const CATEGORIES = [
@@ -58,24 +58,22 @@ export async function deleteTemplate(id) {
   const t = db.get('templates', id);
   if (!t) return;
   if (t.authorId !== need()) throw new Refusal('Only its maker can remove it.');
-  db.batch(() => { db.remove('templates', id); db.removeWhere('saves', (s) => s.type === 'template' && s.targetId === id); });
+  db.batch(() => { db.remove('templates', id); db.removeWhere('saves', (s) => s.type === 'template' && s.targetId === id); db.removeWhere('uses', (u) => u.type === 'template' && u.targetId === id); });
 }
 
 export const templateOf = (id, viewer = currentId()) => { const t = db.get('templates', id); return t && userOf(t.authorId) && !isBlocked(viewer, t.authorId) ? t : null; };
 
 export function templatesFor(viewer, { category, sort = 'popular', by } = {}) {
+  const n = new Map();
+  const used = (t) => { if (!n.has(t.id)) n.set(t.id, usesOf('template', t.id)); return n.get(t.id); };
   const list = db.where('templates', (t) => (!category || t.category === category) && (!by || t.authorId === by) && !!templateOf(t.id, viewer));
-  return list.sort(sort === 'new' ? (a, b) => b.createdAt - a.createdAt : (a, b) => b.uses - a.uses || b.createdAt - a.createdAt);
+  return list.sort(sort === 'new' ? (a, b) => b.createdAt - a.createdAt : (a, b) => used(b) - used(a) || b.createdAt - a.createdAt);
 }
 
 /** Take a copy to write on. Its maker hears about it; their original does not change. */
 export function takeTemplate(id) {
   const t = templateOf(id);
   if (!t) throw new Refusal('That template isn’t here any more.');
-  const me = currentId();
-  db.batch(() => {
-    if (me !== t.authorId) db.patch('templates', id, (row) => ({ uses: row.uses + 1 }));
-    if (me) notify({ to: t.authorId, from: me, type: 'template', targetType: 'template', targetId: id });
-  });
+  recordUse('template', t);
   return copyLetter(t.letter);
 }

@@ -1,4 +1,4 @@
-// Tidings — what happened to you: follows, likes, comments, letters, messages.
+// Tidings — what happened to you: letters, new pen pals, likes, comments.
 //
 // Each event is a row. The page groups them as it reads ("Noor and 4 others
 // liked your letter") by a key the row carries, the way Mastodon does.
@@ -6,6 +6,7 @@
 import { db, newId } from './db.js';
 
 const DAY = 86400000;
+const declined = (me, them) => { const c = db.get('conversations', [me, them].sort().join('_')); return !!c && (c.declined || []).includes(me); };
 
 export function notify({ to, from, type, targetType, targetId, text = '' }) {
   if (!to || to === from) return null;
@@ -18,7 +19,10 @@ export function notify({ to, from, type, targetType, targetId, text = '' }) {
   });
 }
 
-export const unreadActivity = (userId) => new Set(db.where('notifications', (n) => n.userId === userId && !n.readAt).map((n) => n.groupKey)).size;
+// Kept from before, and no longer shown.
+const PAST = new Set(['follow', 'message']);
+
+export const unreadActivity = (userId) => new Set(db.where('notifications', (n) => n.userId === userId && !n.readAt && !PAST.has(n.type)).map((n) => n.groupKey)).size;
 
 /** Newest first, alike events together, under Today / This week / Earlier. */
 export function activityFor(userId, now = Date.now()) {
@@ -26,9 +30,11 @@ export function activityFor(userId, now = Date.now()) {
   const place = (at) => (at >= midnight ? 0 : (at >= now - 7 * DAY ? 1 : 2));
   const sections = [{ name: 'Today', groups: [] }, { name: 'This week', groups: [] }, { name: 'Earlier', groups: [] }];
   const open = new Map();
-  db.where('notifications', (n) => n.userId === userId).sort((a, b) => b.at - a.at).forEach((n) => {
+  db.where('notifications', (n) => n.userId === userId && !PAST.has(n.type)).sort((a, b) => b.at - a.at).forEach((n) => {
     const actor = db.get('users', n.actorId);
     if (!actor) return;
+    // a letter that was turned down is out of sight here too
+    if (n.type === 'letter' && declined(userId, n.actorId)) return;
     const sec = place(n.at);
     const key = sec + '|' + n.groupKey + (n.type === 'comment' ? n.id : '');
     let g = open.get(key);

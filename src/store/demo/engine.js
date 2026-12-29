@@ -1,4 +1,4 @@
-// The demo people, answering. Whoever is signed in writes, follows and posts;
+// The demo people, answering. Whoever is signed in writes and posts;
 // this notices, and queues up what the others would do about it a little later.
 // The queue is kept, so an answer still comes after a refresh. Nobody is ever
 // answered for while their account is open in another tab.
@@ -8,12 +8,13 @@
 
 import { db } from '../db.js';
 import { currentId, isPresent } from '../session.js';
-import { userOf, addFollow, isFollowing, isBlocked, followersOf } from '../accounts.js';
+import { userOf, isBlocked } from '../accounts.js';
+import { penPalsOf } from '../penpals.js';
 import { addLike, addComment } from '../posts.js';
-import { putNote, putLetter, breakSeal, otherIn, conversationId } from '../mail.js';
+import { putLetter, breakSeal, otherIn, conversationId } from '../mail.js';
 import { PEOPLE } from './people.js';
-import { NOTES, LETTERS, REMARKS, WELCOME, WELCOME_BACK } from './replies.js';
-import { inTheHandOf } from './seed.js';
+import { NOTES, LETTERS, REMARKS, WELCOME, WELCOME_BACK, HELLO } from './replies.js';
+import { inTheHandOf, shortLetter } from './seed.js';
 
 const SEC = 1000;
 const keyOf = (id) => id.slice(2);
@@ -37,26 +38,17 @@ function notice() {
     const conv = db.get('conversations', m.conversationId);
     const other = conv && otherIn(conv, me);
     if (!other || !isDemo(other.id) || !away(other.id)) return;
-    if (m.kind === 'text') {
-      // several notes in a row get one answer
-      const waiting = db.all('demoQueue').some((q) => q.kind === 'note' && q.from === other.id && q.to === me && !q.done);
-      if (!db.get('demoQueue', 'q_' + m.id)) queue('q_' + m.id, 5 * SEC + m.text.length * 20, { kind: 'note', from: other.id, to: me, done: waiting });
-      return;
-    }
+    if (m.kind !== 'letter') return;
     const l = db.get('letters', m.letterId);
     if (!l || !l.deliveredAt) return;
     queue('qo_' + l.id, 14 * SEC, { kind: 'open', from: other.id, letterId: l.id });
     queue('ql_' + l.id, 40 * SEC, { kind: 'letter', from: other.id, to: me, replyTo: l.id });
   });
-  db.all('follows').forEach((f) => {
-    if (f.at < since || f.from !== me || !isDemo(f.to) || isFollowing(f.to, me) || !away(f.to)) return;
-    if (f.to !== 'u_tidings' && (f.to.length + me.length) % 3) queue('qf_' + f.id, 12 * SEC, { kind: 'follow', from: f.to, to: me });
-  });
   db.all('posts').forEach((p) => {
     if (p.createdAt < since || p.authorId !== me || p.visibility !== 'public') return;
     if (db.get('demoQueue', 'qp_' + p.id + 0)) return;
-    // the people who follow you see it first, and then a few passers-by
-    const near = followersOf(me).filter((u) => u.demo).map((u) => u.id);
+    // your pen pals see it first, and then a few passers-by
+    const near = penPalsOf(me).filter((x) => x.user.demo).map((x) => x.user.id);
     const start = p.id.charCodeAt(p.id.length - 1);
     const crowd = Array.from(new Set(near.concat(PEOPLE.map((_, i) => PEOPLE[(start + i * 5) % PEOPLE.length].id)))).filter((id) => id !== me && away(id));
     crowd.slice(0, 4).forEach((id, i) => queue('qp_' + p.id + i, (7 + i * 11) * SEC, { kind: 'like', from: id, postId: p.id }));
@@ -65,21 +57,16 @@ function notice() {
 }
 
 const DO = {
-  note(q) {
-    const them = keyOf(q.from);
-    const mine = db.all('messages').filter((m) => m.conversationId === conversationId(q.from, q.to) && m.fromId === q.from && m.kind === 'text' && m.demo).length;
-    const lines = (NOTES[them] || []).concat('I have to run, but write me a letter? I’ll answer it properly.');
-    if (mine >= lines.length) return;
-    const m = putNote(q.from, q.to, lines[mine]);
-    db.patch('messages', m.id, { demo: true });
-  },
   open(q) { breakSeal(q.letterId, q.from); },
   letter(q) {
     const them = keyOf(q.from);
     const to = userOf(q.to);
-    const already = db.all('letters').some((l) => l.fromId === q.from && l.toId === q.to && l.demo);
-    if (already) { putNote(q.from, q.to, 'Your letter’s here. I want to answer this one properly, so give me a while.'); return; }
-    const l = putLetter(q.from, q.to, inTheHandOf(them, LETTERS[them].replaceAll('{name}', first(to)), { to }), { replyTo: q.replyTo });
+    // one long letter each, and then a few short ones
+    const n = db.where('letters', (l) => l.fromId === q.from && l.toId === q.to && l.demo && l.replyTo).length;
+    const line = (NOTES[them] || [])[n - 1];
+    if (n && !line) return;
+    const text = n ? shortLetter(first(to), line, first(userOf(q.from))) : LETTERS[them].replaceAll('{name}', first(to));
+    const l = putLetter(q.from, q.to, inTheHandOf(them, text, { to }), { replyTo: q.replyTo });
     db.patch('letters', l.id, { demo: true });
   },
   welcome(q) {
@@ -90,10 +77,10 @@ const DO = {
   },
   hello(q) {
     if (db.get('conversations', conversationId(q.from, q.to))) return;
-    addFollow(q.from, q.to);
-    putNote(q.from, q.to, 'Hello! I like to say good morning to anybody new on the street. If you fancy a correspondent, I’m a reliable one. Thirty-one years of practice.');
+    const to = userOf(q.to);
+    const l = putLetter(q.from, q.to, inTheHandOf(keyOf(q.from), HELLO.replaceAll('{name}', first(to)), { to }));
+    db.patch('letters', l.id, { demo: true });
   },
-  follow(q) { addFollow(q.from, q.to); },
   like(q) { addLike(q.postId, q.from); },
   remark(q) { addComment(q.postId, q.from, REMARKS[keyOf(q.from)] || 'Lovely.'); },
 };
@@ -107,19 +94,19 @@ export function runDemo(now = Date.now()) {
       db.patch('demoQueue', q.id, { done: true });
       const someone = q.to || (q.postId && (db.get('posts', q.postId) || {}).authorId);
       if (!userOf(q.from) || (someone && (!userOf(someone) || isBlocked(q.from, someone)))) return;
-      if (q.kind !== 'welcome' && !away(q.from)) return;
+      if (!DO[q.kind] || (q.kind !== 'welcome' && !away(q.from))) return;
       try { DO[q.kind](q); } catch (err) { if (err.name !== 'Refusal') console.warn('demo:', err); }
     });
   });
 }
 
-/** Somebody has just joined: the house writes, and later a neighbour says hello. */
+/** Somebody has just joined: the house writes, and later a stranger asks to. */
 export function greet(userId) {
   queue('qw_' + userId, 1200, { kind: 'welcome', from: 'u_tidings', to: userId });
   queue('qh_' + userId, 80 * SEC, { kind: 'hello', from: 'u_odette', to: userId });
 }
 
-/** Whether somebody is about to answer in this conversation. */
-export const isWriting = (from, to, now = Date.now()) => db.all('demoQueue').some((q) => q.kind === 'note' && !q.done && q.from === from && q.to === to && q.at - now < 4200);
+/** Whether somebody is writing back. */
+export const isWriting = (from, to) => db.all('demoQueue').some((q) => q.kind === 'letter' && !q.done && q.from === from && q.to === to);
 
 export function restartDemo() { fresh = Date.now(); }

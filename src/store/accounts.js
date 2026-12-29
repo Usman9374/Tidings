@@ -3,6 +3,7 @@
 import { db, newId, Refusal } from './db.js';
 import { currentId, setSession } from './session.js';
 import { notify } from './activity.js';
+import { withdraw } from './permits.js';
 
 export const RESERVED = ['admin', 'about', 'activity', 'drafts', 'explore', 'guest', 'help', 'home', 'letters', 'login', 'me', 'read', 'settings', 'signup', 'support', 'templates', 'welcome', 'write'];
 export const LIMITS = { name: 40, bio: 160, location: 40, username: 20 };
@@ -44,10 +45,11 @@ async function hash(password, salt) {
 }
 
 export const DEFAULT_SETTINGS = {
-  // everyone: straight to the inbox · requests: strangers wait to be let in · following: nobody else
+  // everyone: straight to the letters · requests: a stranger's first letter asks · penpals: nobody
+  // new, only people already let in
   whoCanWrite: 'requests',
   tellOpened: true,
-  notify: { follow: true, like: true, comment: true, letter: true, opened: true, message: true, template: true },
+  notify: { follow: true, like: true, comment: true, letter: true, opened: true, message: true, template: true, penpal: true },
 };
 export function settingsOf(id) {
   const s = db.get('settings', id) || {};
@@ -174,8 +176,9 @@ export async function block(to) {
   if (from === to) throw new Refusal('You can’t block yourself.');
   db.batch(() => {
     db.put('blocks', { id: pair(from, to), from, to, at: Date.now() });
-    db.remove('follows', pair(from, to));
-    db.remove('follows', pair(to, from));
+    // neither may write to the other again, even if the block is lifted
+    withdraw(from, to);
+    withdraw(to, from);
     db.removeWhere('notifications', (n) => n.userId === from && n.actorId === to);
   });
 }

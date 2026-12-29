@@ -56,6 +56,7 @@ export async function deletePost(id) {
     db.removeWhere('likes', (l) => l.postId === id);
     db.removeWhere('comments', (c) => c.postId === id);
     db.removeWhere('saves', (s) => s.type === 'post' && s.targetId === id);
+    db.removeWhere('uses', (u) => u.type === 'post' && u.targetId === id);
     db.removeWhere('notifications', (n) => n.targetType === 'post' && n.targetId === id);
   });
 }
@@ -118,9 +119,11 @@ export const byNewest = (a, b) => b.createdAt - a.createdAt;
 function tallies() {
   const n = new Map();
   const add = (id, k) => n.set(id, (n.get(id) || 0) + k);
-  db.all('likes').forEach((l) => add(l.postId, 1));
-  db.all('comments').forEach((c) => add(c.postId, 2));
-  db.all('saves').forEach((s) => { if (s.type === 'post') add(s.targetId, 2); });
+  // what the demo people did is scenery, not interest
+  const real = (id) => !(userOf(id) || { demo: true }).demo;
+  db.all('likes').forEach((l) => { if (real(l.userId)) add(l.postId, 1); });
+  db.all('comments').forEach((c) => { if (real(c.authorId)) add(c.postId, 2); });
+  db.all('saves').forEach((s) => { if (s.type === 'post' && s.place === 'all' && real(s.userId)) add(s.targetId, 2); });
   return n;
 }
 

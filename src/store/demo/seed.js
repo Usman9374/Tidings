@@ -39,6 +39,9 @@ export function inTheHandOf(key, front, { back = '', to = null } = {}) {
   });
 }
 
+/** A line or two, as a letter. */
+export const shortLetter = (to, line, from) => `Dear ${to},\n\n${line}\n\n${from}`;
+
 // The same "chance" every time, so the demo is the same demo for everybody.
 const chance = (text) => { let h = 7; for (let i = 0; i < text.length; i += 1) h = (h * 31 + text.charCodeAt(i)) % 100003; return h / 100003; };
 
@@ -96,10 +99,8 @@ export function seedWorld(now = Date.now()) {
         const at = now - ago * HOUR;
         // writing back means having read what came before
         read[from] = at;
-        if (typeof what === 'string') {
-          db.put('messages', { id: 'm_' + conv + i, conversationId: conv, fromId: from, kind: 'text', text: what, at });
-          return;
-        }
+        const name = (id) => db.get('users', id).name.split(' ')[0];
+        if (typeof what === 'string') what = { letter: shortLetter(name(to), what, name(from)), opened: ago * 0.97 };
         const id = 'l_' + between.join('') + i;
         const openedAt = what.opened ? now - what.opened * HOUR : null;
         db.put('letters', {

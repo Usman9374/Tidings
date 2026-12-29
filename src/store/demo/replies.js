@@ -1,4 +1,15 @@
-// How the demo people answer. {name} is whoever wrote to them.
+// How the demo people answer. {name} is whoever wrote to them. NOTES are what
+// they say in the short letters that follow their first long one.
+export const HELLO = `Dear {name},
+
+I like to say good morning to anybody new on the street, so here it is: good morning.
+
+If you would like somebody to write to, I am a reliable correspondent. Thirty-one years of practice, and I have never lost one down the back of a radiator.
+
+No hurry at all.
+
+Odette`;
+
 export const NOTES = {
   noor: ['Hello, you. I’m in the middle of onions, but hello.', 'I like this. Write me the long version?', 'I read that twice. Some things need the second go.'],
   teo: ['Wait, a ferry’s coming in. Right. Hello.', 'That’s going on the wall by the timetable.', 'Send me a postcard and I’ll send you a ship’s name.'],

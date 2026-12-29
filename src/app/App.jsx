@@ -14,6 +14,8 @@ import { mediaIn } from '../letter/format';
 import { loadDesk } from '../studio/draft';
 import { ensureDemo } from '../store/demo/seed';
 import { runDemo } from '../store/demo/engine';
+import { migrate } from '../store/permits';
+import { hangWall } from '../store/wall';
 
 // Home comes with the app; everything else is fetched on its own and, once the
 // first page is quiet, ahead of time — so going to write is as quick as a tab.
@@ -38,6 +40,7 @@ const Write = pick('write', 'Write');
 const Read = pick('write', 'Read');
 
 ensureDemo();
+migrate(); // before anything asks who may write to whom
 
 // Pictures no letter, draft or profile refers to any more are let go.
 function tidyPictures() {
@@ -56,7 +59,7 @@ function Clock() {
     let last = 0;
     const turn = () => {
       if (Date.now() - last > 8000) { last = Date.now(); here(); }
-      const act = () => { deliverDue(); runDemo(); };
+      const act = () => { deliverDue(); runDemo(); hangWall(); };
       // with two tabs open, one of them does it
       if (navigator.locks) navigator.locks.request('tidings.clock', { ifAvailable: true }, async (lock) => { if (lock) act(); }).catch(() => {}); else act();
     };
