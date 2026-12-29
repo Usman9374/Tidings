@@ -123,16 +123,17 @@ though every place has its own address you can link to.
 
 There are two rooms. **The desk**, where you write, is vintage and chic: quiet, real
 paper, real ink. It was designed in Claude Design and is treated as finished art.
-**The shop** around it feels like a stationery shop from the early 2000s: cream and
-raspberry, gingham and dots, lace, layered panels, and buttons that press down. Each
-room has its own cloth, and the six boards each have a world of their own.
+**The shop** around it keeps the desk's quiet
+paper and elegant headings, and adds colour: raspberry buttons, a hem of gingham, and six
+panels on the wall that each have a surface of their own, with letters on flowers, hearts and
+clouds. Nothing on it overlaps anything else.
 
 **Colours in the shop**
 
 | Colour | Hex | Used for |
 |---|---|---|
-| Cream | `#fff7ec` | The paper everything sits on |
-| Raspberry | `#c92f5c` | Main buttons, title bars, the sign |
+| Warm paper | `#f5f2f0` | What everything sits on |
+| Raspberry | `#c92f5c` | Main buttons, title bars, the name |
 | Butter, sky, leaf, lilac | | Smaller things, and each room's cloth |
 
 **Colours on the desk**
@@ -168,7 +169,7 @@ computer is set to "reduce motion", the app calms everything down.
 ## The layout
 
 On a computer the places are listed down the left side, with **Write a letter** at the
-top. On a phone they move to a bar along the bottom.
+top. The cross closes that panel and it stays closed; the three lines bring it back. On a phone they move to a bar along the bottom.
 
 In the editor, every screen has the same three bands:
 

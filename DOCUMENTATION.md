@@ -1064,6 +1064,9 @@ be two people writing to each other, live.
 
 ### The wall
 
+The panel on the left can be closed with its cross, and stays closed until you press the three
+lines at the top.
+
 The front page is six boards in one long scroll: cork, pegboard, a sticker sheet, purple
 halftone, lilac gingham and a blue notebook. Every letter on them is real and can be
 picked up.

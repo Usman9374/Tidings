@@ -1,72 +1,16 @@
-import { Link } from '../app/router';
-import { KIND_NAME } from '../letter/format';
-import { paperOf } from '../letter/styles';
-import { fontById } from '../fonts';
-import { A } from '../ui/art';
-import { At, Board, Pick, holdOf, linkOf, makerOf } from './parts';
-import { bumps, cloud, round } from './shapes';
-import { dots, fit, titleOf } from './words';
+import { Board, Cell, holdOf } from './parts';
+import { dots } from './words';
 
 const SCRIPT = "'Sacramento', cursive";
-
-/** A die-cut sticker: the printed shape, a fat white margin round it, and the creases it has picked up. */
-function Cut({ id, box, d, fill, creases = 'shared/creases.webp', shine = 0.75, children }) {
-  const [, , w, h] = box.split(' ');
-  return (
-    <svg className="cut" viewBox={box} aria-hidden="true">
-      <clipPath id={id}><path d={d} /></clipPath>
-      <path d={d} className="cut-edge" />
-      <path d={d} fill={fill} />
-      <image href={A(creases)} width={w} height={h} preserveAspectRatio="none" clipPath={`url(#${id})`} opacity={shine} />
-      {children}
-    </svg>
-  );
-}
-
-const HEART = 'M262 78C300 6 372-6 424 34C482 78 520 168 498 226C494 246 470 262 462 270C520 292 560 344 540 396C518 442 452 462 384 478C362 484 352 494 346 512C340 536 318 540 310 516C304 494 296 486 280 480C218 474 150 456 112 412C82 372 104 338 138 330C120 318 96 296 72 262C28 196 14 104 76 48C134 8 216 20 262 78Z';
-const PLAQUE = 'M14 206V88Q14 76 26 76H76Q84 76 88 66C104 28 148 14 214 14S324 28 340 66Q344 76 352 76H402Q414 76 414 88V206Q414 218 402 218H26Q14 218 14 206Z';
 const GEM = 'M20 96L34 44Q38 32 50 29L148 14Q156 13 164 16L238 46Q247 50 249 60L256 112Q257 122 250 129L200 168Q194 173 186 173L62 172Q52 172 46 164L22 112Q19 104 20 96Z';
 
-// the shapes' own middles, in the reference's pixels; on phones the sheet is longer
-const SPOTS = [
-  { kind: 'heart', at: { x: 184, y: 222, w: 600, m: [300, 502, 590] } },
-  { kind: 'bloom', at: { x: 572, y: 505, w: 542, r: 6, m: [318, 958, 548, 4] } },
-  { kind: 'echo', at: { x: 246, y: 838, w: 582, r: -3.6, m: [292, 1308, 560, -3.6] } },
-  { kind: 'dome', at: { x: 618, y: 1006, w: 440, r: 5, m: [316, 1668, 520, 4] } },
-  { kind: 'mvp', at: { x: 268, y: 1288, w: 600, r: -5, m: [300, 2040, 572, -4] } },
+const CUTS = [
+  { shape: 'heart', fill: '#f4b3cf', fits: 0.56, box: 0.86, top: 43, turn: -2 },
+  { shape: 'cloud', fill: '#b9d5f0', fits: 0.52, box: 0.8, top: 52, turn: 2 },
+  { shape: 'scallop', fill: '#e8577a', fits: 0.62, turn: -2 },
+  { shape: 'daisy', fill: '#ffdd9e', fits: 0.6, turn: 2 },
+  { shape: 'flower', fill: '#d3c1f2', fits: 0.54, box: 1.1, top: 49, turn: -2 },
 ];
-
-function Credits({ it }) {
-  const l = it.item.letter;
-  return (
-    <span className="stk-credits">
-      <b>Written by</b> {makerOf(it).name}<br /><b>Paper</b> {paperOf(l.medium, l.paperId).label} {KIND_NAME[l.medium].toLowerCase()}<br /><b>Hand</b> {fontById(l.fontId).label}
-    </span>
-  );
-}
-
-const TYPE = {
-  heart: { width: 42, max: 19, per: 0.5, lines: 2, box: 0.74, d: HEART, vb: '0 0 560 552', fill: '#f0a8cb' },
-  bloom: { width: 34, max: 11, per: 0.47, lines: 2, box: 0.8, d: cloud(5.42), vb: '0 0 542 390', fill: '#a9c9ee' },
-  echo: { width: 34, max: 11, per: 0.56, lines: 2, box: 0.92, d: bumps(round(291, 186, 262, 158, 16, 2.7, -98), 0.55), vb: '0 0 582 372', fill: '#e30847' },
-  dome: { width: 46, max: 13, per: 0.52, lines: 2, box: 0.86, d: bumps(round(260, 220, 218, 182, 7, 2.3, -116), 0.56), vb: '0 0 520 440', fill: '#ffd489' },
-  mvp: { width: 38, max: 14, per: 0.52, lines: 2, box: 0.94, d: bumps(round(300, 200, 262, 162, 9, 2.6, -110), 0.56), vb: '0 0 600 400', fill: '#cdb8f2' },
-};
-
-function Sticker({ it, kind }) {
-  const t = TYPE[kind];
-  const { lines, size } = fit(titleOf(it, 26), t.width, t.max, t.lines, t.per);
-  return (
-    <>
-      <Cut id={'cut-' + kind} box={t.vb} d={t.d} fill={t.fill} />
-      <div className="stk-in">
-        <Link to={linkOf(it)} className="stk-title" tabIndex={-1} style={{ fontSize: size.toFixed(2) + 'cqw' }}>{lines.map((l) => <span key={l}>{l}</span>)}</Link>
-        <Credits it={it} />
-        <Pick it={it} box={t.box} fill={1} className="stk-letter" />
-      </div>
-    </>
-  );
-}
 
 function Backing() {
   const heart = 'M20 14C24 2 42 2 44 16C54 10 64 22 56 32C50 42 36 48 30 52C20 44 4 38 4 24C4 14 14 8 20 14Z';
@@ -88,18 +32,14 @@ function Backing() {
 
 const berry = (cx, cy, r, c, n = 19) => Array.from({ length: n }, (_, i) => { const a = i * 2.4, q = r * 0.98 * Math.sqrt((n - i) / n); return <circle key={i} cx={(cx + q * Math.cos(a)).toFixed(1)} cy={(cy + q * Math.sin(a)).toFixed(1)} r={(r * 0.31).toFixed(1)} fill={`url(#${c})`} />; });
 
-/** Board three: a backing sheet of stickers, five of them with a letter printed on. */
+/** Board three: a backing sheet of stickers, five of them with a letter on. */
 export default function Stickers({ items, day }) {
   return (
-    <Board name="sticker" label="The sticker sheet" size={[824, 1470]} phone={[600, 2250]} max={960} back={<Backing />}>
-      <At x={634} y={130} w={428} r={4} m={[306, 104, 400, 3]} z={1} className="stk-plaque">
-        <Cut id="cut-plaque" box="0 0 428 232" d={PLAQUE} fill="#d879a6"><path d={PLAQUE} transform="translate(9 5) scale(.958)" fill="none" stroke="#f6dbe8" strokeWidth="2" /></Cut>
-        <h2><i>Dear</i><b>reader</b><small>A TIDINGS STICKER SHEET<br />{dots(day)}</small></h2>
-      </At>
-      {items.map((it, i) => <At key={holdOf(it)} {...SPOTS[i].at} z={i === 3 ? 4 : 2} className={'stk stk-' + SPOTS[i].kind}><Sticker it={it} kind={SPOTS[i].kind} /></At>)}
-
-      <At x={196} y={640} w={76} r={-8} m={[560, 772, 72, -8]} z={1} className="stk-badge"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="38" fill="#d9699f" /><path d="M40 62C22 50 14 42 14 31c0-14 20-18 26-4 6-14 26-10 26 4 0 11-8 19-26 31z" fill="#fff" /></svg></At>
-      <At x={92} y={566} w={258} r={4} m={[116, 764, 220, -5]} z={3} className="stk-badge">
+    <Board name="sticker" label="The sticker sheet" title="The sticker sheet" say="Five to peel off, and one for luck.">
+      <Backing />
+      <div className="cells three">
+        {items.map((it, i) => <Cell key={holdOf(it)} it={it} {...CUTS[i]} margin={6} />)}
+        <div className="badge-cell" aria-hidden="true">
         <svg viewBox="0 0 276 188">
           <defs>
             <radialGradient id="bk" cx=".35" cy=".3"><stop offset="0" stopColor="#8a7f98" /><stop offset=".35" stopColor="#372c40" /><stop offset="1" stopColor="#120c18" /></radialGradient>
@@ -114,19 +54,9 @@ export default function Stickers({ items, day }) {
           <circle cx="138" cy="124" r="21" fill="url(#bl)" /><path d="M130 112l5 3 4-5 3 5 6-1-3 6 3 5-6-1-4 4-3-5-6 0 3-5z" fill="#161c36" />
           <text x="212" y="114" fontFamily="Anton, sans-serif" fontSize="25" fill="#1a1014" textAnchor="middle">{day.getDate()}</text>
         </svg>
-      </At>
-      <At x={762} y={764} w={222} r={-2} m={[490, 1466, 208, -3]} z={5} className="stk-badge">
-        <svg viewBox="0 0 220 130"><defs><path id="oval-up" d="M34 60Q110 2 186 60" /></defs><ellipse cx="110" cy="65" rx="108" ry="63" fill="#e4193c" /><text fill="#fff" fontFamily="Anton, sans-serif" fontSize="15.500" letterSpacing="1.200"><textPath href="#oval-up" startOffset="50%" textAnchor="middle">· PEN AND PAPER ·</textPath></text><text x="140" y="59" fill="#fff" fontFamily="'Yellowtail', cursive" fontSize="20" textAnchor="middle">The best!</text><text x="104" y="95" fill="#fff" fontFamily="'Yellowtail', cursive" fontSize="52" textAnchor="middle">Letters</text><path d="M44 108q54-14 118-3" stroke="#fff" strokeWidth="3.500" strokeLinecap="round" fill="none" /></svg>
-      </At>
-      <At x={231} y={1106} w={152} m={[78, 1838, 128, -4]} z={5} className="stk-badge">
-        <svg viewBox="0 0 156 150">
-          {[['#d9699f', 30], ['#fff', 19], ['#d9699f', 3]].map(([c, w]) => <path key={w} d="M62 38C76 12 116 18 118 56C118 66 116 72 114 78C132 72 144 88 132 100C124 110 112 114 106 122L92 116C84 124 70 128 54 126C44 124 42 114 54 108C36 98 20 84 22 60C24 38 48 28 62 38Z" fill={c} stroke={c} strokeWidth={w} strokeLinejoin="round" />)}
-          <g fill="#fff"><path d="M92 34q3 24 6 28 6 2 24-2-20 8-22 13 0 5 5 20-10-13-15-14-5 0-21 8 14-14 15-18-1-5-13-17 15 9 19 8 3-3 2-26z" /><path d="M46 48q3 17 6 20 5 2 22 0-18 7-20 11 0 4 4 16-8-11-12-12-4 0-15 5 9-9 10-13-1-4-15-13 14 5 18 3 3-3 2-17z" /><path d="M56 92l44 24-2-22-6 14z" /></g>
-        </svg>
-      </At>
-      <At x={702} y={1200} w={194} r={5} m={[500, 1858, 176, 4]} z={5} className="stk-badge">
-        <svg viewBox="0 0 194 88"><ellipse cx="97" cy="44" rx="95" ry="42" fill="#e8213f" /><ellipse cx="97" cy="44" rx="86" ry="34" fill="none" stroke="#fff" strokeWidth="2.500" /><text x="97" y="59" fill="#fff" fontFamily="'Yellowtail', cursive" fontSize="46" textAnchor="middle">Tidings</text></svg>
-      </At>
+          <p>{dots(day)}</p>
+        </div>
+      </div>
     </Board>
   );
 }

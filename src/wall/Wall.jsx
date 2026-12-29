@@ -34,7 +34,7 @@ export default function Wall() {
   return (
     <div className="wall">
       <Cork items={up.cork} notes={notes} day={day} />
-      <Peg items={up.peg} day={day} word={word} />
+      <Peg items={up.peg} word={word} />
       <Stickers items={up.sticker} day={day} />
       <Halftone items={up.halftone} />
       <Gingham items={up.gingham} />

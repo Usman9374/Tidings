@@ -96,16 +96,16 @@ counts, "liked by", "more from", the separate Templates and Activity pages, and 
 messages between letters. Old addresses still work: `/explore` goes to `/`,
 `/templates` to its tab, `/activity` to the section on your profile.
 
-**The wall** (`src/wall/`) is the front page: six boards in one scroll. Each is a file
-that lays its pieces out in the pixels of its own sheet (`<At x y w r m>`, where `m` is
-the place on a phone's sheet), and each letter on it is a live `LetterView`. What is off
-screen keeps still. All of its art is
-original and listed in `wall/assets.js`; `tools/textures/` remakes it.
+**The wall** (`src/wall/`) is the front page: six panels in one scroll. Each is rows of
+cells (`Cell` in `parts.jsx`), and everything on it has a cell to itself, so nothing can lie
+over anything else at any width. Panels fit the room they have (container queries), not the
+screen. Letters lie straight on the cork or on cut-out shapes (`shapes.jsx`). While the page
+is scrolling nothing on it moves of its own accord (`data-scrolling` in `motion.js`), and
+panels further down are filled in one at a time while the page is at rest.
 
-The letters lie on cut-out shapes (`shapes.jsx`: flowers, hearts, clouds, scallops, bubbles),
-not in frames. While the page is scrolling nothing on it moves of its own accord
-(`data-scrolling` in `motion.js`), and boards further down are filled in, pictures and all,
-one at a time while the page is at rest.
+**The frame** is the first Tidings' quiet paper with the shop's raspberry on it: thin lines,
+underlined tabs, Abril Fatface headings. The panel on the left closes and stays closed
+(`tidings.panel` in localStorage).
 
 **What is up today** (`store/wall.js`). The day turns at 00:00 UTC. The order is worked
 out from what had happened by then and written down in `walls`, so it holds still until

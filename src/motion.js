@@ -831,7 +831,7 @@ const letterFrames = (side) => {
     const t = i / N;
     if (t < hit) {
       const k = 1 - (t / hit) ** 2; // falling: quicker as it goes
-      out.push({ offset: t, opacity: Math.min(1, t / 0.1), transform: `perspective(1100px) translate3d(${(side * 22 * k).toFixed(2)}px, ${(-54 * k).toFixed(2)}px, ${(330 * k).toFixed(1)}px) rotateX(${(-34 * k).toFixed(2)}deg) rotate(${(side * 7 * k).toFixed(2)}deg)` });
+      out.push({ offset: t, opacity: Math.min(1, t / 0.1), transform: `perspective(1100px) translate3d(${(side * 6 * k).toFixed(2)}px, ${(-14 * k).toFixed(2)}px, ${(60 * k).toFixed(1)}px) rotateX(${(-26 * k).toFixed(2)}deg) rotate(${(side * 3 * k).toFixed(2)}deg)` });
     } else {
       const u = (t - hit) / (1 - hit);
       const s = Math.sin(u * Math.PI * 3.4) * Math.exp(-3.4 * u) * (1 - u);
@@ -871,7 +871,7 @@ const COMING = {
 
 // What each thing is made of. The first that fits is the one.
 const MADE_OF = [
-  ['.it.pin', 'pin'], ['.it:has(.pick-letter)', 'letter'], ['.it.bit', 'sticker'], ['.at > .it', 'sheet'],
+['.cell, .board .bit:not(.moth, .spinning), .word, .badge-cell, .cork-note', 'letter'],
   ['.tray-env, .tile, .kept > a, .ask', 'letter'], ['.entry', 'hung'], ['.bundle', 'bundle'],
   ['.pal, .panel, .page > .page-top, .pro, .history-top, .history-ask, .page > .empty, .tag-list > a, .main-in > .empty', 'panel'],
 ];
@@ -933,7 +933,7 @@ export function arrivals(root) {
 }
 
 /** A letter brushed by the pointer swings from its pin, away from the hand that touched it. */
-const PINNED = '.print, .cork-slip, .peg-card, .peg-mini';
+const PINNED = '.bare';
 export function swings(root) {
   const over = (e) => {
     // a letter that the page carries under a still mouse has not been touched

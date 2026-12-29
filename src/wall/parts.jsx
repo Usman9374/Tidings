@@ -1,9 +1,8 @@
 // Tidings — what every board on the wall is put together from.
 //
-// A board is drawn on a sheet of the reference's own size: everything on it is
-// placed by the pixel it had there, and the sheet then scales to whatever room
-// it is given. Phones have a sheet of their own, with the same things put
-// somewhere else on it.
+// A board is a panel with a heading and rows of cells. Whatever is on it, a
+// letter, its name, a sticker, has a cell to itself, so nothing can come to lie
+// over anything else, however wide the page is.
 
 import { createContext, startTransition, useContext, useEffect, useRef, useState } from 'react';
 import { Link, paths } from '../app/router';
@@ -13,9 +12,10 @@ import { excerpt } from '../letter/format';
 import { LetterView } from '../social/LetterView';
 import { A } from '../ui/art';
 import { ART } from './assets';
+import { Die } from './shapes';
 import { titleOf } from './words';
 
-const Sheet = createContext(null);
+const Near = createContext(false);
 
 // Boards waiting to be filled in, taken one at a time when the page is at rest.
 const waiting = [];
@@ -32,12 +32,13 @@ function whenQuiet(fn) {
   return () => { const i = waiting.indexOf(fn); if (i >= 0) waiting.splice(i, 1); };
 }
 
-/** `size` and `phone` are [width, height] of the two sheets; `max` is as wide as the big one gets. */
-export function Board({ name, label, size, phone, max = 1080, back, children }) {
+/** A panel of the wall: `title` and `say` head it, `aside` stands at the other end of that line. */
+export function Board({ name, label, title, say, aside, children }) {
   const el = useRef(null);
   const [near, setNear] = useState(false);
-  // what is far off is only its own shape at first. It is filled in while nothing
-  // else is going on, one board at a time, and in any case before you get to it
+  // the letters of a board far off are only the room they will take. They are
+  // drawn while nothing else is going on, one board at a time, and in any case
+  // before you get to it
   useEffect(() => {
     const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { startTransition(() => setNear(true)); io.disconnect(); } }, { rootMargin: '1100px 0px' });
     io.observe(el.current);
@@ -51,29 +52,17 @@ export function Board({ name, label, size, phone, max = 1080, back, children }) 
     return () => io.disconnect();
   }, []);
   return (
-    <section ref={el} className={'board board-' + name} aria-label={label} style={{ '--ratio': size[0] + ' / ' + size[1], '--phone-ratio': phone[0] + ' / ' + phone[1], '--max': max + 'px' }}>
-      {near && back}
-      <div className="board-in"><Sheet.Provider value={{ size, phone }}>{near && children}</Sheet.Provider></div>
+    <section ref={el} className={'board board-' + name} aria-label={label}>
+      <div className="board-in">
+        <header className="board-top"><div><h2>{title}</h2>{say && <p>{say}</p>}</div>{aside}</header>
+        <Near.Provider value={near}>{children}</Near.Provider>
+      </div>
     </section>
   );
 }
 
-const pose = (sheet, [x, y, w, r = 0], p = '') => ({ ['--' + p + 'x']: ((x / sheet[0]) * 100).toFixed(3) + '%', ['--' + p + 'y']: ((y / sheet[1]) * 100).toFixed(3) + '%', ['--' + p + 'w']: ((w / sheet[0]) * 100).toFixed(3) + '%', ['--' + p + 'r']: r + 'deg' });
-
-/** Something put down: its middle at x, y, so wide, turned so far. `m` is where it goes on a phone; null leaves it off. */
-export function At({ x, y, w, r, m, z, className = '', style, as: Tag = 'div', children, ...rest }) {
-  const { size, phone } = useContext(Sheet);
-  return (
-    <div className={'at' + (m === null ? ' at-big' : '') + (x === undefined ? ' at-small' : '')} style={{ ...(x === undefined ? null : pose(size, [x, y, w, r])), ...(m ? pose(phone, m, 'm') : null), zIndex: z }}>
-      <Tag className={'it ' + className} style={style} {...rest}>{children}</Tag>
-    </div>
-  );
-}
-
-/** A picture put down somewhere. */
-export const Bit = ({ src, className = '', ...at }) => <At {...at} className={'bit ' + className}><img src={A(src)} width={ART[src][0]} height={ART[src][1]} alt="" draggable="false" decoding="async" /></At>;
-
-export const Pin = ({ colour = 'red', push = false, ...at }) => <Bit src={`shared/pin-${push ? 'push' : 'ball'}-${colour}.svg`} className="pin" z={6} {...at} />;
+/** A picture with a cell to itself. */
+export const Bit = ({ src, className = '', style }) => <img src={A(src)} width={ART[src][0]} height={ART[src][1]} alt="" draggable="false" decoding="async" className={'bit ' + className} style={style} />;
 
 export const shapeOf = (it) => paperOf(it.item.letter.medium, it.item.letter.paperId).aspect;
 export const linkOf = (it) => (it.type === 'post' ? paths.post(it.item) : paths.template(it.item));
@@ -84,13 +73,31 @@ export const makerOf = (it) => userOf(it.item.authorId) || { name: 'Somebody', u
  * A letter you can pick up, as large as it will go inside a space of the given
  * shape (`box` is height over width) without being cut or stretched.
  */
-export function Pick({ it, box = 1, fill = 0.88, turn = 0, className = '' }) {
+export function Pick({ it, box = 1, fill = 0.88 }) {
+  const near = useContext(Near);
   const width = Math.min(1, box / shapeOf(it)) * fill;
   return (
-    <span className={'pick ' + className} style={{ aspectRatio: '1 / ' + box }}>
-      <Link to={linkOf(it)} className="pick-letter" data-hold={holdOf(it)} style={{ width: (width * 100).toFixed(2) + '%', rotate: turn ? turn + 'deg' : undefined }} aria-label={`Read ${titleOf(it)}, by ${makerOf(it).name}`}>
-        <LetterView letter={it.item.letter} eager label={excerpt(it.item.letter, 90)} />
+    <span className="pick" style={{ aspectRatio: '1 / ' + box }}>
+      <Link to={linkOf(it)} className="pick-letter" data-hold={holdOf(it)} style={{ width: (width * 100).toFixed(2) + '%', aspectRatio: near ? undefined : '1 / ' + shapeOf(it) }} aria-label={`Read ${titleOf(it)}, by ${makerOf(it).name}`}>
+        {near && <LetterView letter={it.item.letter} eager label={excerpt(it.item.letter, 90)} />}
       </Link>
     </span>
+  );
+}
+
+/**
+ * One letter on the wall: what it lies on, and under it what it is called and
+ * who wrote it. With no `shape` it is the letter alone, straight on the board.
+ */
+export function Cell({ it, shape, fits = 0.6, box = 1, top = 50, turn = 0, pin, className = '', children, ...die }) {
+  return (
+    <figure className={'cell ' + (shape ? 'cut ' : 'bare ') + className}>
+      <div className="cell-art" style={{ rotate: turn + 'deg' }}>
+        {shape && <Die shape={shape} {...die} />}
+        <span className="cell-letter" style={shape ? { width: fits * 100 + '%', top: top + '%' } : undefined}><Pick it={it} box={shape ? box : Math.min(box, shapeOf(it))} fill={1} /></span>
+        {pin && <img src={A(`shared/pin-ball-${pin}.svg`)} width="60" height="60" alt="" className="cell-pin" />}
+      </div>
+      <figcaption><Link to={linkOf(it)} tabIndex={-1}><b>{titleOf(it, 30)}</b><small>{makerOf(it).name}</small></Link>{children}</figcaption>
+    </figure>
   );
 }

@@ -3,14 +3,11 @@
 // the fat margin a die-cut sticker has.
 
 import { useId } from 'react';
-import { Link } from '../app/router';
-import { holdOf, linkOf, makerOf } from './parts';
-import { titleOf } from './words';
 
 const f = (n) => +n.toFixed(2);
 
 /** Points spaced evenly round an oval; `square` above 2 fills its corners out. */
-export function round(cx, cy, rx, ry, n, square = 2, from = -90) {
+function round(cx, cy, rx, ry, n, square = 2, from = -90) {
   const fine = Array.from({ length: 721 }, (_, i) => {
     const a = ((from + i / 2) * Math.PI) / 180; const c = Math.cos(a); const s = Math.sin(a); const e = 2 / square;
     return [cx + rx * Math.sign(c) * Math.abs(c) ** e, cy + ry * Math.sign(s) * Math.abs(s) ** e];
@@ -22,21 +19,20 @@ export function round(cx, cy, rx, ry, n, square = 2, from = -90) {
 }
 
 /** Bumps all the way round: many small ones make a scallop, five or six a flower, uneven ones a cloud. */
-export function bumps(points, puff = 0.56) {
+function bumps(points, puff = 0.56) {
   const n = points.length;
   return `M${f(points[0][0])} ${f(points[0][1])}` + points.map((p, i) => { const q = points[(i + 1) % n]; const r = Math.hypot(q[0] - p[0], q[1] - p[1]) * (Array.isArray(puff) ? puff[i % puff.length] : puff); return `A${f(r)} ${f(r)} 0 ${puff < 0.5 ? 1 : 0} 1 ${f(q[0])} ${f(q[1])}`; }).join('') + 'Z';
 }
 
 const CLOUD = [[14, 58], [9, 38], [25, 20], [50, 13], [75, 19], [91, 37], [87, 58], [66, 64], [38, 65]];
 const CLOUDY = [0.56, 0.55, 0.55, 0.55, 0.55, 0.55, 0.62, 0.62, 0.62];
-export const cloud = (k) => bumps(CLOUD.map(([x, y]) => [x * k, y * k]), CLOUDY);
 
 export const SHAPES = {
   scallop: { h: 100, d: bumps(round(50, 50, 46, 46, 18), 0.54) },
   flower: { h: 98, d: bumps(round(50, 49, 38, 38, 6, 2, -120), 0.55) },
   daisy: { h: 100, d: bumps(round(50, 50, 42, 42, 9), 0.53) },
   heart: { h: 92, d: 'M50 90C22 71 2 52 2 29C2 12 14 2 28 2C38 2 46 8 50 18C54 8 62 2 72 2C86 2 98 12 98 29C98 52 78 71 50 90Z' },
-  cloud: { h: 72, d: cloud(1) },
+  cloud: { h: 72, d: bumps(CLOUD, CLOUDY) },
   puff: { h: 64, d: bumps(round(50, 32, 45, 27.5, 14, 2.9, -100), 0.55) },
   frill: { h: 64, d: bumps(round(50, 32, 47.5, 29.5, 34, 3, -92), 0.54) },
   plump: { h: 112, d: bumps(round(50, 56, 46, 52, 22, 3), 0.54) },
@@ -75,8 +71,3 @@ export function Die({ shape, fill, print, ink, edge = '#fff', margin = 5, stitch
     </svg>
   );
 }
-
-/** What a letter is called and who wrote it, on a little rounded tag. */
-export const Tag = ({ it, className = '', children }) => (
-  <Link to={linkOf(it)} className={'name-tag ' + className} tabIndex={-1} data-for={holdOf(it)}><b>{titleOf(it, 24)}</b><small>{makerOf(it).name}</small>{children}</Link>
-);

@@ -12,6 +12,11 @@ import { Avatar, Mark, MoreMenu, plural } from '../social/bits';
 import { DemoAccounts } from '../social/join';
 import { Icon } from '../ui/icons';
 
+// Whether the panel on the left is out. It stays as you leave it; to begin with
+// it is out only where there is plenty of room.
+const PANEL = 'tidings.panel';
+const panelOut = () => { try { const v = localStorage.getItem(PANEL); if (v) return v === 'out'; } catch { /* no storage: go by the room there is */ } return window.innerWidth >= 1360; };
+
 export function SwitchDialog({ onClose }) {
   const { toast } = useUi();
   return (
@@ -38,6 +43,13 @@ export default function Shell({ children, look = 'wall' }) {
   const mail = useLive(() => (me ? waitingMail(me.id) : 0), [me && me.id]);
   const news = useLive(() => (me ? unreadActivity(me.id) : 0), [me && me.id]);
   const drafts = useLive(() => draftsOf(me && me.id).length, [me && me.id]);
+  const [out, setOut] = useState(panelOut);
+  const moved = useRef(false);
+  const shut = useRef(null);
+  const open = useRef(null);
+  const panel = (v) => { moved.current = true; setOut(v); try { localStorage.setItem(PANEL, v ? 'out' : 'away'); } catch { /* then only for now */ } };
+  // the button just pressed is gone; the one that undoes it is where you are now
+  useEffect(() => { if (moved.current) { moved.current = false; (out ? shut : open).current.focus({ preventScroll: true }); } }, [out]);
   const main = useRef(null);
   const was = useRef(path);
   const mine = me ? paths.person(me) : '/login';
@@ -88,15 +100,18 @@ export default function Shell({ children, look = 'wall' }) {
   ];
 
   return (
-    <div className={'shell look-' + look}>
+    <div className={'shell look-' + look + (out ? '' : ' no-side')}>
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); main.current.focus(); }}>Skip to the page</a>
       <nav className="side" aria-label="Main">
-        <Link to="/" className="sign" aria-label="Tidings, the wall"><span className="wordmark">Tidings</span></Link>
-        <button type="button" className="btn-ink side-write" onClick={openDesk}><Icon name="write" size={30} /><span>Write a letter</span></button>
+        <div className="side-head">
+          <Link to="/" className="sign" aria-label="Tidings, the wall"><span className="wordmark">Tidings</span></Link>
+          <button type="button" className="icon-btn" ref={shut} aria-label="Close the side panel" title="Close" onClick={() => panel(false)}><Mark name="cross" size={16} /></button>
+        </div>
+        <button type="button" className="btn-ink side-write" onClick={openDesk}><Mark name="write" size={18} /><span>Write a letter</span></button>
         <div className="side-links">
           {links.map((t) => (
             <Link key={t.name} to={t.to} aria-current={t.on ? 'page' : undefined} className={'side-' + t.icon}>
-              <Icon name={t.icon} size={34} /><span>{t.name}</span><Badge n={t.n} what={t.what} />
+              <Icon name={t.icon} size={28} /><span>{t.name}</span><Badge n={t.n} what={t.what} />
             </Link>
           ))}
         </div>
@@ -106,14 +121,20 @@ export default function Shell({ children, look = 'wall' }) {
               <Avatar user={me} size={40} /><span className="side-name"><b>{me.name}</b><small>@{me.username}</small></span><Mark name="more" size={18} />
             </MoreMenu>
           ) : (
-            <div className="side-join"><p>Get an address of your own, and letters can find you.</p><Link to="/signup" className="btn-line">Sign up</Link></div>
+            <Link to="/signup" className="btn-line">Sign up</Link>
           )}
         </div>
       </nav>
 
       <header className="top">
-        <Link to="/" className="wordmark" aria-label="Tidings, the wall">Tidings</Link>
-        {me ? <MoreMenu className="icon-btn" items={account} label="Your account"><Avatar user={me} size={32} /></MoreMenu> : <Link to="/signup" className="btn-line small">Sign up</Link>}
+        <div className="top-go">
+          <button type="button" className="icon-btn top-menu" ref={open} aria-label="Open the side panel" title="Menu" onClick={() => panel(true)}><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M3 6h16M3 11h16M3 16h10" /></svg></button>
+          <Link to="/" className="wordmark" aria-label="Tidings, the wall">Tidings</Link>
+        </div>
+        <div className="top-go">
+        <button type="button" className="btn-ink side-write" onClick={openDesk}>Write a letter</button>
+        {me ? <MoreMenu className="icon-btn" items={account} label="Your account"><Avatar user={me} size={32} /></MoreMenu> : <Link to="/signup" className="btn-line">Sign up</Link>}
+        </div>
       </header>
 
       <i className="cloth-was" ref={cloth} aria-hidden="true" />
