@@ -4,6 +4,7 @@ import { paperOf } from '../letter/styles';
 import { fontById } from '../fonts';
 import { A } from '../ui/art';
 import { At, Board, Pick, holdOf, linkOf, makerOf } from './parts';
+import { bumps, cloud, round } from './shapes';
 import { dots, fit, titleOf } from './words';
 
 const SCRIPT = "'Sacramento', cursive";
@@ -22,10 +23,7 @@ function Cut({ id, box, d, fill, creases = 'shared/creases.webp', shine = 0.75, 
   );
 }
 
-const ticket = (w, h, holes, r = 21) => `M14 14H${holes === 'ends' ? w - 14 : w / 2 - r}${holes === 'ends' ? '' : `A${r} ${r} 0 0 0 ${w / 2 + r} 14H${w - 14}`}V${holes === 'ends' ? `${h / 2 - r}A${r} ${r} 0 0 0 ${w - 14} ${h / 2 + r}V` : ''}${h - 14}H${holes === 'ends' ? 14 : w / 2 + r}${holes === 'ends' ? `V${h / 2 + r}A${r} ${r} 0 0 0 14 ${h / 2 - r}` : `A${r} ${r} 0 0 0 ${w / 2 - r} ${h - 14}H14`}Z`;
-
 const HEART = 'M262 78C300 6 372-6 424 34C482 78 520 168 498 226C494 246 470 262 462 270C520 292 560 344 540 396C518 442 452 462 384 478C362 484 352 494 346 512C340 536 318 540 310 516C304 494 296 486 280 480C218 474 150 456 112 412C82 372 104 338 138 330C120 318 96 296 72 262C28 196 14 104 76 48C134 8 216 20 262 78Z';
-const DOME = 'M14 366V178H50C24 92 116 14 260 14S496 92 470 178H506V366Z';
 const PLAQUE = 'M14 206V88Q14 76 26 76H76Q84 76 88 66C104 28 148 14 214 14S324 28 340 66Q344 76 352 76H402Q414 76 414 88V206Q414 218 402 218H26Q14 218 14 206Z';
 const GEM = 'M20 96L34 44Q38 32 50 29L148 14Q156 13 164 16L238 46Q247 50 249 60L256 112Q257 122 250 129L200 168Q194 173 186 173L62 172Q52 172 46 164L22 112Q19 104 20 96Z';
 
@@ -34,7 +32,7 @@ const SPOTS = [
   { kind: 'heart', at: { x: 184, y: 222, w: 600, m: [300, 502, 590] } },
   { kind: 'bloom', at: { x: 572, y: 505, w: 542, r: 6, m: [318, 958, 548, 4] } },
   { kind: 'echo', at: { x: 246, y: 838, w: 582, r: -3.6, m: [292, 1308, 560, -3.6] } },
-  { kind: 'dome', at: { x: 626, y: 984, w: 500, r: 5, m: [308, 1656, 556, 4] } },
+  { kind: 'dome', at: { x: 618, y: 1006, w: 440, r: 5, m: [316, 1668, 520, 4] } },
   { kind: 'mvp', at: { x: 268, y: 1288, w: 600, r: -5, m: [300, 2040, 572, -4] } },
 ];
 
@@ -49,10 +47,10 @@ function Credits({ it }) {
 
 const TYPE = {
   heart: { width: 42, max: 19, per: 0.5, lines: 2, box: 0.74, d: HEART, vb: '0 0 560 552', fill: '#f0a8cb' },
-  bloom: { width: 45, max: 17, per: 0.47, lines: 2, box: 0.8, d: ticket(542, 330, 'ends'), vb: '0 0 542 330', fill: '#aeb6c3' },
-  echo: { width: 36, max: 14, per: 0.42, lines: 2, box: 0.92, d: ticket(582, 336, 'sides'), vb: '0 0 582 336', fill: '#e30847' },
-  dome: { width: 56, max: 17, per: 0.52, lines: 2, box: 0.86, d: DOME, vb: '0 0 520 380', fill: '#f1a5cb' },
-  mvp: { width: 48, max: 17, per: 0.52, lines: 2, box: 0.94, d: ticket(600, 336, 'sides'), vb: '0 0 600 336', fill: '#dfdde6' },
+  bloom: { width: 34, max: 11, per: 0.47, lines: 2, box: 0.8, d: cloud(5.42), vb: '0 0 542 390', fill: '#a9c9ee' },
+  echo: { width: 34, max: 11, per: 0.56, lines: 2, box: 0.92, d: bumps(round(291, 186, 262, 158, 16, 2.7, -98), 0.55), vb: '0 0 582 372', fill: '#e30847' },
+  dome: { width: 46, max: 13, per: 0.52, lines: 2, box: 0.86, d: bumps(round(260, 220, 218, 182, 7, 2.3, -116), 0.56), vb: '0 0 520 440', fill: '#ffd489' },
+  mvp: { width: 38, max: 14, per: 0.52, lines: 2, box: 0.94, d: bumps(round(300, 200, 262, 162, 9, 2.6, -110), 0.56), vb: '0 0 600 400', fill: '#cdb8f2' },
 };
 
 function Sticker({ it, kind }) {
@@ -60,7 +58,7 @@ function Sticker({ it, kind }) {
   const { lines, size } = fit(titleOf(it, 26), t.width, t.max, t.lines, t.per);
   return (
     <>
-      <Cut id={'cut-' + kind} box={t.vb} d={t.d} fill={t.fill} creases={kind === 'mvp' ? 'sticker/gloss.webp' : undefined} shine={kind === 'mvp' ? 0.95 : undefined} />
+      <Cut id={'cut-' + kind} box={t.vb} d={t.d} fill={t.fill} />
       <div className="stk-in">
         <Link to={linkOf(it)} className="stk-title" tabIndex={-1} style={{ fontSize: size.toFixed(2) + 'cqw' }}>{lines.map((l) => <span key={l}>{l}</span>)}</Link>
         <Credits it={it} />
@@ -100,7 +98,7 @@ export default function Stickers({ items, day }) {
       </At>
       {items.map((it, i) => <At key={holdOf(it)} {...SPOTS[i].at} z={i === 3 ? 4 : 2} className={'stk stk-' + SPOTS[i].kind}><Sticker it={it} kind={SPOTS[i].kind} /></At>)}
 
-      <At x={202} y={516} w={76} r={-8} m={[560, 772, 72, -8]} z={1} className="stk-badge"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="38" fill="#d9699f" /><path d="M40 62C22 50 14 42 14 31c0-14 20-18 26-4 6-14 26-10 26 4 0 11-8 19-26 31z" fill="#fff" /></svg></At>
+      <At x={196} y={640} w={76} r={-8} m={[560, 772, 72, -8]} z={1} className="stk-badge"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="38" fill="#d9699f" /><path d="M40 62C22 50 14 42 14 31c0-14 20-18 26-4 6-14 26-10 26 4 0 11-8 19-26 31z" fill="#fff" /></svg></At>
       <At x={92} y={566} w={258} r={4} m={[116, 764, 220, -5]} z={3} className="stk-badge">
         <svg viewBox="0 0 276 188">
           <defs>

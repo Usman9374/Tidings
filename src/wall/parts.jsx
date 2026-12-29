@@ -5,7 +5,7 @@
 // it is given. Phones have a sheet of their own, with the same things put
 // somewhere else on it.
 
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, startTransition, useContext, useEffect, useRef, useState } from 'react';
 import { Link, paths } from '../app/router';
 import { userOf } from '../store/accounts';
 import { paperOf } from '../letter/styles';
@@ -39,9 +39,9 @@ export function Board({ name, label, size, phone, max = 1080, back, children }) 
   // what is far off is only its own shape at first. It is filled in while nothing
   // else is going on, one board at a time, and in any case before you get to it
   useEffect(() => {
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setNear(true); io.disconnect(); } }, { rootMargin: '1100px 0px' });
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { startTransition(() => setNear(true)); io.disconnect(); } }, { rootMargin: '1100px 0px' });
     io.observe(el.current);
-    const forget = whenQuiet(() => setNear(true));
+    const forget = whenQuiet(() => startTransition(() => setNear(true)));
     return () => { io.disconnect(); forget(); };
   }, []);
   // and what is out of sight keeps still
@@ -71,7 +71,7 @@ export function At({ x, y, w, r, m, z, className = '', style, as: Tag = 'div', c
 }
 
 /** A picture put down somewhere. */
-export const Bit = ({ src, className = '', ...at }) => <At {...at} className={'bit ' + className}><img src={A(src)} width={ART[src][0]} height={ART[src][1]} alt="" draggable="false" loading="lazy" decoding="async" /></At>;
+export const Bit = ({ src, className = '', ...at }) => <At {...at} className={'bit ' + className}><img src={A(src)} width={ART[src][0]} height={ART[src][1]} alt="" draggable="false" decoding="async" /></At>;
 
 export const Pin = ({ colour = 'red', push = false, ...at }) => <Bit src={`shared/pin-${push ? 'push' : 'ball'}-${colour}.svg`} className="pin" z={6} {...at} />;
 
@@ -89,7 +89,7 @@ export function Pick({ it, box = 1, fill = 0.88, turn = 0, className = '' }) {
   return (
     <span className={'pick ' + className} style={{ aspectRatio: '1 / ' + box }}>
       <Link to={linkOf(it)} className="pick-letter" data-hold={holdOf(it)} style={{ width: (width * 100).toFixed(2) + '%', rotate: turn ? turn + 'deg' : undefined }} aria-label={`Read ${titleOf(it)}, by ${makerOf(it).name}`}>
-        <LetterView letter={it.item.letter} label={excerpt(it.item.letter, 90)} />
+        <LetterView letter={it.item.letter} eager label={excerpt(it.item.letter, 90)} />
       </Link>
     </span>
   );

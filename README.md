@@ -102,6 +102,11 @@ the place on a phone's sheet), and each letter on it is a live `LetterView`. A b
 drawn only as it approaches, and what is off screen keeps still. All of its art is
 original and listed in `wall/assets.js`; `tools/textures/` remakes it.
 
+The letters lie on cut-out shapes (`shapes.jsx`: flowers, hearts, clouds, scallops, bubbles),
+not in frames. While the page is scrolling nothing on it moves of its own accord
+(`data-scrolling` in `motion.js`), and boards further down are filled in, pictures and all,
+one at a time while the page is at rest.
+
 **What is up today** (`store/wall.js`). The day turns at 00:00 UTC. The order is worked
 out from what had happened by then and written down in `walls`, so it holds still until
 the next one, and the same records always give the same wall. Making a design yours counts

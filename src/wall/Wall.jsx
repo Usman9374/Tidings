@@ -37,7 +37,7 @@ export default function Wall() {
       <Peg items={up.peg} day={day} word={word} />
       <Stickers items={up.sticker} day={day} />
       <Halftone items={up.halftone} />
-      <Gingham items={up.gingham} day={day} />
+      <Gingham items={up.gingham} />
       <Notebook items={up.notebook} />
     </div>
   );
