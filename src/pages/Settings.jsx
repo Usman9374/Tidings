@@ -4,20 +4,22 @@ import { Confirm, useUi } from '../app/ui';
 import { SwitchDialog } from '../app/Shell';
 import { useLive, useMe } from '../store/live';
 import { db } from '../store/db';
-import { updateProfile, settingsOf, updateSettings, blockedBy, unblock, logOut, usernameProblem, LIMITS } from '../store/accounts';
+import { updateProfile, settingsOf, updateSettings, blockedBy, unblock, logOut, userOf, usernameProblem, LIMITS } from '../store/accounts';
+import { permitsOf, withdraw } from '../store/permits';
 import { ensureDemo } from '../store/demo/seed';
 import { restartDemo } from '../store/demo/engine';
 import { setSession } from '../store/session';
 import { clearAllDesks } from '../studio/draft';
 import { Field, PicturePicker } from '../social/join';
+import { Panel } from '../ui';
 import { Avatar, Empty, PersonRow } from '../social/bits';
 
 const WHO = [
-  ['everyone', 'Everyone', 'Letters from anybody come straight to your inbox.'],
-  ['requests', 'Everyone, but strangers ask first', 'Letters from people you don’t follow wait in Requests until you let them in.'],
-  ['following', 'Only people I follow', 'Nobody else can write to you.'],
+  ['everyone', 'Everyone', 'Letters from anybody come straight to you.'],
+  ['requests', 'Everyone, but strangers ask first', 'A first letter from somebody new arrives as a request. You read it, then decide.'],
+  ['penpals', 'Only my pen pals', 'Your pen pals, and anybody you’ve let in below. Nobody new can write to you.'],
 ];
-const TELL = [['letter', 'Somebody sends you a letter'], ['message', 'Somebody sends you a note'], ['opened', 'Somebody opens your letter'], ['follow', 'Somebody follows you'], ['like', 'Somebody likes your letter'], ['comment', 'Somebody comments'], ['template', 'Somebody uses your template']];
+const TELL = [['letter', 'Somebody sends you a letter'], ['opened', 'Somebody opens your letter'], ['penpal', 'Somebody becomes your pen pal'], ['like', 'Somebody likes your letter'], ['comment', 'Somebody comments'], ['template', 'Somebody uses your template']];
 
 function ProfileForm({ me }) {
   const { sorry, toast } = useUi();
@@ -50,6 +52,7 @@ export default function Settings() {
   const [dialog, setDialog] = useState(null);
   const s = useLive(() => (me ? settingsOf(me.id) : null), [me && me.id]);
   const blocked = useLive(() => (me ? blockedBy(me.id) : []), [me && me.id]);
+  const letIn = useLive(() => (me ? permitsOf(me.id).map((p) => userOf(p.personId)).filter(Boolean) : []), [me && me.id]);
   const reset = () => {
     setSession(null);
     clearAllDesks();
@@ -66,29 +69,31 @@ export default function Settings() {
       <header className="page-top"><h1>Settings</h1></header>
       {me ? (
         <>
-          <section><h2>Your profile</h2><ProfileForm key={me.id} me={me} /></section>
-          <section>
-            <h2>Who can write to you</h2>
+          <Panel title="Your profile" tone="rasp"><ProfileForm key={me.id} me={me} /></Panel>
+          <Panel title="Who can write to you" tone="sky">
             {WHO.map(([id, name, line]) => <label key={id} className="tick-row"><input type="radio" name="who" checked={s.whoCanWrite === id} onChange={() => change({ whoCanWrite: id })} /><span><b>{name}</b><small>{line}</small></span></label>)}
             <label className="tick-row"><input type="checkbox" checked={s.tellOpened} onChange={(e) => change({ tellOpened: e.target.checked })} /><span><b>Tell people when I open their letter</b><small>They see that the seal is broken, and when.</small></span></label>
-          </section>
-          <section>
-            <h2>Tell me when</h2>
+          </Panel>
+          {letIn.length > 0 && (
+            <Panel title="People you’ve let in" tone="leaf">
+              <p className="fine">They can write to you without asking first. Taking somebody off changes that from now on, and doesn’t touch the letters you have. They won’t be told.</p>
+              {letIn.map((u) => <PersonRow key={u.id} user={u} action={<button type="button" className="btn-line" onClick={() => { withdraw(me.id, u.id); toast(u.name.split(' ')[0] + ' will have to ask first now.'); }}>Remove</button>} />)}
+            </Panel>
+          )}
+          <Panel title="Tell me when" tone="butter">
             {TELL.map(([id, name]) => <label key={id} className="tick-row"><input type="checkbox" checked={s.notify[id]} onChange={(e) => change({ notify: { ...s.notify, [id]: e.target.checked } })} /><span>{name}</span></label>)}
-          </section>
-          <section>
-            <h2>Blocked people</h2>
+          </Panel>
+          <Panel title="Blocked people" tone="lilac">
             {blocked.map((u) => <PersonRow key={u.id} user={u} action={<button type="button" className="btn-line" onClick={() => unblock(u.id).then(() => toast('Unblocked.'), sorry)}>Unblock</button>} />)}
             {!blocked.length && <p className="fine">Nobody. Long may it last.</p>}
-          </section>
-          <section><h2>Account</h2><div className="row"><button type="button" className="btn-line" onClick={() => setDialog('switch')}>Switch account</button><button type="button" className="btn-line" onClick={() => logOut().then(() => navigate('/'))}>Log out</button></div></section>
+          </Panel>
+          <Panel title="Account" tone="pink"><div className="row"><button type="button" className="btn-line" onClick={() => setDialog('switch')}>Switch account</button><button type="button" className="btn-line" onClick={() => logOut().then(() => navigate('/'))}>Log out</button></div></Panel>
         </>
       ) : <Empty title="Settings are for members" action={<Link to="/login" className="btn-ink">Log in</Link>}>Log in to change your profile and who can write to you.</Empty>}
-      <section>
-        <h2>The demo</h2>
+      <Panel title="The demo" tone="leaf">
         <p className="fine">Tidings has no server yet. Accounts, letters and pictures live in this browser only, so nobody on another computer can see them.</p>
         <button type="button" className="btn-line warn" onClick={() => setDialog('reset')}>Start the demo again</button>
-      </section>
+      </Panel>
       {dialog === 'switch' && <SwitchDialog onClose={() => setDialog(null)} />}
       {dialog === 'reset' && <Confirm title="Start the demo again?" yes="Erase and start again" onClose={() => setDialog(null)} onYes={reset}>Every account you made in this browser goes, with its letters and drafts, and the demo people go back to the beginning. This can’t be undone.</Confirm>}
     </div>

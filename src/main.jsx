@@ -26,11 +26,11 @@ import '@fontsource/dela-gothic-one/latin-400.css';
 import '@fontsource/space-grotesk/latin-700.css';
 import './styles/tokens.css';
 import './styles/app.css';
-import './styles/legacy.css';
 import './styles/shop.css';
 import './styles/frame.css';
 import './styles/held.css';
 import './styles/pages.css';
+import './styles/rooms.css';
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>

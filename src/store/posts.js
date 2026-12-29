@@ -1,7 +1,7 @@
 // Tidings — letters made public: posting, the feeds, likes and comments.
 
 import { db, newId, Refusal } from './db.js';
-import { need, isBlocked, followingIds, userOf } from './accounts.js';
+import { need, isBlocked, userOf } from './accounts.js';
 import { currentId } from './session.js';
 import { notify } from './activity.js';
 import { copyLetter, letterText } from '../letter/format.js';
@@ -125,30 +125,6 @@ function tallies() {
   db.all('comments').forEach((c) => { if (real(c.authorId)) add(c.postId, 2); });
   db.all('saves').forEach((s) => { if (s.type === 'post' && s.place === 'all' && real(s.userId)) add(s.targetId, 2); });
   return n;
-}
-
-export const followingFeed = (viewer) => { const f = followingIds(viewer); return listed(viewer).filter((p) => f.has(p.authorId) || p.authorId === viewer).sort(byNewest); };
-
-/**
- * For you: what the people you follow wrote, and what the rest of Tidings has
- * liked, newer things first — and never two in a row from the same hand where
- * that can be helped.
- */
-export function homeFeed(viewer, now = Date.now()) {
-  const f = viewer ? followingIds(viewer) : new Set();
-  const n = tallies();
-  const scored = listed(viewer).map((p) => {
-    const hours = Math.max(0, now - p.createdAt) / 3600000;
-    const mine = p.authorId === viewer && hours < 1 ? 1000 : 0; // what you have just posted is there when you look
-    return { p, score: mine + (Math.log2(2 + (n.get(p.id) || 0)) + (f.has(p.authorId) ? 3 : 0)) / ((hours + 8) ** 0.55) };
-  }).sort((a, b) => b.score - a.score || byNewest(a.p, b.p)).map((x) => x.p);
-  const out = [];
-  while (scored.length) {
-    const prev = out.length ? out[out.length - 1].authorId : null;
-    const i = scored.findIndex((p) => p.authorId !== prev);
-    out.push(scored.splice(i < 0 ? 0 : i, 1)[0]);
-  }
-  return out;
 }
 
 export function trendingPosts(viewer, now = Date.now()) {

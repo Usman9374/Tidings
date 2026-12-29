@@ -3,15 +3,12 @@ import { Link, navigate, paths, useRoute } from '../app/router';
 import { openDesk } from '../app/desk';
 import { useLive, useMe } from '../store/live';
 import { suggestPenPals } from '../store/penpals';
-import { wouldAsk } from '../store/mail';
 import { trendingPosts, trendingTags } from '../store/posts';
 import { CATEGORIES, categoryName, templatesFor } from '../store/templates';
 import { search, recentSearches, rememberSearch, forgetSearch } from '../store/search';
-import { Avatar, Empty, Mark, PersonRow, Tabs, count, firstName, plural } from '../social/bits';
-import { useWriteTo } from '../social/post';
+import { Empty, Mark, PersonRow, Tabs, count, plural } from '../social/bits';
+import { PalCard } from '../social/pals';
 import { PostBoard, TemplateBoard } from '../social/tiles';
-import { LetterView } from '../social/LetterView';
-import { excerpt } from '../letter/format';
 import Wall from '../wall/Wall';
 
 const TABS = [['wall', 'The wall'], ['letters', 'Letters'], ['postcards', 'Postcards'], ['templates', 'Templates'], ['penpals', 'Pen pals'], ['tags', 'Tags']];
@@ -120,7 +117,6 @@ function Templates({ id }) {
 
 /** People you might like to write to, introduced by their letters. */
 function PenPals({ id }) {
-  const writeTo = useWriteTo();
   const now = useLive(() => suggestPenPals(id, 24), [id]);
   const people = useMemo(() => now, [id]);
   if (!people.length) return <Empty title="You’ve written to everybody" action={<Link to="/letters" className="btn-ink">Your letters</Link>}>That’s the whole town. See who has written back.</Empty>;
@@ -128,21 +124,7 @@ function PenPals({ id }) {
     <>
       <header className="page-top"><div><h1>Find a pen pal</h1><p>Read a few of their letters. If you’d like more of them, write one.</p></div></header>
       <div className="pals">
-        {people.map(({ user, posts, reason }) => (
-          <article key={user.id} className="pal">
-            <div className="pal-letters">
-              {posts.map((p) => <Link key={p.id} to={paths.post(p)} data-hold={'post/' + p.id} aria-label={'Read: ' + excerpt(p.letter, 80)}><LetterView letter={p.letter} /></Link>)}
-              {!posts.length && <span className="fine">No letters on show yet.</span>}
-            </div>
-            <div className="pal-who">
-              <Link to={paths.person(user)}><Avatar user={user} size={56} /><span><b>{user.name}</b><small>{user.location || '@' + user.username}</small></span></Link>
-              <p>{user.bio}</p>
-              <span className="label label-butter">{reason}</span>
-              <button type="button" className="btn-ink" onClick={() => writeTo(user)}><Mark name="write" size={17} />Write {firstName(user)} a first letter</button>
-              {id && wouldAsk(id, user.id) && <small className="fine">It arrives as a letter request.</small>}
-            </div>
-          </article>
-        ))}
+        {people.map((p) => <PalCard key={p.user.id} id={id} {...p} />)}
       </div>
     </>
   );

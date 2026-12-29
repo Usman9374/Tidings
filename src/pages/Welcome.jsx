@@ -2,21 +2,24 @@ import { useEffect, useState } from 'react';
 import { Link, navigate } from '../app/router';
 import { useUi } from '../app/ui';
 import { useMe } from '../store/live';
-import { suggestPeople, updateProfile, LIMITS } from '../store/accounts';
+import { updateProfile, LIMITS } from '../store/accounts';
+import { suggestPenPals } from '../store/penpals';
+import { useWriteTo } from '../social/post';
 import { PICTURES } from '../store/demo/people';
 import { AddressedEnvelope, DemoAccounts, Field, LogInForm, PicturePicker, SignUpForm } from '../social/join';
-import { PersonRow, firstName } from '../social/bits';
+import { Avatar, firstName } from '../social/bits';
 
-/** Getting an address: sign up, dress it, and meet a few people. */
+/** Getting an address: sign up, dress it, and find somebody to write to. */
 export function SignUp() {
   const me = useMe();
   const { sorry } = useUi();
+  const writeTo = useWriteTo();
   const [step, setStep] = useState(me ? 1 : 0);
   const [f, setF] = useState({ name: me ? me.name : '', username: me ? me.username : '' });
   const [picture, setPicture] = useState(me ? me.avatar : PICTURES[Math.floor(Math.random() * 12)]);
   const [bio, setBio] = useState('');
   const [people, setPeople] = useState([]);
-  useEffect(() => { if (step === 2 && me) setPeople(suggestPeople(me.id, 6)); }, [step]);
+  useEffect(() => { if (step === 2 && me) setPeople(suggestPenPals(me.id, 4)); }, [step]);
 
   return (
     <div className="gate">
@@ -44,8 +47,13 @@ export function SignUp() {
         )}
         {step === 2 && (
           <>
-            <h1>Meet some neighbours</h1>
-            <div className="person-list">{people.map((s) => <PersonRow key={s.user.id} user={s.user} note={s.user.bio} size={48} />)}</div>
+            <h1>Find a pen pal</h1>
+            <p className="gate-say">Write to one of them now, or look round the wall first. You’ll find more people under Pen pals.</p>
+            <div className="gate-pals">
+              {people.map(({ user, reason }) => (
+                <button key={user.id} type="button" onClick={() => writeTo(user)}><Avatar user={user} size={54} /><span><b>{user.name}</b><small>{reason}</small></span><i>Write to {firstName(user)}</i></button>
+              ))}
+            </div>
             <button type="button" className="btn-ink btn-block" onClick={() => navigate('/', { replace: true })}>{me ? `Come in, ${firstName(me)}` : 'Come in'}</button>
           </>
         )}

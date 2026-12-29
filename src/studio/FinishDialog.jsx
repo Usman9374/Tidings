@@ -5,7 +5,7 @@ import { useLive, useMe } from '../store/live';
 import { userOf } from '../store/accounts';
 import { publish, CAPTION_MAX } from '../store/posts';
 import { shareTemplate, asTemplate, CATEGORIES, STARTERS } from '../store/templates';
-import { sendLetter, writingProblem } from '../store/mail';
+import { sendLetter, wouldAsk, writingProblem } from '../store/mail';
 import { putInDrafts } from '../store/drafts';
 import { picturesKept } from '../store/media';
 import { letterText, KIND_NAME } from '../letter/format';
@@ -17,7 +17,7 @@ import { isSample } from './draft';
 
 const WAYS = [
   ['send', 'letters', 'Send it to somebody', 'Private. Only they can open it.'],
-  ['public', 'globe', 'Post it', 'Public. On your profile, in the feed and in search.'],
+  ['public', 'globe', 'Post it', 'Public. On your profile, in search, and up for the wall.'],
   ['unlisted', 'link', 'Get a link', 'Unlisted. Only people with the link can read it.'],
   ['template', 'templates', 'Share it as a template', 'Public. The design, with your own words taken out.'],
   ['draft', 'draft', 'Put it in Drafts', 'Private. Finish it another day.'],
@@ -51,6 +51,7 @@ export default function FinishDialog({ letter, about, onClose, onDone }) {
 
   const person = useLive(() => (to ? userOf(to) : null), [to]);
   const problem = useLive(() => (me && to ? writingProblem(me.id, to) : null), [me && me.id, to]);
+  const asks = useLive(() => !!me && !!to && wouldAsk(me.id, to), [me && me.id, to]);
   const kind = KIND_NAME[letter.medium];
   const empty = !letterText(letter);
   const sample = isSample(letter);
@@ -128,6 +129,7 @@ export default function FinishDialog({ letter, about, onClose, onDone }) {
               {person && !picking ? (
                 <div className="to-row"><Avatar user={person} size={40} /><span><b>{person.name}</b><small>@{person.username}</small></span><button type="button" className="btn-quiet" onClick={() => setPicking(true)}>Change</button></div>
               ) : <PeoplePicker chosen={to} onPick={(u) => { setTo(u.id); setPicking(false); }} label="Who is it for?" />}
+              {person && !picking && asks && <p className="fine">You haven’t written to each other yet, so this arrives as a letter request. {firstName(person)} can read it, and you can write again once they answer.</p>}
               {person && !picking && (
                 <fieldset className="when">
                   <legend>When should it arrive?</legend>

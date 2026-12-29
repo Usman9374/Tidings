@@ -2,7 +2,6 @@
 
 import { db, newId, Refusal } from './db.js';
 import { currentId, setSession } from './session.js';
-import { notify } from './activity.js';
 import { withdraw } from './permits.js';
 
 export const RESERVED = ['admin', 'about', 'activity', 'drafts', 'explore', 'guest', 'help', 'home', 'letters', 'login', 'me', 'read', 'settings', 'signup', 'support', 'templates', 'welcome', 'write'];
@@ -131,38 +130,7 @@ export async function updateProfile(change) {
   return db.patch('users', id, next);
 }
 
-// — following —
-
 const pair = (a, b) => a + '_' + b;
-export const isFollowing = (from, to) => !!from && !!db.get('follows', pair(from, to));
-export const followersOf = (id) => db.where('follows', (f) => f.to === id).sort((a, b) => b.at - a.at).map((f) => userOf(f.from)).filter(Boolean);
-export const followingOf = (id) => db.where('follows', (f) => f.from === id).sort((a, b) => b.at - a.at).map((f) => userOf(f.to)).filter(Boolean);
-export const followingIds = (id) => new Set(db.all('follows').filter((f) => f.from === id).map((f) => f.to));
-
-/** Follow on somebody's behalf — the demo people use this too. */
-export function addFollow(from, to) {
-  if (from === to || !userOf(to) || isBlocked(from, to) || isFollowing(from, to)) return false;
-  db.batch(() => {
-    db.put('follows', { id: pair(from, to), from, to, at: Date.now() });
-    notify({ to, from, type: 'follow', targetType: 'user', targetId: from });
-  });
-  return true;
-}
-
-export async function follow(to) {
-  const from = need();
-  if (from === to) throw new Refusal('You already know yourself.');
-  if (isBlocked(from, to)) throw new Refusal('You can’t follow this person.');
-  addFollow(from, to);
-}
-
-export async function unfollow(to) {
-  const from = need();
-  db.batch(() => {
-    db.remove('follows', pair(from, to));
-    db.removeWhere('notifications', (n) => n.type === 'follow' && n.userId === to && n.actorId === from);
-  });
-}
 
 // — blocking —
 
@@ -186,31 +154,4 @@ export async function unblock(to) { db.remove('blocks', pair(need(), to)); }
 
 export async function report(targetType, targetId, reason) {
   db.put('reports', { id: newId('r'), from: need(), targetType, targetId, reason, at: Date.now() });
-}
-
-// — who to write to —
-
-/** People worth meeting, each with the reason they are being suggested. */
-export function suggestPeople(viewer, limit = 5) {
-  const mine = viewer ? followingIds(viewer) : new Set();
-  const follows = db.all('follows');
-  const count = new Map();
-  follows.forEach((f) => count.set(f.to, (count.get(f.to) || 0) + 1));
-  const lately = new Map();
-  db.all('posts').forEach((p) => { if (p.visibility === 'public') lately.set(p.authorId, Math.max(lately.get(p.authorId) || 0, p.createdAt)); });
-
-  return db.all('users')
-    .filter((u) => u.id !== viewer && !u.official && !mine.has(u.id) && !isBlocked(viewer, u.id))
-    .map((user) => {
-      const known = follows.filter((f) => f.to === user.id && mine.has(f.from)).map((f) => userOf(f.from)).filter(Boolean);
-      const followsYou = viewer && isFollowing(user.id, viewer);
-      const n = count.get(user.id) || 0;
-      let reason = n ? `${n} ${n === 1 ? 'follower' : 'followers'}` : 'New to Tidings';
-      if (known.length) reason = 'Followed by ' + known[0].name.split(' ')[0] + (known.length > 1 ? ` and ${known.length - 1} more` : '');
-      if (followsYou) reason = 'Follows you';
-      const age = (Date.now() - (lately.get(user.id) || 0)) / 86400000;
-      return { user, reason, score: (followsYou ? 20 : 0) + known.length * 4 + n + (age < 7 ? 3 : 0) };
-    })
-    .sort((a, b) => b.score - a.score || a.user.name.localeCompare(b.user.name))
-    .slice(0, limit);
 }

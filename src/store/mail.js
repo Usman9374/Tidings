@@ -14,9 +14,8 @@ import { db, newId, Refusal } from './db.js';
 import { need, isBlocked, settingsOf, userOf } from './accounts.js';
 import { isPermitted } from './permits.js';
 import { notify, settle } from './activity.js';
-import { copyLetter, letterText, excerpt } from '../letter/format.js';
+import { copyLetter, letterText } from '../letter/format.js';
 
-export const NOTE_MAX = 1000;
 export const conversationId = (a, b) => [a, b].sort().join('_');
 export const otherIn = (conv, me) => userOf(conv.memberIds.find((id) => id !== me));
 
@@ -71,22 +70,6 @@ function open(from, to) {
 const nextIn = (convId, now = Date.now()) => db.all('messages').reduce((t, m) => (m.conversationId === convId ? Math.max(t, m.at + 1) : t), now);
 
 function check(from, to) { const bad = writingProblem(from, to); if (bad) throw new Refusal(bad); }
-
-/** A short note. `from` is only given by the demo people. */
-export function putNote(from, to, text) {
-  const t = String(text || '').trim().slice(0, NOTE_MAX);
-  if (!t) throw new Refusal('Write something first.');
-  check(from, to);
-  return db.batch(() => {
-    const conv = open(from, to);
-    const at = nextIn(conv.id);
-    const m = db.put('messages', { id: newId('m'), conversationId: conv.id, fromId: from, kind: 'text', text: t, at });
-    db.patch('conversations', conv.id, (c) => ({ read: Object.assign({}, c.read, { [from]: at }) }));
-    notify({ to, from, type: 'message', targetType: 'conversation', targetId: conv.id, text: t.slice(0, 120) });
-    return m;
-  });
-}
-export async function sendNote(to, text) { return putNote(need(), to, text); }
 
 /** Post a letter to somebody. `arriveAt` in the future keeps it back until then. */
 export function putLetter(from, to, letter, { arriveAt = null, replyTo = null } = {}) {
@@ -174,53 +157,11 @@ export async function toggleKept(id) {
 /** Whether to show the sender that it was opened: the reader decides. */
 export const openedAtFor = (l, viewer) => (l.toId === viewer || settingsOf(l.toId).tellOpened ? l.openedAt : null);
 
-// — the inbox —
-
-const shows = (m, viewer) => m.kind !== 'letter' || !!letterFor(m.letterId, viewer);
-export const messagesIn = (convId, viewer) => db.where('messages', (m) => m.conversationId === convId && shows(m, viewer)).sort((a, b) => a.at - b.at);
-
-/** Every conversation as this person sees it, latest first. */
-export function inboxOf(viewer) {
-  const by = new Map();
-  db.all('messages').forEach((m) => { if (!by.has(m.conversationId)) by.set(m.conversationId, []); by.get(m.conversationId).push(m); });
-  return db.where('conversations', (c) => c.memberIds.includes(viewer)).map((conv) => {
-    const other = otherIn(conv, viewer);
-    if (!other || isBlocked(viewer, other.id)) return null;
-    const list = (by.get(conv.id) || []).filter((m) => shows(m, viewer)).sort((a, b) => a.at - b.at);
-    if (!list.length) return null;
-    const seen = conv.read[viewer] || 0;
-    const last = list[list.length - 1];
-    const sealed = list.filter((m) => { const l = m.letterId && db.get('letters', m.letterId); return l && l.toId === viewer && !l.openedAt; }).length;
-    const unread = list.filter((m) => m.fromId !== viewer && m.at > seen).length;
-    return { conv, other, last, at: last.at, unread, sealed, letters: list.some((m) => m.kind === 'letter'), request: !conv.accepted.includes(viewer) };
-  }).filter(Boolean).sort((a, b) => b.at - a.at);
-}
-
-export function lastLine(entry, viewer) {
-  const { last, other } = entry;
-  const mine = last.fromId === viewer;
-  if (last.kind === 'text') return (mine ? 'You: ' : '') + last.text;
-  const l = db.get('letters', last.letterId);
-  if (mine) return l && l.deliveredAt ? 'You sent a letter' : 'Your letter is on its way';
-  return l && l.openedAt ? 'A letter: ' + excerpt(l.letter, 60) : other.name.split(' ')[0] + ' sent you a letter';
-}
+// — what is waiting —
 
 /** Letters waiting with their seals unbroken, latest first. */
 export const unopenedFor = (viewer) => db.where('letters', (l) => l.toId === viewer && l.deliveredAt && !l.openedAt && !isBlocked(viewer, l.fromId) && !!userOf(l.fromId)
   && (db.get('conversations', l.conversationId) || { accepted: [] }).accepted.includes(viewer)).sort((a, b) => b.deliveredAt - a.deliveredAt);
-
-export const unreadMail = (viewer) => inboxOf(viewer).filter((c) => c.unread || c.sealed).length;
-
-export function markRead(convId, viewer) {
-  const conv = db.get('conversations', convId);
-  if (!conv || !conv.memberIds.includes(viewer)) return;
-  const latest = messagesIn(convId, viewer).reduce((n, m) => Math.max(n, m.at), 0);
-  if (latest <= (conv.read[viewer] || 0)) return;
-  db.batch(() => {
-    db.patch('conversations', convId, (c) => ({ read: Object.assign({}, c.read, { [viewer]: latest }) }));
-    settle(viewer, 'message', convId);
-  });
-}
 
 // — the letters, by who they are with —
 
@@ -281,8 +222,3 @@ export async function declineRequest(convId) {
   });
 }
 
-export async function deleteNote(id) {
-  const me = need();
-  const m = db.get('messages', id);
-  if (m && m.fromId === me && m.kind === 'text') db.remove('messages', id);
-}

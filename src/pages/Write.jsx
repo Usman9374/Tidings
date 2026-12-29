@@ -5,7 +5,7 @@ import { goBack, navigate, paths } from '../app/router';
 import { useUi } from '../app/ui';
 import { beginLetter, deskNumber } from '../app/desk';
 import { useLive, useMe } from '../store/live';
-import { userOf, settingsOf } from '../store/accounts';
+import { userOf } from '../store/accounts';
 import { db } from '../store/db';
 import { draftsOf, putInDrafts } from '../store/drafts';
 import { letterFor, breakSeal, toggleKept, openedAtFor } from '../store/mail';
@@ -57,13 +57,14 @@ export function Read({ id }) {
   const mine = l.fromId === me.id;
   const other = userOf(mine ? l.toId : l.fromId);
   const opened = openedAtFor(l, me.id);
+  const asks = !mine && !(db.get('conversations', l.conversationId) || { accepted: [] }).accepted.includes(me.id);
   const status = mine
     ? (!l.deliveredAt ? 'Arrives ' + dayWords(l.arriveAt) : (opened ? firstName(other) + ' has opened it' : 'With ' + firstName(other) + ', still sealed'))
-    : 'From ' + other.name + (ago(l.sentAt) === 'now' ? '' : ' · ' + ago(l.sentAt));
+    : (asks ? 'A letter request from ' : 'From ') + other.name + (ago(l.sentAt) === 'now' ? '' : ' · ' + ago(l.sentAt));
   const actions = [
     open && { key: 'words', label: 'Plain text', go: () => setWords(true) },
     !mine && open && { key: 'keep', label: l.kept ? 'Kept' : 'Keep it', on: l.kept, pressed: l.kept, title: 'Keep it on your shelf', go: () => toggleKept(id).then((k) => toast(k ? 'Kept. It’s on your shelf in Letters.' : 'Taken off your shelf.'), sorry) },
-    { key: 'note', label: 'Send a note', go: () => navigate(paths.talk(other)) },
+    { key: 'all', label: 'All your letters', title: 'Every letter between you and ' + firstName(other), go: () => navigate(paths.talk(other)) },
   ].filter(Boolean);
   return (
     <>
@@ -72,7 +73,7 @@ export function Read({ id }) {
         onHome={() => navigate('/')} onBack={() => goBack('/letters')} backTitle="your letters"
         onOpened={() => { setOpen(true); breakSeal(id, me.id); }}
         actions={actions}
-        primary={mine || (!open && !wasOpen) || !settingsOf(other.id) ? null : { label: answered ? 'Write again' : 'Write back', go: () => { if (beginLetter({ to: other.id, replyTo: id })) toast('Your other letter is in Drafts.'); } }}
+        primary={mine || (!open && !wasOpen) || other.official ? null : { label: answered ? 'Write again' : 'Write back', go: () => { if (beginLetter({ to: other.id, replyTo: id })) toast('Your other letter is in Drafts.'); } }}
       />
       {words && <WordsDialog letter={l.letter} title={mine ? 'To ' + other.name : 'From ' + other.name} onClose={() => setWords(false)} />}
     </>

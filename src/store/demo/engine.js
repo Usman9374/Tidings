@@ -106,7 +106,4 @@ export function greet(userId) {
   queue('qh_' + userId, 80 * SEC, { kind: 'hello', from: 'u_odette', to: userId });
 }
 
-/** Whether somebody is writing back. */
-export const isWriting = (from, to) => db.all('demoQueue').some((q) => q.kind === 'letter' && !q.done && q.from === from && q.to === to);
-
 export function restartDemo() { fresh = Date.now(); }
