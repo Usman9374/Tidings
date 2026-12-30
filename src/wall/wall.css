@@ -53,6 +53,7 @@
 .cork-note { display: grid; place-items: center; width: 210px; height: 150px; padding: 18px; border: 2px dashed rgba(246, 238, 221, .5); border-radius: 6px; background: rgba(12, 6, 3, .28); color: var(--ink); cursor: pointer; font: 400 21px/1.2 var(--font-display); transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease; }
 .cork-note:hover { background: var(--brass); border-color: var(--brass); color: var(--night); }
 .note-form { display: contents; }
+.note-form .fine { margin-top: 10px; }
 .note-paper { width: 74%; margin: 4px auto 20px; }
 .note-paper.blank [data-text] { opacity: .35 !important; }
 

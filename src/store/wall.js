@@ -183,7 +183,7 @@ export function visitWall(seed, viewer = currentId(), now = Date.now()) {
     drawn.set(key, { at: now, items: drawWall(seed, all, new Set((row ? row.items : []).map((x) => x.type + ':' + x.id))) });
   }
   const { at, items } = drawn.get(key);
-  const mine = viewer ? publicPosts(viewer).filter((p) => p.authorId === viewer && p.kind !== 'note' && p.createdAt > at) : [];
+  const mine = viewer ? publicPosts(viewer).filter((p) => p.authorId === viewer && p.kind !== 'note' && p.createdAt >= at && !items.some((x) => x.id === p.id)) : [];
   return mine.map(({ id }) => ({ type: 'post', id })).concat(items).map(seen(viewer)).filter(Boolean);
 }
 

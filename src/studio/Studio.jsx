@@ -4,7 +4,7 @@ import * as M from '../motion';
 import * as F from '../flourish';
 import { R, DIARY_HERO, POSTCARD_HERO } from '../assets';
 import {
-  SEED_FRONT, SEED_BACK, SEED_TW, SEED_PHOTO, SURFACES, OBJECTS, GROUPS, STICKER_TABS,
+  SEED_FRONT, SEED_FRONTS, SEED_BACK, SEED_TW, SEED_PHOTO, SURFACES, OBJECTS, GROUPS, STICKER_TABS,
   SEAL_CHOICES, ENVELOPES, STAMPS, POLAROID_SHAPES, SCALE_LIMITS, FORMATS, SKELETONS,
   DESKS, BACKDROP_SWATCHES, BACKDROPS, BACKDROP_SPRITE, HD_MIN, MACHINES, MACHINE_SHEETS,
   keyMapFor, words, trimWords,
@@ -329,7 +329,7 @@ export default class Studio extends React.Component {
   // The sample letter the app opens with, word for word.
   pristine() {
     const s = this.state;
-    return s.sheets.length === 1 && s.sheets[0].front === SEED_FRONT && s.sheets[0].back === SEED_BACK && s.twText === SEED_TW;
+    return s.sheets.length === 1 && SEED_FRONTS.includes(s.sheets[0].front) && s.sheets[0].back === SEED_BACK && s.twText === SEED_TW;
   }
 
   // The writer has made this letter their own: worth a "Start a new letter".
@@ -2154,7 +2154,7 @@ export default class Studio extends React.Component {
         img: R(OBJECTS[st.obj].src), title: s.country + ' ' + st.value,
         pick: () => this.setState({ stampIdx: i }),
         on: s.stampIdx === i, onKeyDown: pressKeys(() => this.setState({ stampIdx: i })),
-        style: { display: 'block', width: '24px', height: 'auto', cursor: 'pointer', opacity: s.stampIdx === i ? 1 : 0.42, filter: 'drop-shadow(0 2px 3px color-mix(in srgb, #201e1d 24%, transparent))', transition: 'transform 240ms cubic-bezier(.34,1.45,.62,1), opacity 200ms ease' },
+        style: { display: 'block', width: '32px', height: 'auto', cursor: 'pointer', opacity: s.stampIdx === i ? 1 : 0.42, filter: 'drop-shadow(0 2px 3px color-mix(in srgb, #201e1d 24%, transparent))', transition: 'transform 240ms cubic-bezier(.34,1.45,.62,1), opacity 200ms ease' },
       })),
 
       centreHint,

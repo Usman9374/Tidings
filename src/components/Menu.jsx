@@ -125,7 +125,7 @@ export default function Menu({
           style={{
             position: 'fixed', left: pos.left, bottom: pos.bottom, width: pos.width, maxHeight: pos.maxHeight,
             overflowY: 'auto', overscrollBehavior: 'contain', zIndex: 100, padding: '8px',
-            background: '#fbfaf8', color: '#201e1d', '--color-text': '#201e1d',
+            background: '#f7efdf', color: '#201e1d', '--color-text': '#201e1d',
             border: '1px solid color-mix(in srgb, #201e1d 12%, transparent)',
             borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-lg)',
             fontFamily: 'var(--font-ui)', fontSize: '13px', lineHeight: 1.35,

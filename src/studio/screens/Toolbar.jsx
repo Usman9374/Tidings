@@ -54,12 +54,11 @@ export default function Toolbar({ v }) {
           <select
             data-m-tool="" value={v.country} onChange={v.setCountry} className="td-ink" aria-label="Stamp country"
             style={{
-              background: 'none', border: 0, padding: 0, cursor: 'pointer', fontSize: '11px',
-              letterSpacing: '0.12em', textTransform: 'uppercase',
-              color: 'color-mix(in srgb, var(--color-text) 55%, transparent)', transition: 'color 160ms ease',
+              background: 'none', border: 0, padding: 0, cursor: 'pointer', minHeight: 44, font: '600 15px/1 var(--font-ui)',
+              color: 'color-mix(in srgb, var(--color-text) 80%, transparent)', transition: 'color 160ms ease',
             }}
           >
-            {v.countries.map((c) => <option key={c} value={c}>{c}</option>)}
+            {v.countries.map((c) => <option key={c} value={c}>{c.charAt(0) + c.slice(1).toLowerCase()}</option>)}
           </select>
         </div>
       )}

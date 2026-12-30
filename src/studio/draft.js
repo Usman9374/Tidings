@@ -10,7 +10,7 @@
 // loadDesk() only reads — React's StrictMode constructs the editor twice.
 
 import { MACHINES, MACHINE_SHEETS } from '../data.js';
-import { SEED_FRONT, SEED_BACK, SEED_TW } from '../data.js';
+import { SEED_FRONTS, SEED_BACK, SEED_TW } from '../data.js';
 import { readLetter, packLetter, counters, str, int, oneOf, MAX_TEXT } from '../letter/format.js';
 
 const KEY = 'tidings.draft.v1';
@@ -93,7 +93,7 @@ export function clearAllDesks() {
 }
 
 // The sample letter the editor opens with, word for word.
-export const isSample = (s) => s.sheets.length === 1 && s.sheets[0].front === SEED_FRONT && s.sheets[0].back === SEED_BACK;
+export const isSample = (s) => s.sheets.length === 1 && SEED_FRONTS.includes(s.sheets[0].front) && s.sheets[0].back === SEED_BACK;
 
 /** Whether somebody has made this letter their own — written, placed or signed. */
 export function worthKeeping(s) {

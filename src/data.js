@@ -14,7 +14,7 @@ const T = 'assets/tw/';
 const S = 'assets/st/';
 const BG = 'uploads/backgrounds/';
 
-const SEED_FRONT = `Dear Amal,
+const SEED_LONG = `Dear Amal,
 
 The rain came in off the sea this morning and did not stop, so I stayed in and wrote to you instead of going out. The bakery on the corner opens at six now, and the tram is still never on time. None of it is news — all of it is yours.
 
@@ -22,6 +22,17 @@ Write back when you can. I will keep the kettle on.
 
 Yours,
 Rae`;
+
+// On a phone the writing is larger beside its paper: a sample that fits there,
+// clear of the photograph, on a postcard too.
+const SEED_SHORT = `Dear Amal,
+
+Rain all day, so I stayed in and wrote to you.
+
+Rae`;
+
+const SEED_FRONTS = [SEED_LONG, SEED_SHORT];
+const SEED_FRONT = typeof matchMedia === 'function' && matchMedia('(max-width: 640px)').matches ? SEED_SHORT : SEED_LONG;
 
 const SEED_BACK = `P.S. — I found the photograph you were looking for. It was taped inside the front cover the whole time, exactly where you left it.`;
 
@@ -336,7 +347,7 @@ export const words = (t) => (t || '').trim().split(/\s+/).filter(Boolean).length
 export const trimWords = (t, n) => (t || '').split(/(\s+)/).reduce((acc, part) => (words(acc) < n ? acc + part : acc), '');
 
 export {
-  SEED_FRONT, SEED_BACK, SEED_TW, SEED_PHOTO, SURFACES, OBJECTS, GROUPS, STICKER_TABS,
+  SEED_FRONT, SEED_FRONTS, SEED_BACK, SEED_TW, SEED_PHOTO, SURFACES, OBJECTS, GROUPS, STICKER_TABS,
   SEAL_CHOICES, BLANK, ENVELOPES, STAMPS, POLAROID_SHAPES, SCALE_LIMITS, FORMATS, SKELETONS,
   DESKS, BACKDROP_SWATCHES, BACKDROPS, BACKDROP_SPRITE, HD_MIN, MACHINES, MACHINE_SHEETS,
 };

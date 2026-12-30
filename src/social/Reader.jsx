@@ -45,7 +45,7 @@ export default function Reader({ letter, title, stageRef, at: posted }) {
       <div className="reader-acts" data-solid="" data-part="">
         {n > 1 && <span className="reader-pages"><button type="button" className="icon-btn" disabled={at.sheet === 0} onClick={() => go(-1)} aria-label="Previous sheet"><Mark name="back" /></button><span>Sheet {at.sheet + 1} of {n}</span><button type="button" className="icon-btn" disabled={at.sheet === n - 1} onClick={() => go(1)} aria-label="Next sheet"><Mark name="next" /></button></span>}
         {bare && <span className="reader-bare" role="status">Nothing on the back</span>}
-        <button type="button" className="btn-line reader-turn" onClick={flip}><Mark name="turn" size={20} />{more ? 'There’s more on the back' : at.side === 'front' ? 'Turn it over' : 'Turn it back'}</button>
+        <button type="button" className="btn-line reader-turn" onClick={flip}><Mark name="turn" size={20} />{more ? 'More on the back' : at.side === 'front' ? 'Turn it over' : 'Turn it back'}</button>
         <button type="button" className="btn-quiet" onClick={() => setWords(true)}><Mark name="words" size={18} />Plain text</button>
       </div>
       {words && <WordsDialog letter={letter} title={title} onClose={() => setWords(false)} />}
