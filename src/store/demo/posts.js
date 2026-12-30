@@ -1,10 +1,12 @@
+import { BACKS, MORE } from './more.js';
+
 // The demo's public letters. L() is a letter: medium, paper, front, and the rest.
 const bg = (n) => 'uploads/backgrounds/bg' + n + '.jpg';
 const photo = (n, caption, x, y, rot = 3, shape = 'landscape', scale = 1) => ({ shape, src: bg(n), caption, x, y, rot, scale });
 const st = (kind, x, y, rot = 0, scale = 1) => ({ kind, x, y, rot, scale });
 
 // author, hours ago, caption, letter
-export const POSTS = [
+const FIRST = [
   { id: 'jasmine', by: 'noor', ago: 2, caption: 'First open letter of the season. If you find it, it’s yours. #openletter #spring', l: {
     medium: 'page', paperId: 'starsruled', fontId: 'caveat',
     front: `Dear whoever finds this,
@@ -468,6 +470,9 @@ I took it. I left mine.`,
     address: ['Jun Park', 'the aquarium', 'Busan'], stickers: [st('stampNippon', 86, 21, 0, 1)] } },
 ];
 
+const turned = (p) => { const b = BACKS[p.id]; return b ? { ...p, l: { ...p.l, back: b.back, stickers: (p.l.stickers || []).concat(b.stickers || []) } } : p; };
+export const POSTS = FIRST.map(turned).concat(MORE);
+
 // Who said what underneath: post, person, minutes after it went up, words
 export const COMMENTS = [
   ['jasmine', 'teo', 14, 'Here it was the swifts. Ten days early and shouting about it.'],
@@ -506,4 +511,17 @@ export const COMMENTS = [
   ['note-kettle', 'rosa', 6, '"Yours, with ink on my cuff." It has worked since 1981.'],
   ['note-kettle', 'kit', 19, 'I use "Regards" when I want them to be frightened.'],
   ['note-stamps', 'teo', 44, 'I have a seagull. He is extremely rude. He’s yours.'],
+  ['library', 'rosa', 20, 'Nineteen years is nothing. I once waited thirty for a protractor.'],
+  ['library', 'felix', 46, 'If the spine has gone, send it to me first.'],
+  ['newpost', 'wren', 25, '"Everybody runs once." I want this over my door.'],
+  ['newpost', 'bilal', 70, 'Tyson, afraid of hats. I understand him completely.'],
+  ['goosereply', 'hana', 15, 'Brenda!'],
+  ['goosereply', 'jun', 44, 'You are her colleague now. It happens fast.'],
+  ['handwriting2', 'ines', 30, 'Left-handed, smudged, thank you.'],
+  ['bed12', 'noor', 12, 'You’ve got thin. He hasn’t. Every mother in the world.'],
+  ['gran3', 'odette', 33, 'A brave idea is the best kind of voice.'],
+  ['carbon', 'mira', 21, 'Turn it over, everybody. Turn it over.'],
+  ['bus', 'kit', 18, 'Which shoe?'],
+  ['bus', 'bilal', 29, '@kit the left. The bad knee side.'],
+  ['octopus', 'august', 50, 'She will be reading the log.'],
 ];

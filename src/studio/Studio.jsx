@@ -2018,7 +2018,7 @@ export default class Studio extends React.Component {
       marginRuleStyle: L.marginRule(p),
       isPostcard: !!p.card,
       cardDividerStyle: L.cardDivider(ink),
-      cardAddressStyle: L.cardAddress,
+      cardAddressStyle: L.cardAddress(p),
       addressLines: [0, 1, 2].map((i) => ({
         key: i, label: 'Address line ' + (i + 1), value: this.sheet().addresses[s.side][i],
         onChange: (e) => {

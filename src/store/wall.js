@@ -133,7 +133,7 @@ export const VISIT_SIZE = 26;
 const PER_VISIT = 2; // letters by one person on one wall, so the names go round too
 
 /** What the wall can be narrowed down to. */
-export const KINDS = [['all', 'Everything'], ['letters', 'Letters'], ['postcards', 'Postcards'], ['diary', 'Diary pages']];
+export const KINDS = [['all', 'All'], ['letters', 'Letters'], ['postcards', 'Postcards'], ['diary', 'Diary pages']];
 const MEDIUM = { letters: 'page', postcards: 'postcard', diary: 'diary' };
 export const kindOf = (name) => (MEDIUM[name] ? name : 'all');
 export const ofKind = (kind, posts) => (MEDIUM[kind] ? posts.filter((p) => p.letter.medium === MEDIUM[kind]) : posts);

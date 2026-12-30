@@ -127,7 +127,8 @@ def note(rgb, a):
     s = nd.gaussian_filter(np.where(m, 0, np.clip(s, 0, .75)), 1.6)
     y, x = np.mgrid[0:a.shape[0], 0:a.shape[1]]
     near = np.clip((np.minimum.reduce([x, y, a.shape[1] - 1 - x, a.shape[0] - 1 - y]) - 1) / 9, 0, 1)
-    return under(s * near, c, k, (52, 34, 6))
+    # light: on a dark wall a heavy one reads as a second, black piece of paper
+    return under(s * near * .4, c, k, (52, 34, 6))
 
 
 def spiral(rgb, a):

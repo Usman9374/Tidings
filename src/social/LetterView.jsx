@@ -52,12 +52,12 @@ export const LetterView = memo(function LetterView({ letter, side = 'front', she
       {p.card && (
         <>
           <div style={L.cardDivider()} />
-          <div style={L.cardAddress}>
+          <div style={L.cardAddress(p)}>
             {lines.map((line, i) => <div key={i} style={{ ...L.cardAddressLine(w), whiteSpace: 'nowrap', overflow: 'hidden' }}>{line}</div>)}
           </div>
         </>
       )}
-      {posted && <><img src={R(stamp.src)} alt="" draggable="false" loading={load} style={{ position: 'absolute', zIndex: 4, right: '6cqw', top: '5cqw', width: '11cqw', height: 'auto', rotate: '2deg', filter: 'drop-shadow(0 .3cqw .4cqw rgba(32,30,29,.3))' }} /><Postmark country={letter.country} date={postDate(new Date(at || 0))} seed={letter.postmark.seed} style={{ position: 'absolute', zIndex: 5, left: '83.500cqw', top: '13cqw', width: '34cqw', aspectRatio: '260 / 120', overflow: 'visible', transform: 'translate(-73.1%, -50%) rotate(' + letter.postmark.rot + 'deg)', transformOrigin: '73.1% 50%', color: '#272b3b', opacity: 0.8, mixBlendMode: 'multiply' }} /></>}
+      {posted && <><img src={R(stamp.src)} alt="" draggable="false" loading={load} style={{ position: 'absolute', zIndex: 4, right: ((p.edge || 7) - 1) + 'cqw', top: '5cqw', width: '11cqw', height: 'auto', rotate: '2deg', filter: 'drop-shadow(0 .3cqw .4cqw rgba(32,30,29,.3))' }} /><Postmark country={letter.country} date={postDate(new Date(at || 0))} seed={letter.postmark.seed} style={{ position: 'absolute', zIndex: 5, left: (90.5 - (p.edge || 7)) + 'cqw', top: '13cqw', width: '34cqw', aspectRatio: '260 / 120', overflow: 'visible', transform: 'translate(-73.1%, -50%) rotate(' + letter.postmark.rot + 'deg)', transformOrigin: '73.1% 50%', color: '#272b3b', opacity: 0.8, mixBlendMode: 'multiply' }} /></>}
       <div data-text="" style={{ ...w.text, opacity: ready ? 1 : 0, transition: 'opacity 260ms ease' }}>{sh[side]}</div>
 
       {onSide(letter.stickers, side).map((k) => (

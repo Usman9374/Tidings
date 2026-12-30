@@ -145,5 +145,5 @@ const FOUND = ['goldfish', 'jellyfish', 'stampMalta', 'foil01', 'foil07', 'gold0
 export const SMALL_THINGS = FELT.map(([shape]) => shape).concat(FOUND);
 export function SmallThing({ name }) {
   const felt = FELT.find(([shape]) => shape === name);
-  return <span className="small-thing" aria-hidden="true">{felt ? <Die shape={felt[0]} fill={felt[1]} edge={felt[1]} margin={3} stitch={felt[2]} shade="#04090b" /> : <img src={R(OBJECTS[name].src)} alt="" draggable="false" decoding="async" />}</span>;
+  return <span className="small-thing" aria-hidden="true">{felt ? <Die shape={felt[0]} fill={felt[1]} stitch={felt[2]} /> : <img src={R(OBJECTS[name].src)} alt="" draggable="false" decoding="async" />}</span>;
 }

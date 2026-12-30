@@ -45,6 +45,26 @@ export const shortLetter = (to, line, from) => `Dear ${to},\n\n${line}\n\n${from
 // The same "chance" every time, so the demo is the same demo for everybody.
 const chance = (text) => { let h = 7; for (let i = 0; i < text.length; i += 1) h = (h * 31 + text.charCodeAt(i)) % 100003; return h / 100003; };
 
+function plantPost(p, now, notice) {
+  const at = now - p.ago * HOUR;
+  const letter = build(p.l);
+  db.put('posts', { id: 'p_' + p.id, authorId: uid(p.by), kind: p.kind || letter.medium, letter, caption: p.caption, tags: tagsIn(p.caption), visibility: 'public', createdAt: at, editedAt: null });
+  const warmth = 0.3 + chance(p.id) * 0.6;
+  PEOPLE.forEach((u) => {
+    if (u.id === uid(p.by) || chance(p.id + u.id) > warmth) return;
+    const liked = at + chance(u.id + p.id) * Math.min(p.ago * 0.95, 30) * HOUR;
+    db.put('likes', { id: 'p_' + p.id + '_' + u.id, postId: 'p_' + p.id, userId: u.id, at: liked });
+    notice({ userId: uid(p.by), actorId: u.id, type: 'like', targetType: 'post', targetId: 'p_' + p.id, groupKey: 'like:p_' + p.id, at: liked });
+  });
+}
+
+function plantComment([post, by, mins, text], i, now, notice) {
+  const row = db.get('posts', 'p_' + post);
+  const at = Math.min(now - 60000, row.createdAt + mins * 60000);
+  db.put('comments', { id: 'c_' + i, postId: row.id, authorId: uid(by), text, at });
+  notice({ userId: row.authorId, actorId: uid(by), type: 'comment', targetType: 'post', targetId: row.id, groupKey: 'comment:' + row.id, text, at });
+}
+
 export function seedWorld(now = Date.now()) {
   const notice = (row) => {
     if (row.userId === row.actorId) return;
@@ -63,25 +83,8 @@ export function seedWorld(now = Date.now()) {
       if (i < 2) notice({ userId: uid(to), actorId: uid(from), type: 'follow', targetType: 'user', targetId: uid(from), groupKey: 'follow', at: i === 0 ? now - (3 + chance(to + from) * 60) * HOUR : at });
     }));
 
-    POSTS.forEach((p) => {
-      const at = now - p.ago * HOUR;
-      const letter = build(p.l);
-      db.put('posts', { id: 'p_' + p.id, authorId: uid(p.by), kind: p.kind || letter.medium, letter, caption: p.caption, tags: tagsIn(p.caption), visibility: 'public', createdAt: at, editedAt: null });
-      const warmth = 0.3 + chance(p.id) * 0.6;
-      PEOPLE.forEach((u) => {
-        if (u.id === uid(p.by) || chance(p.id + u.id) > warmth) return;
-        const liked = at + chance(u.id + p.id) * Math.min(p.ago * 0.95, 30) * HOUR;
-        db.put('likes', { id: 'p_' + p.id + '_' + u.id, postId: 'p_' + p.id, userId: u.id, at: liked });
-        notice({ userId: uid(p.by), actorId: u.id, type: 'like', targetType: 'post', targetId: 'p_' + p.id, groupKey: 'like:p_' + p.id, at: liked });
-      });
-    });
-
-    COMMENTS.forEach(([post, by, mins, text], i) => {
-      const row = db.get('posts', 'p_' + post);
-      const at = Math.min(now - 60000, row.createdAt + mins * 60000);
-      db.put('comments', { id: 'c_' + i, postId: row.id, authorId: uid(by), text, at });
-      notice({ userId: row.authorId, actorId: uid(by), type: 'comment', targetType: 'post', targetId: row.id, groupKey: 'comment:' + row.id, text, at });
-    });
+    POSTS.forEach((p) => plantPost(p, now, notice));
+    COMMENTS.forEach((c, i) => plantComment(c, i, now, notice));
 
     TEMPLATES.forEach((t) => {
       db.put('templates', { id: 't_' + t.id, authorId: uid(t.by), title: t.title, about: t.about, category: t.category, letter: build(t.l), uses: t.uses, createdAt: now - t.days * DAY });
@@ -116,12 +119,36 @@ export function seedWorld(now = Date.now()) {
   });
 }
 
+/**
+ * A device that was given the demo before more of it was written: add the new
+ * letters, and put the backs on the old ones. Only the demo's own letters, and
+ * only those still exactly as they were first put up.
+ */
+export function topUpDemo(now = Date.now()) {
+  const quiet = () => {};
+  const had = new Set(db.all('posts').map((p) => p.id));
+  const known = (key) => !!db.get('users', uid(key));
+  db.batch(() => {
+    POSTS.forEach((p) => {
+      const row = db.get('posts', 'p_' + p.id);
+      if (!row) { if (p.fresh && known(p.by)) plantPost(p, now, quiet); return; }
+      const [sheet] = row.letter.sheets;
+      if (!p.l.back || row.editedAt || row.letter.sheets.length > 1 || sheet.back || sheet.front !== p.l.front) return;
+      db.put('posts', { ...row, letter: build(p.l) });
+    });
+    COMMENTS.forEach((c, i) => { if (!had.has('p_' + c[0]) && db.get('posts', 'p_' + c[0]) && known(c[1])) plantComment(c, i, now, quiet); });
+  });
+}
+
+// Which writing of the demo this device has.
 const MARK = 'tidings.demo';
-/** Set the demo up once on this device. */
+const NOW = '2';
+/** Set the demo up once on this device, and bring an older one up to date. */
 export function ensureDemo() {
   let done = null;
   try { done = globalThis.localStorage.getItem(MARK); } catch (err) { /* refused: seed in memory */ }
-  if (done && db.all('users').length) return;
-  seedWorld();
-  try { globalThis.localStorage.setItem(MARK, '1'); } catch (err) { /* refused */ }
+  const there = done && db.all('users').length;
+  if (there && done === NOW) return;
+  if (there) topUpDemo(); else seedWorld();
+  try { globalThis.localStorage.setItem(MARK, NOW); } catch (err) { /* refused */ }
 }

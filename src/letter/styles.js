@@ -69,7 +69,7 @@ export const marginRule = (p) => ({ position: 'absolute', zIndex: 1, top: '2cqw'
 // — the postcard's address side —
 export const cardDivider = (ink = INK) => ({ position: 'absolute', zIndex: 1, top: '8cqw', bottom: '7cqw', left: '50cqw', width: '1px', background: rule(ink, 28), pointerEvents: 'none' });
 // the three address lines sit where the design drew them: 28cqw down, one every 16% of the block's width
-export const cardAddress = { position: 'absolute', zIndex: 3, left: '56cqw', right: '7cqw', top: 'calc(22.08cqw + 1px)' };
+export const cardAddress = (p) => ({ position: 'absolute', zIndex: 3, left: '56cqw', right: (p.edge || 7) + 'cqw', top: 'calc(22.08cqw + 1px)' });
 export const cardAddressLine = (w, ink = INK) => ({
   display: 'block', boxSizing: 'border-box', width: '100%', height: '5.92cqw', margin: 0, padding: '1.6cqw 0.4cqw 0',
   border: 0, borderBottom: '1px solid color-mix(in srgb, var(--color-text) 30%, transparent)', borderRadius: 0,

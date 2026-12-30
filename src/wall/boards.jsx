@@ -73,7 +73,7 @@ export function Line({ items, word }) {
   return (
     <Board
       name="line" label="Out on the line" title="Out on the line" say="Just written, and still drying."
-      aside={word && <p className="word">A word going round<Link to={paths.tag(word.tag)}>{word.tag}</Link><small>It’s in {plural(word.posts, 'letter')}{word.first ? <>, like <Link to={paths.post(word.first)}>{word.title}</Link></> : ''}</small></p>}
+      aside={word && <p className="word">A word going round<Link to={paths.tag(word.tag)}>#{word.tag}</Link><small>It’s in {plural(word.posts, 'letter')}{word.first ? <>, like <Link to={paths.post(word.first)}>{word.title}</Link></> : ''}</small></p>}
     >
       <Hang name="line" items={items} by="peg" straight things={0} />
     </Board>

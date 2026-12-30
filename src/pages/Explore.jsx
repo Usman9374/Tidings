@@ -143,7 +143,7 @@ function Results({ q, tab, found, go }) {
   return (
     <>
       {found.people.length > 0 && <section className="band"><header><h2>People</h2>{found.people.length > 4 && all(found.people.length, 'penpals')}</header>{people(found.people.slice(0, 4))}</section>}
-      {every.length > 0 && <section className="band"><header className="with-kinds"><h2>Letters</h2><KindChips kind={kind} /></header>{posts.length ? <PostBoard posts={posts} min={250} /> : <p className="none-of">None of them are like that. Try Everything.</p>}</section>}
+      {every.length > 0 && <section className="band"><header className="with-kinds"><h2>Letters</h2><KindChips kind={kind} /></header>{posts.length ? <PostBoard posts={posts} min={250} /> : <p className="none-of">None of them are like that. Try All.</p>}</section>}
       {found.templates.length > 0 && <section className="band"><header><h2>Templates</h2>{found.templates.length > 4 && all(found.templates.length, 'templates')}</header><TemplateBoard templates={found.templates.slice(0, 4)} /></section>}
     </>
   );
