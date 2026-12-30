@@ -73,7 +73,7 @@ function Room({ me }) {
       <header className="page-top"><div><h1>Letters</h1><p>{sealed.length ? plural(sealed.length, 'letter') + ' waiting for you to open.' : 'Everything you’ve been sent has been opened.'}</p></div><button type="button" className="btn-ink" onClick={() => setPicking(true)}><Mark name="write" size={17} />New letter</button></header>
 
       {sealed.length > 0 && (
-        <Panel title="To open" tone="rasp" className="tray">
+        <Panel title="To open" tone="ox" className="tray">
           <div className={'tray-envs n' + Math.min(sealed.length, 3)}>
             {sealed.slice(0, 6).map((l, i) => {
               const from = userOf(l.fromId);
@@ -89,7 +89,7 @@ function Room({ me }) {
       )}
 
       {asking.length > 0 && (
-        <Panel title="Letter requests" tone="butter" className="tray asks">
+        <Panel title="Letter requests" tone="brass" className="tray asks">
           <p className="fine">First letters from people you haven’t written to. Read them before you decide. They’re only told if you answer.</p>
           {asking.map((m) => {
             const l = m.letters.find((x) => x.toId === me.id) || m.last;
@@ -123,8 +123,8 @@ function Room({ me }) {
 
       {(away.length > 0 || kept.length > 0) && (
         <div className="room-two">
-          {away.length > 0 && <Panel title="On their way" tone="sky"><ul className="away">{away.map((l) => <li key={l.id}><Link to={paths.talk(userOf(l.toId))}><EnvelopeView letter={l.letter} at={l.sentAt} to={userOf(l.toId)} /><span><b>To {userOf(l.toId).name}</b><small>Arrives {dayWords(l.arriveAt)}</small></span></Link></li>)}</ul></Panel>}
-          {kept.length > 0 && <Panel title="Kept" tone="lilac"><div className="kept">{kept.map((l) => <Link key={l.id} to={paths.read(l)}><LetterView letter={l.letter} label={'From ' + userOf(l.fromId).name + '. ' + excerpt(l.letter)} /><small>{firstName(userOf(l.fromId))}</small></Link>)}</div></Panel>}
+          {away.length > 0 && <Panel title="On their way" tone="sea"><ul className="away">{away.map((l) => <li key={l.id}><Link to={paths.talk(userOf(l.toId))}><EnvelopeView letter={l.letter} at={l.sentAt} to={userOf(l.toId)} /><span><b>To {userOf(l.toId).name}</b><small>Arrives {dayWords(l.arriveAt)}</small></span></Link></li>)}</ul></Panel>}
+          {kept.length > 0 && <Panel title="Kept" tone="plum"><div className="kept">{kept.map((l) => <Link key={l.id} to={paths.read(l)}><LetterView letter={l.letter} label={'From ' + userOf(l.fromId).name + '. ' + excerpt(l.letter)} /><small>{firstName(userOf(l.fromId))}</small></Link>)}</div></Panel>}
         </div>
       )}
       {picking && <NewDialog onClose={() => setPicking(false)} />}

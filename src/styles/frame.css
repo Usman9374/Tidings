@@ -1,43 +1,40 @@
-/* The shop around every page: the sign, the way to each room, and the cloth
-   each room is papered with. */
-
-.shell { --cloth: url('/assets/wall/shared/dots-cream.webp'); --cloth-size: 88px; display: grid; grid-template-columns: 256px minmax(0, 1fr); min-height: 100dvh; background: var(--cloth) 0 0 / var(--cloth-size); }
-.shell.look-letters, .cloth-was.look-letters { --cloth: url('/assets/wall/shared/gingham-sky.webp'); --cloth-size: 104px; }
-.shell.look-profile, .cloth-was.look-profile { --cloth: url('/assets/wall/shared/gingham-lilac.webp'); --cloth-size: 104px; }
-.shell.look-settings, .cloth-was.look-settings { --cloth: url('/assets/wall/shared/gingham-butter.webp'); --cloth-size: 104px; }
-.shell.look-drafts, .cloth-was.look-drafts { --cloth: url('/assets/wall/shared/gingham-leaf.webp'); --cloth-size: 104px; }
-.shell { isolation: isolate; }
-.cloth-was { --cloth: url('/assets/wall/shared/dots-cream.webp'); --cloth-size: 88px; position: fixed; inset: 0; z-index: -1; background: var(--cloth) 0 0 / var(--cloth-size); opacity: 0; pointer-events: none; }
+.shell { --cloth: url('/assets/wall/shared/cloth-night.webp'); isolation: isolate; display: grid; grid-template-columns: 256px minmax(0, 1fr); min-height: 100dvh; background: var(--ground) var(--cloth) 0 0 / 256px; }
+.shell.look-letters, .cloth-was.look-letters { --cloth: url('/assets/wall/shared/cloth-tide.webp'); }
+.shell.look-profile, .cloth-was.look-profile { --cloth: url('/assets/wall/shared/cloth-plum.webp'); }
+.shell.look-settings, .cloth-was.look-settings { --cloth: url('/assets/wall/shared/cloth-umber.webp'); }
+.shell.look-drafts, .cloth-was.look-drafts { --cloth: url('/assets/wall/shared/cloth-kelp.webp'); }
+/* furniture is dyed to go with the room it stands in */
+.shell.look-profile { --ground: #2a1f2f; --panel: #3d2d43; --raise: #543e5b; --well: #211826; --rim: #130c16; }
+.shell.look-settings { --ground: #2c231d; --panel: #41342a; --raise: #5b4838; --well: #231b15; --rim: #150f0b; }
+.shell.look-drafts { --ground: #1b2c23; --panel: #284233; --raise: #385a46; --well: #152219; --rim: #0a130d; }
+.cloth-was { --cloth: url('/assets/wall/shared/cloth-night.webp'); position: fixed; inset: 0; z-index: -1; background: var(--cloth) 0 0 / 256px; opacity: 0; pointer-events: none; }
 .shell main { outline: none; min-width: 0; }
 
-.side { position: sticky; top: 0; z-index: 30; height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden auto; padding: 0 18px 18px 18px; background: url('/assets/wall/shared/gingham-pink.webp') 0 0 / 104px; border-right: var(--edge); }
-/* crocheted edging, hung down the side of the cloth */
-/* fixed, so that a short window can scroll the panel without cutting the lace off */
-.side::after { content: ''; position: fixed; left: 256px; top: 0; width: 100dvh; height: 22px; transform-origin: 0 0; transform: rotate(-90deg) translateX(-100%); background: url('/assets/wall/shared/lace.svg') 0 0 / 32px 22px repeat-x; pointer-events: none; filter: drop-shadow(0 2px 1px rgba(59, 18, 38, .28)); }
+.side { position: sticky; top: 0; z-index: 30; height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden auto; padding: 0 18px 18px 18px; background: url('/assets/wall/shared/marble-night.webp') 0 0 / 460px; border-right: var(--edge); }
 .side-head { display: flex; align-items: center; gap: 12px; flex: none; }
-.side-head .icon-btn { flex: none; min-width: 38px; height: 38px; border-color: var(--ink); border-radius: 50%; background: var(--slip); color: var(--ink); }
-.side-head .icon-btn:hover { background: var(--butter); }
-.sign { display: block; flex: 1; min-width: 0; padding: 24px 0 18px; text-align: center; text-decoration: none; border: var(--edge); border-top: 0; border-radius: 0 0 26px 26px; background: url('/assets/wall/shared/dots-rasp.webp') 0 0 / 66px; box-shadow: inset 0 -5px 0 #a31f47, 0 5px 0 var(--ink); transition: transform 240ms var(--spring); transform-origin: 50% 0; }
+.side-head .icon-btn { flex: none; min-width: 38px; height: 38px; border-color: var(--rim); border-radius: 50%; background: var(--panel); color: var(--ink); }
+.side-head .icon-btn:hover { background: var(--brass); color: var(--night); }
+.sign { display: block; flex: 1; min-width: 0; padding: 24px 0 18px; text-align: center; text-decoration: none; border: var(--edge); border-top: 0; border-radius: 0 0 26px 26px; background: url('/assets/wall/shared/marble-ox.webp') 50% 0 / 420px; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .28), 0 5px 0 var(--rim); transition: transform 240ms var(--spring); transform-origin: 50% 0; }
 .sign:hover { transform: rotate(-1.5deg) translateY(2px); }
-.wordmark { font: 400 37px/1 var(--font-display) !important; color: #fff !important; text-decoration: none; }
-.sign .wordmark { text-shadow: 0 2.5px 0 var(--ink); }
-.side-write { min-height: 62px; margin: 26px 0 22px; padding: 8px 12px 11px; border-radius: 99px; font-size: 18px; flex: none; gap: 8px; background: var(--butter); color: var(--ink); box-shadow: inset 0 3px 0 #fff0b8, inset 0 -5px 0 #ecb93b, 0 5px 0 var(--ink); }
-.side-write:hover { background: #ffe28a; color: var(--ink); box-shadow: inset 0 3px 0 #fff6d6, inset 0 -5px 0 #ecb93b, 0 6px 0 var(--ink); }
+.wordmark { font: 400 37px/1 var(--font-display) !important; color: #fbf3e2 !important; text-decoration: none; }
+.sign .wordmark { text-shadow: 0 2px 0 var(--rim); }
+.side-write { min-height: 62px; margin: 26px 0 22px; padding: 8px 12px 11px; border-radius: 99px; font-size: 18px; flex: none; gap: 8px; background: var(--brass); color: var(--night); box-shadow: inset 0 1px 0 #f7dda0, inset 0 -4px 0 #b8842f, 0 5px 0 var(--rim); }
+.side-write:hover { background: #ecc072; color: var(--night); box-shadow: inset 0 1px 0 #fbe8b8, inset 0 -4px 0 #b8842f, 0 6px 0 var(--rim); }
 .side-write:hover .icon { transform: rotate(-14deg) translateY(-2px); }
 .side-write .icon, .side-links .icon { transition: transform 260ms var(--spring); }
 .side-links { display: grid; gap: 8px; }
 .side-links a { position: relative; display: flex; align-items: center; gap: 12px; min-height: 54px; box-sizing: border-box; padding: 4px 12px; border: var(--edge); border-color: transparent; border-radius: 27px; color: var(--ink); text-decoration: none; font: 700 17px/1 var(--font-ui); transition: background-color 150ms ease, transform 170ms var(--spring); }
-.side-links a:hover { background: var(--slip); border-color: var(--ink); color: var(--ink); }
+.side-links a:hover { background: var(--panel); border-color: var(--rim); color: var(--ink); }
 .side-links a:hover .icon { transform: scale(1.12) rotate(-5deg); }
 /* where you are */
-.side-links a[aria-current] { background: var(--slip); border-color: var(--ink); box-shadow: inset 0 3px 0 #fff, inset 0 -4px 0 var(--here, var(--pink)), 0 4px 0 var(--ink); }
-.side-wall { --here: var(--butter); } .side-letters { --here: var(--sky); } .side-profile { --here: var(--lilac); }
-.badge { display: inline-grid; place-items: center; min-width: 25px; height: 25px; box-sizing: border-box; margin-left: auto; padding: 0 6px; border: 2px solid var(--ink); border-radius: 13px; background: var(--news); color: #fff; font: 700 12.5px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+.side-links a[aria-current] { background: var(--panel); border-color: var(--rim); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -4px 0 var(--here, var(--rose)), 0 4px 0 var(--rim); }
+.side-wall { --here: var(--brass); } .side-letters { --here: var(--sea); } .side-profile { --here: var(--plum); }
+.badge { display: inline-grid; place-items: center; min-width: 25px; height: 25px; box-sizing: border-box; margin-left: auto; padding: 0 6px; border: 2px solid var(--rim); border-radius: 13px; background: var(--news); color: #fff; font: 700 12px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
 .side-foot { margin-top: auto; padding-top: 18px; }
 .side-foot > .btn-line { width: 100%; box-sizing: border-box; }
-.side-me { display: flex; align-items: center; gap: 11px; width: 100%; padding: 8px 10px; border: var(--edge); border-radius: 30px; background: var(--slip); cursor: pointer; text-align: left; color: var(--ink-2); box-shadow: var(--hard); transition: transform 130ms ease, box-shadow 130ms ease; }
-.side-me:hover { background: #fff; }
-.side-me:active { transform: translateY(4px); box-shadow: 0 0 0 var(--ink); }
+.side-me { display: flex; align-items: center; gap: 11px; width: 100%; padding: 8px 10px; border: var(--edge); border-radius: 30px; background: var(--panel); cursor: pointer; text-align: left; color: var(--ink-2); box-shadow: var(--hard); transition: transform 130ms ease, box-shadow 130ms ease; }
+.side-me:hover { background: var(--raise); }
+.side-me:active { transform: translateY(4px); box-shadow: 0 0 0 var(--rim); }
 .side-name { flex: 1; min-width: 0; }
 .side-name b, .side-name small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side-name b { font: 700 14.5px/1.35 var(--font-ui); color: var(--ink); }
@@ -57,11 +54,11 @@
 /* — the panel put away: the sign goes along the top instead, and scrolls off with the page — */
 .shell.no-side { display: block; }
 .no-side .side { display: none; }
-.no-side .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 72px; box-sizing: border-box; padding: 0 44px 0 26px; background: url('/assets/wall/shared/dots-rasp.webp') 0 0 / 66px; border-bottom: var(--edge); }
+.no-side .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 72px; box-sizing: border-box; padding: 0 44px 0 26px; background: url('/assets/wall/shared/marble-ox.webp') 50% 0 / 420px; border-bottom: var(--edge); }
 .top-go { display: flex; align-items: center; gap: 12px; }
-.top .wordmark { font-size: 35px !important; text-shadow: 0 2.5px 0 var(--ink); }
+.top .wordmark { font-size: 35px !important; text-shadow: 0 2px 0 var(--rim); }
 .top .icon-btn { color: #fff; }
-.top .icon-btn:hover, .top .icon-btn[aria-expanded="true"] { background: rgba(59, 18, 38, .3); color: #fff; }
+.top .icon-btn:hover, .top .icon-btn[aria-expanded="true"] { background: rgba(2, 10, 13, 0.57); color: #fff; }
 .top .side-write { min-height: 46px; margin: 0; padding: 6px 18px 9px 14px; font-size: 16px; }
 .no-side .page { padding-left: 44px; }
 
@@ -69,13 +66,13 @@
 @media (max-width: 820px) {
   .shell, .shell.no-side { display: block; padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
   .side, .top .top-menu, .top .side-write { display: none; }
-  .top, .no-side .top { display: flex; align-items: center; justify-content: space-between; height: 56px; box-sizing: border-box; padding: 0 12px 0 16px; background: url('/assets/wall/shared/dots-rasp.webp') 0 0 / 66px; border-bottom: var(--edge); }
-  .top .wordmark { font-size: 29px !important; text-shadow: 0 2px 0 var(--ink); }
+  .top, .no-side .top { display: flex; align-items: center; justify-content: space-between; height: 56px; box-sizing: border-box; padding: 0 12px 0 16px; background: url('/assets/wall/shared/marble-ox.webp') 50% 0 / 420px; border-bottom: var(--edge); }
+  .top .wordmark { font-size: 29px !important; text-shadow: 0 2px 0 var(--rim); }
   .top .icon-btn { min-width: 44px; height: 44px; }
-  .bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: 1.15fr 1fr 1fr 1fr; gap: 4px; padding: 7px 8px calc(7px + env(safe-area-inset-bottom)); background: url('/assets/wall/shared/gingham-pink.webp') 0 0 / 80px; border-top: var(--edge); }
-  .bottom a, .bottom button { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 58px; box-sizing: border-box; padding: 0; border: 2.5px solid transparent; border-radius: 14px; background: none; color: var(--ink); text-decoration: none; font: 700 12px/1 var(--font-ui); cursor: pointer; }
-  .bottom a[aria-current] { background: var(--slip); border-color: var(--ink); }
-  .bottom .bottom-write { background: var(--butter); border-color: var(--ink); box-shadow: inset 0 2.5px 0 #fff0b8, inset 0 -4px 0 #ecb93b; }
+  .bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: 1.15fr 1fr 1fr 1fr; gap: 4px; padding: 7px 8px calc(7px + env(safe-area-inset-bottom)); background: url('/assets/wall/shared/marble-night.webp') 0 40% / 400px; border-top: var(--edge); }
+  .bottom a, .bottom button { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 58px; box-sizing: border-box; padding: 0; border: 2px solid transparent; border-radius: 14px; background: none; color: var(--ink); text-decoration: none; font: 700 12px/1 var(--font-ui); cursor: pointer; }
+  .bottom a[aria-current] { background: var(--panel); border-color: var(--rim); }
+  .bottom .bottom-write { background: var(--brass); border-color: var(--rim); box-shadow: inset 0 1px 0 #f7dda0, inset 0 -3px 0 #b8842f; color: var(--night); }
   .bottom .bottom-write:active { transform: translateY(2px); }
   .bottom .badge { position: absolute; left: calc(50% + 6px); top: 1px; min-width: 21px; height: 21px; margin: 0; font-size: 11px; }
   .page, .no-side .page { padding: 20px 16px 44px; }

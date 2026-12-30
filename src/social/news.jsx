@@ -49,7 +49,7 @@ export default function News({ me }) {
   return (
     <div className="news-page">
       {waiting.length > 0 && (
-        <Panel title="Letters you haven’t read" tone="rasp" className="news-mail">
+        <Panel title="Letters you haven’t read" tone="ox" className="news-mail">
           {waiting.map((m) => {
             const l = [...m.letters].reverse().find((x) => x.toId === id && !x.openedAt) || m.last;
             return (
@@ -65,7 +65,7 @@ export default function News({ me }) {
       {sections.map((s) => {
         const rows = s.groups.map((g) => ({ g, t: g.type === 'letter' && waiting.some((m) => m.other.id === g.actors[0].id) ? null : target(g) })).filter((x) => x.t);
         return rows.length > 0 && (
-          <Panel key={s.name} title={s.name} tone={{ Today: 'butter', 'This week': 'sky', Earlier: 'lilac' }[s.name]}>
+          <Panel key={s.name} title={s.name} tone={{ Today: 'brass', 'This week': 'sea', Earlier: 'plum' }[s.name]}>
             {rows.map(({ g, t }) => (
               <Link key={g.id} to={t.to} className={'news-go' + (g.unread || g.ids.some((i) => fresh.has(i)) ? ' new' : '')}>
                 <span className={'news-faces' + (g.actors.length > 1 ? ' two' : '')}>{g.actors.slice(0, 2).map((a) => <Avatar key={a.id} user={a} size={g.actors.length > 1 ? 34 : 46} />)}</span>

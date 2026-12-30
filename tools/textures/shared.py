@@ -23,34 +23,6 @@ def wrapnoise(n, blur):
     return (a - a.mean()) / a.std()
 
 
-def gingham(name, ground, ink, check=26):
-    """Two sets of dyed threads crossing: pale, middling where one crosses, full where both do."""
-    n = check * 2 * 2 * 2                       # two repeats, drawn at twice the size
-    y, x = np.mgrid[0:n, 0:n]
-    c = check * 2
-    warp = ((x // c) % 2 == 0).astype(float)
-    weft = ((y // c) % 2 == 0).astype(float)
-    over = ((x // 2 + y // 2) % 2 == 0)          # which thread is on top, here
-    dyed = np.where(over, warp, weft)
-    mixed = 0.35 * dyed + 0.65 * (warp + weft) / 2
-    g, i = rgb(ground), rgb(ink)
-    a = g + (i - g) * mixed[..., None]
-    thread = np.where(over, np.sin(x * np.pi / 2 + .6), np.sin(y * np.pi / 2 + .6)) * 2.2
-    a += (thread + wrapnoise(n, 1.2) * 1.3 + wrapnoise(n, 14) * 1.1)[..., None]
-    save(a, name, quality=88)
-
-
-def dots(name, ground, ink, step=22, r=3.1):
-    n = step * 2 * 2 * 2
-    y, x = np.mgrid[0:n, 0:n] / 2.0
-    d = np.minimum(np.hypot((x % (step * 2)) - step / 2, (y % (step * 2)) - step / 2),
-                   np.hypot((x % (step * 2)) - step * 1.5, (y % (step * 2)) - step * 1.5))
-    m = np.clip(r - d + .5, 0, 1)
-    a = rgb(ground) + (rgb(ink) - rgb(ground)) * m[..., None]
-    a += (wrapnoise(n, 1) * 1.1 + wrapnoise(n, 9) * 1.0)[..., None]
-    save(a, name, quality=88)
-
-
 def grain(name, n=256):
     """Paper tooth, to lay over a flat colour."""
     v = wrapnoise(n, .8) * 7 + wrapnoise(n, 5) * 5
@@ -60,19 +32,10 @@ def grain(name, n=256):
     save(a, name, optimize=True)
 
 
-gingham('gingham-pink.webp', '#fff6f2', '#f5a9bf')
-gingham('gingham-butter.webp', '#fffaf0', '#fbd98a')
-gingham('gingham-sky.webp', '#f8fcfd', '#a9d9ea')
-gingham('gingham-leaf.webp', '#fafcf3', '#bcdca0')
-gingham('gingham-lilac.webp', '#fdf9ff', '#cdb9ec')
-dots('dots-cream.webp', '#fff8ec', '#f6b9c8')
-dots('dots-rasp.webp', '#c92f5c', '#e0668a')
 grain('grain.png')
 
 svg = {
-    # crocheted edging: loops hung off a band, with eyelets you can see through
-    'lace.svg': '''<svg xmlns="http://www.w3.org/2000/svg" width="44" height="30" viewBox="0 0 44 30"><path fill="#fffdf8" fill-rule="evenodd" d="M0 0h44v9c0 12-9.500 20-22 20S0 21 0 9zM22 9.500a5.200 5.200 0 1 0 0 10.400 5.200 5.200 0 0 0 0-10.400zM8.500 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm27 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12.500 17a1.700 1.700 0 1 0 0 3.400 1.700 1.700 0 0 0 0-3.400zm19 0a1.700 1.700 0 1 0 0 3.400 1.700 1.700 0 0 0 0-3.400zM22 22.600a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zM0 3.600a1.300 1.300 0 0 0 0 2.600zM44 3.600v2.600a1.300 1.300 0 0 1 0-2.600zM11 3.300a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600zm11 0a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600zm11 0a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600z"/><path fill="none" stroke="#d99aa9" stroke-width="1.3" d="M0 9c0 12 9.500 19.500 22 19.500S44 21 44 9"/></svg>''',
-    'bow.svg': '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 84"><g stroke="#3b1226" stroke-width="4" stroke-linejoin="round"><path fill="#b0234f" d="M52 44 30 80l13-4 6 7 13-33zM68 44l22 36-13-4-6 7-13-33z"/><path fill="#ef6f93" d="M57 34C44 14 22 2 10 8 1 13 3 54 14 60c11 5 32-8 43-20zM63 34c13-20 35-32 47-26 9 5 7 46-4 52-11 5-32-8-43-20z"/><rect x="48" y="24" width="24" height="25" rx="8" fill="#f9a3ba"/></g><path fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".75" d="M15 18c5-3 12-1 18 3M105 18c-4-2-8-2-12-1"/><path fill="none" stroke="#b0234f" stroke-width="3.500" stroke-linecap="round" d="M46 33c-9-4-17-5-24-3M46 42c-8 2-14 5-19 8M74 33c9-4 17-5 24-3M74 42c8 2 14 5 19 8"/></svg>''',
+    'bow.svg': '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 84"><g stroke="#160f0e" stroke-width="4" stroke-linejoin="round"><path fill="#6d1a24" d="M52 44 30 80l13-4 6 7 13-33zM68 44l22 36-13-4-6 7-13-33z"/><path fill="#a5323b" d="M57 34C44 14 22 2 10 8 1 13 3 54 14 60c11 5 32-8 43-20zM63 34c13-20 35-32 47-26 9 5 7 46-4 52-11 5-32-8-43-20z"/><rect x="48" y="24" width="24" height="25" rx="8" fill="#c4545a"/></g><path fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".3" d="M15 18c5-3 12-1 18 3M105 18c-4-2-8-2-12-1"/><path fill="none" stroke="#6d1a24" stroke-width="3.500" stroke-linecap="round" d="M46 33c-9-4-17-5-24-3M46 42c-8 2-14 5-19 8M74 33c9-4 17-5 24-3M74 42c8 2 14 5 19 8"/></svg>''',
 }
 for name, text in svg.items():
     open(os.path.join(OUT, name), 'w').write(text)

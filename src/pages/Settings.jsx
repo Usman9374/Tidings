@@ -69,28 +69,28 @@ export default function Settings() {
       <header className="page-top"><h1>Settings</h1></header>
       {me ? (
         <>
-          <Panel title="Your profile" tone="rasp"><ProfileForm key={me.id} me={me} /></Panel>
-          <Panel title="Who can write to you" tone="sky">
+          <Panel title="Your profile" tone="ox"><ProfileForm key={me.id} me={me} /></Panel>
+          <Panel title="Who can write to you" tone="sea">
             {WHO.map(([id, name, line]) => <label key={id} className="tick-row"><input type="radio" name="who" checked={s.whoCanWrite === id} onChange={() => change({ whoCanWrite: id })} /><span><b>{name}</b><small>{line}</small></span></label>)}
             <label className="tick-row"><input type="checkbox" checked={s.tellOpened} onChange={(e) => change({ tellOpened: e.target.checked })} /><span><b>Tell people when I open their letter</b><small>They see that the seal is broken, and when.</small></span></label>
           </Panel>
           {letIn.length > 0 && (
-            <Panel title="People you’ve let in" tone="leaf">
+            <Panel title="People you’ve let in" tone="kelp">
               <p className="fine">They can write to you without asking first. Taking somebody off changes that from now on, and doesn’t touch the letters you have. They won’t be told.</p>
               {letIn.map((u) => <PersonRow key={u.id} user={u} action={<button type="button" className="btn-line" onClick={() => { withdraw(me.id, u.id); toast(u.name.split(' ')[0] + ' will have to ask first now.'); }}>Remove</button>} />)}
             </Panel>
           )}
-          <Panel title="Tell me when" tone="butter">
+          <Panel title="Tell me when" tone="brass">
             {TELL.map(([id, name]) => <label key={id} className="tick-row"><input type="checkbox" checked={s.notify[id]} onChange={(e) => change({ notify: { ...s.notify, [id]: e.target.checked } })} /><span>{name}</span></label>)}
           </Panel>
-          <Panel title="Blocked people" tone="lilac">
+          <Panel title="Blocked people" tone="plum">
             {blocked.map((u) => <PersonRow key={u.id} user={u} action={<button type="button" className="btn-line" onClick={() => unblock(u.id).then(() => toast('Unblocked.'), sorry)}>Unblock</button>} />)}
             {!blocked.length && <p className="fine">Nobody. Long may it last.</p>}
           </Panel>
-          <Panel title="Account" tone="pink"><div className="row"><button type="button" className="btn-line" onClick={() => setDialog('switch')}>Switch account</button><button type="button" className="btn-line" onClick={() => logOut().then(() => navigate('/'))}>Log out</button></div></Panel>
+          <Panel title="Account" tone="rose"><div className="row"><button type="button" className="btn-line" onClick={() => setDialog('switch')}>Switch account</button><button type="button" className="btn-line" onClick={() => logOut().then(() => navigate('/'))}>Log out</button></div></Panel>
         </>
       ) : <Empty as="h1" title="Settings are for members" action={<Link to="/login" className="btn-ink">Log in</Link>}>Log in to change your profile and who can write to you.</Empty>}
-      <Panel title="The demo" tone="leaf">
+      <Panel title="The demo" tone="kelp">
         <p className="fine">Tidings has no server yet. Accounts, letters and pictures live in this browser only, so nobody on another computer can see them.</p>
         <button type="button" className="btn-line warn" onClick={() => setDialog('reset')}>Start the demo again</button>
       </Panel>

@@ -4,12 +4,12 @@
 import { A } from './art';
 
 /**
- * A window onto something: a sheet with a coloured title tab, a thick outline
- * and another sheet showing behind it. `tone` picks the tab's colour.
+ * A panel standing on the page, its title on a strip of dyed cloth. `tone` picks
+ * the dye.
  */
-export function Panel({ title, tone = 'rasp', action, children, className = '', as: Tag = 'section', lace = false, ...rest }) {
+export function Panel({ title, tone = 'ox', action, children, className = '', as: Tag = 'section', ...rest }) {
   return (
-    <Tag className={'panel tone-' + tone + (lace ? ' panel-lace' : '') + ' ' + className} {...rest}>
+    <Tag className={'panel tone-' + tone + ' ' + className} {...rest}>
       {title && <header className="panel-tab"><h2>{title}</h2>{action}</header>}
       <div className="panel-in">{children}</div>
     </Tag>

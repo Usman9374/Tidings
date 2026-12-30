@@ -17,7 +17,7 @@ export default function Drafts() {
   return (
     <div className="page narrow drafts">
       <header className="page-top"><div><h1>Drafts</h1><p>Letters you’ve put aside. Opening one puts it back on your desk.</p></div><button type="button" className="btn-line" onClick={openDesk}>What’s on my desk</button></header>
-      {list.length > 0 && <Panel title={list.length === 1 ? 'One put aside' : list.length + ' put aside'} tone="leaf">{list.map((d) => {
+      {list.length > 0 && <Panel title={list.length === 1 ? 'One put aside' : list.length + ' put aside'} tone="kelp">{list.map((d) => {
         const to = d.to && userOf(d.to);
         return (
           <div key={d.id} className="draft">

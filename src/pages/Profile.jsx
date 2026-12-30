@@ -63,7 +63,7 @@ export default function Profile({ username, tab: raw }) {
         <span className="pro-stamp"><span><Avatar user={user} size={150} /></span></span>
         <div className="pro-words">
           <h1>{user.name}</h1>
-          <p className="pro-at">@{user.username}{user.location ? ' · ' + user.location : ''}{pals && <span className="label label-rasp">Your pen pal</span>}</p>
+          <p className="pro-at">@{user.username}{user.location ? ' · ' + user.location : ''}{pals && <span className="label label-ox">Your pen pal</span>}</p>
           {user.bio && <p className="pro-bio">{user.bio}</p>}
           <div className="pro-acts">
             {mine ? (

@@ -19,7 +19,7 @@ export function PalCard({ id, user, posts, reason, go = null }) {
       <div className="pal-who">
         <Link to={paths.person(user)}><Avatar user={user} size={56} /><span><b>{user.name}</b><small>{user.location || '@' + user.username}</small></span></Link>
         <p>{user.bio}</p>
-        <span className="label label-butter">{reason}</span>
+        <span className="label label-brass">{reason}</span>
         <button type="button" className="btn-ink" onClick={() => (go ? go(user) : writeTo(user))}><Mark name="write" size={17} />Write {firstName(user)} a first letter</button>
         {id && wouldAsk(id, user.id) && <small className="fine">It arrives as a letter request.</small>}
       </div>
@@ -39,7 +39,7 @@ export function Bundle({ entry, i = 0 }) {
         <i className="ribbon" aria-hidden="true" /><img className="ribbon-bow" src="/assets/wall/shared/bow.svg" alt="" />
       </span>
       <span className="bundle-tag"><Avatar user={other} size={44} /><span><b>{other.name}</b><small>{plural(letters.length, 'letter')}</small></span></span>
-      <span className={'label ' + (sealed ? 'label-rasp' : 'label-butter')}>{line}</span>
+      <span className={'label ' + (sealed ? 'label-ox' : 'label-brass')}>{line}</span>
     </Link>
   );
 }
