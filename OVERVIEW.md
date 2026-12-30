@@ -31,17 +31,18 @@ browser, and the people you meet in it are made up.
 
 | Place | What it's for |
 |---|---|
-| **Explore** | The front page. It opens on **the wall**, with tabs for Letters, Postcards, Templates, Pen pals and Tags, and a search box. |
+| **Explore** | The front page. It opens on **the wall**, with a letter and a typewriter above it to start writing, tabs for Templates, Pen pals and Tags, and a search box. |
 | **Letters** | Envelopes to open, letter requests, and a ribbon-tied bundle for each person you write to. |
 | **Profile** | Your picture, your letters on show, your activity, your pen pals, and what you saved. |
 | **Write a letter** | The editor. |
 
-![The wall](docs/screenshots/40-wall.png)
+![The wall](docs/screenshots/40-wall.jpg)
 
-**The wall** is six boards in one long scroll: cork, pegboard, a sticker sheet, purple
-halftone, lilac gingham and a blue notebook. It changes once a day, at midnight UTC.
-Designs people have used, saved and liked count for more, but new and little-seen
-letters always get places, and nothing appears twice.
+**The wall** is a few boards in one long scroll, and the letters on them are large enough to
+look at. It is a different wall every time you open the site: other letters, other people,
+other boards. Nothing appears on it twice. **All**, **Letters**, **Postcards** and
+**Diary pages** choose what is up. The round button beside a letter turns it over where it
+hangs, so you can read the back.
 
 **Click any letter** and it lifts off the board into the middle of the screen. Close it
 and it goes back exactly where it was. **Make this design yours** turns it over onto
@@ -107,7 +108,8 @@ It's a **single-page app**: one web page that swaps its contents without reloadi
 though every place has its own address you can link to.
 
 - **Pages** (`src/pages/`): one file for each place in the table above.
-- **The wall** (`src/wall/`): one file for each of the six boards.
+- **The wall** (`src/wall/`): the boards, the filters, and turning a letter over.
+- **The painted backgrounds** (`src/scenes.js`): one short list. A new picture goes there.
 - **The editor** (`src/studio/`): one "brain" file, `Studio.jsx`, and the screens it draws.
 - **What a letter is** (`src/letter/`): one description of a letter and how it's
   drawn. The editor, the wall and your letters all use it, so they always match.
@@ -121,26 +123,26 @@ though every place has its own address you can link to.
 
 ## The look and feel
 
-There are two rooms. **The desk**, where you write, is vintage and chic: quiet, real
-paper, real ink. It was designed in Claude Design and is treated as finished art.
-**The shop** around it is bright and cheerful:
-polka dots, gingham, lace, a raspberry sign and a butter-yellow button. The wall is six panels,
-each with a surface of its own, with letters on stitched flowers, hearts and clouds. Nothing on
-it overlaps anything else.
+It looks like a stationer's after dark: deep blue-green cloth, marbled paper, oxblood and
+brass. The paper is the one light thing on the page, so the letters stand out. **The desk**,
+where you write, is quiet: real paper and real ink in front of an original painted seabed.
+Nothing overlaps anything else.
 
-**Colours in the shop**
+**Colours around the desk**
 
 | Colour | Hex | Used for |
 |---|---|---|
-| Cream | `#fff7ec` | The dotted paper everything sits on |
-| Raspberry | `#c92f5c` | Main buttons, title bars, the sign |
-| Butter, sky, leaf, lilac | | Smaller things, and each room's cloth |
+| Ground | `#11282f` | The dark cloth everything lies on |
+| Panel | `#193a43` | Cards, dialogs and menus |
+| Paper | `#f4ead6` | Letters, labels, and anything written on |
+| Oxblood | `#a5323b` | Main buttons, title bars, the sign |
+| Brass | `#dfae52` | Write a letter, and small highlights |
 
 **Colours on the desk**
 
 | Colour | Hex | Used for |
 |---|---|---|
-| Desk | `#f3f2f2` | The background: soft paper-white |
+| Desk | a painted seabed | The background, until you pick a colour or picture of your own |
 | Ink | `#201e1d` | Writing and text: a warm near-black |
 | Blue accent | `#0088b0` | The cursor, selected items, ticks |
 | Magenta accent | `#d6006c` | Warnings, like reaching the word limit |
@@ -205,16 +207,17 @@ OVERVIEW.md             the site in plain English
 DOCUMENTATION.md        the complete user and developer guide
 docs/                   the brief, the design canvas, the Word guide, screenshots
 vercel.json             sends every address to the app, so links open directly
-tests/store.test.js     the rules of the data layer (npm test)
-tools/textures/         the scripts that made the wall's textures; not needed to build
+tests/                  the rules of the data layer and the wall (npm test)
+tools/textures/         the scripts that made the dark textures and the painted scenes,
+                        and cleaned up the cut-outs; not needed to build
 src/
   main.jsx              mounts the app, pulls in the stylesheets and the chrome fonts
   app/                  App (routes, the clock), router, Shell (navigation),
                         ui (dialogs, toasts, "join to…"), desk (opening the editor on a letter)
-  pages/                Explore (the front page), Letters, Profile, Drafts, Settings,
-                        Welcome, and Write (the editor's two pages)
-  wall/                 the six boards: a file each, their shared parts, hang.js (which
-                        letter goes where), assets.js (every picture they use)
+  pages/                Explore (the front page), WayIn (the letter and typewriter at the
+                        top of it), Letters, Profile, Drafts, Settings, Welcome, and Write (the editor's two pages)
+  wall/                 the wall: Wall.jsx (which boards, the filters), boards.jsx (the
+                        boards), parts.jsx (a letter on one, and turning it over)
   social/               LetterView + EnvelopeView, Held (a letter picked up off the page),
                         reader, tiles, pen pals, news, share, sign-up, small pieces (bits.jsx)
   ui/                   the shop's shared pieces: panels, pins, icons, drawn art
@@ -224,15 +227,16 @@ src/
                         generic.js — a design with somebody's words taken out
   store/                db.js (the records), session, accounts, posts, mail, templates,
                         saves, drafts, activity, search, media (pictures), live (hooks),
-                        wall (today's order), uses, penpals, permits (who may write to whom)
+                        wall (what is up this visit), uses, penpals, permits (who may write to whom)
   store/demo/           the demo's people, letters and replies
   components/           ImageSlot, Menu, Transformable, ColorWheel, Postmark, ErrorBoundary
   data.js               the design tables: papers, cut-outs, envelopes, machines, backdrops
+  scenes.js             the list of painted backgrounds; add a picture here
   assets.js fonts.js fontFaces.js motion.js flourish.js
   styles/               tokens.css, app.css (the editor), shop.css (the look), frame.css,
                         pages.css, rooms.css, held.css; the boards' own is wall/wall.css
 public/                 the picture library, served as-is; assets/avatars/ are crops of it,
-                        assets/wall/ is original art for the boards
+                        assets/wall/ and assets/scenes/ are original art for the site
 ```
 
 ---

@@ -81,7 +81,7 @@ a.btn-line:hover, .btn-line:hover { background: var(--brass); color: var(--night
 .btn-quiet { min-height: 40px; padding: 8px 12px; border-color: transparent; background: none; box-shadow: none; font-weight: 600; color: var(--ink-2); }
 a.btn-quiet:hover, .btn-quiet:hover { color: var(--ink); background: var(--wash); }
 .btn-warn { background: #b3261e; }
-.warn { color: #ff9d8c !important; }
+.warn { color: #ffb0a2 !important; }
 .icon-btn, .cross { position: relative; display: inline-grid; place-items: center; min-width: 42px; height: 42px; padding: 0; border: 2px solid transparent; border-radius: 12px; background: none; color: var(--ink-2); cursor: pointer; transition: background-color 140ms ease, transform 140ms ease; }
 .icon-btn:hover, .cross:hover, .icon-btn[aria-expanded="true"] { background: var(--wash); color: var(--ink); }
 .icon-btn:active, .cross:active { transform: scale(.92); }
@@ -259,7 +259,7 @@ select.field { appearance: none; background-image: url("data:image/svg+xml,%3Csv
 .choice { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .choice-obj, .choice-tilt { position: relative; display: block; }
 .choice-obj { perspective: 1000px; }
-.choice img { display: block; width: var(--w); height: auto; box-shadow: 0 22px 30px rgba(0, 8, 12, .42), 0 3px 6px rgba(0, 8, 12, .4); }
+.choice img { display: block; width: var(--w); height: auto; aspect-ratio: 1 / var(--tall); box-shadow: 0 22px 30px rgba(0, 8, 12, .42), 0 3px 6px rgba(0, 8, 12, .4); }
 .choice img.cut { box-shadow: none; filter: drop-shadow(0 18px 16px rgba(0, 8, 12, .5)) drop-shadow(0 3px 4px rgba(0, 8, 12, .4)); }
 /* what it is for, on a luggage label */
 .choice-name { padding: 10px 18px 11px; border: 2px solid #071519; border-radius: 10px; background: #f4ead6; box-shadow: 0 3px 0 #071519; color: #1c1512; font: 700 16px/1.1 var(--font-ui); white-space: nowrap; transition: background-color 150ms ease, transform 130ms ease, box-shadow 130ms ease; }

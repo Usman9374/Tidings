@@ -29,16 +29,17 @@ OVERVIEW.md             the site in plain English
 DOCUMENTATION.md        the complete user and developer guide
 docs/                   the brief, the design canvas, the Word guide, screenshots
 vercel.json             sends every address to the app, so links open directly
-tests/store.test.js     the rules of the data layer (npm test)
-tools/textures/         the scripts that made the wall's textures; not needed to build
+tests/                  the rules of the data layer and the wall (npm test)
+tools/textures/         the scripts that made the dark textures and the painted scenes,
+                        and cleaned up the cut-outs; not needed to build
 src/
   main.jsx              mounts the app, pulls in the stylesheets and the chrome fonts
   app/                  App (routes, the clock), router, Shell (navigation),
                         ui (dialogs, toasts, "join to…"), desk (opening the editor on a letter)
-  pages/                Explore (the front page), Letters, Profile, Drafts, Settings,
-                        Welcome, and Write (the editor's two pages)
-  wall/                 the six boards: a file each, their shared parts, hang.js (which
-                        letter goes where), assets.js (every picture they use)
+  pages/                Explore (the front page), WayIn (the letter and typewriter at the
+                        top of it), Letters, Profile, Drafts, Settings, Welcome, and Write (the editor's two pages)
+  wall/                 the wall: Wall.jsx (which boards, the filters), boards.jsx (the
+                        boards), parts.jsx (a letter on one, and turning it over)
   social/               LetterView + EnvelopeView, Held (a letter picked up off the page),
                         reader, tiles, pen pals, news, share, sign-up, small pieces (bits.jsx)
   ui/                   the shop's shared pieces: panels, pins, icons, drawn art
@@ -48,15 +49,16 @@ src/
                         generic.js — a design with somebody's words taken out
   store/                db.js (the records), session, accounts, posts, mail, templates,
                         saves, drafts, activity, search, media (pictures), live (hooks),
-                        wall (today's order), uses, penpals, permits (who may write to whom)
+                        wall (what is up this visit), uses, penpals, permits (who may write to whom)
   store/demo/           the demo's people, letters and replies
   components/           ImageSlot, Menu, Transformable, ColorWheel, Postmark, ErrorBoundary
   data.js               the design tables: papers, cut-outs, envelopes, machines, backdrops
+  scenes.js             the list of painted backgrounds; add a picture here
   assets.js fonts.js fontFaces.js motion.js flourish.js
   styles/               tokens.css, app.css (the editor), shop.css (the look), frame.css,
                         pages.css, rooms.css, held.css; the boards' own is wall/wall.css
 public/                 the picture library, served as-is; assets/avatars/ are crops of it,
-                        assets/wall/ is original art for the boards
+                        assets/wall/ and assets/scenes/ are original art for the site
 ```
 
 The picture library is served from `public/` rather than imported: ~230 files,
@@ -96,25 +98,40 @@ counts, "liked by", "more from", the separate Templates and Activity pages, and 
 messages between letters. Old addresses still work: `/explore` goes to `/`,
 `/templates` to its tab, `/activity` to the section on your profile.
 
-**The wall** (`src/wall/`) is the front page: six panels in one scroll. Each is rows of
-cells (`Cell` in `parts.jsx`), and everything on it has a cell to itself, so nothing can lie
-over anything else at any width. Panels fit the room they have (container queries), not the
-screen. Letters lie straight on the cork or on cut-out shapes (`shapes.jsx`). While the page
-is scrolling nothing on it moves of its own accord (`data-scrolling` in `motion.js`), and
-panels further down are filled in one at a time while the page is at rest.
+**The way in** (`pages/WayIn.jsx`) is the top of the front page: a letter and a typewriter in a
+painted scene, each a button into the editor. The scene also lies behind the editor until a
+writer picks a desk of their own. `src/scenes.js` is the only list of scenes; one is chosen
+per visit.
 
-**The frame** is polka-dot paper with a panel of pink gingham down the left, edged in lace.
-Each room has a cloth of its own (`look-…` in `frame.css`). The panel closes and stays closed
-(`tidings.panel` in localStorage); its sign and buttons then sit along the top of the page and
-scroll away with it.
+**The wall** (`src/wall/`) is below it: boards in one scroll, a cork board, a washing line, a
+seabed, an album and a letter to flick through. Letters are laid in rows that fill the width, so
+they are as large as the room allows and nothing lies over anything else at any width. Boards
+fit the room they have (container queries), not the screen. Nothing on the wall moves because
+the page is scrolling.
 
-**What is up today** (`store/wall.js`). The day turns at 00:00 UTC. The order is worked
-out from what had happened by then and written down in `walls`, so it holds still until
-the next one, and the same records always give the same wall. Making a design yours counts
-most, then saves, comments and likes, each fading by half in a fortnight. Designs shown in
-the last week are held back, a maker normally has at most three, and new or little-seen work has
-places kept for it. When there isn't enough it falls back to letters not shown lately, then
-templates, then fewer pieces, and never repeats one. What the demo people did is not counted.
+**Filters.** All, Letters, Postcards and Diary pages (`/?show=letters` and so on), on the wall
+and on search results. A filtered wall uses every public post of that kind. The old tabs'
+addresses, `/?tab=letters` and `/?tab=postcards`, open the wall with that filter on.
+
+**Turning over.** Every letter on the wall has a button that turns it over where it hangs, and
+the same one is under an opened letter. Stickers and photos belong to one side
+(`side: 'back'`; none means the front, as in every letter stored before). A postcard's other
+side is its address. A bare back says "Nothing on the back".
+
+**The frame** is dark: bookcloth, marbled endpaper, oxblood and brass, with paper the only
+light thing on the page. Colours are named in `shop.css` by what they are for (ground, panel,
+well, ink, paper). The panel on the left closes and stays closed (`tidings.panel` in
+localStorage); its sign and buttons then sit along the top and scroll away with the page.
+
+**What is up** (`store/wall.js`). Once a day, at 00:00 UTC, designs are put in order. Making a
+design yours counts most, then saves, comments and likes, each fading by half in a fortnight;
+new and little-seen work has places kept for it. Then every visit draws a wall of its own from
+that order and everything else public: other letters, other people, other boards. It holds still
+until the site is opened again, and nothing appears on it twice. What the demo people did is not
+counted as interest.
+
+**Demo data** has a version (`tidings.demo`, now 2). A browser that already has the demo gets the
+new letters and the written backs added; letters people made are never changed.
 
 **Make it yours** (`letter/generic.js`). `asDesign()` copies a letter whole (paper, hand,
 colours, cut-outs, envelope, seal, stamp, positions) and swaps each paragraph for plain words
@@ -141,21 +158,24 @@ Two things learnt the hard way: a `filter` on something tilted softens or drops 
 writing, so shadows sit on the paper and not on the letter; and a board must be
 `overflow: clip`, since a hidden one can still be scrolled inside its own frame.
 
-**Checked** in Chrome on 29 December 2026:
+**Checked** in Chrome on 30 December 2026, except the rows marked with an earlier date:
 
 | | |
 |---|---|
-| Data layer | 24 tests pass |
-| A browser used with the version before, then opened with this one | all 1,023 records and the picture kept; who may write to whom the same for all 306 pairs; draft and session kept |
-| Every letter on the wall | opens and goes back to the same spot, on a desktop and a phone |
-| Journeys | request, accept, decline, reply, pen pals only, dated letters, joining, settings, old addresses, keyboard, Back and Forward |
-| Scrolling the wall | 60 fps on a desktop; 59–60 at phone size with the processor slowed four times |
-| Picking a letter up | 55–60 fps; the very first one drops a frame or two |
+| Data layer and wall | 29 tests pass |
+| A browser used with the version before, then opened with this one (29 December) | all 1,023 records and the picture kept; who may write to whom the same for all 306 pairs; draft and session kept |
+| Forty walls at ten widths, 320 to 1920 | no letter over another, nothing cut off or running off the side |
+| Every letter's words | fit their paper, on both sides |
+| Journeys, on a phone and a desktop | write and post, send, postcard, diary, typewriter, filters, old addresses, search, using a design, commenting, replying, drafts, joining, logging in |
+| Other journeys (29 December) | request, accept, decline, pen pals only, dated letters, settings, keyboard, Back and Forward |
+| Scrolling the wall, turning a letter over | 60 fps on a desktop, and at phone size with the processor slowed four times |
+| Picking a letter up | 57–60 fps; the very first one drops a few frames |
 | Layout shift | 0.0015 on a desktop, 0 on a phone |
-| Memory | level at 6 MB from the 15th letter opened to the 45th |
-| 18 pages at two sizes | names, contrast, headings, touch sizes, nothing running off the side |
+| Memory (29 December) | level at 6 MB from the 15th letter opened to the 45th |
+| 19 pages at ten widths | nothing overlapping, cut off or running off the side; no errors |
 
-Not tested: Safari, Firefox, and a real phone.
+The wall, an opened letter, a profile and the editor were also looked at in Safari's engine
+(WebKit on macOS). Not tested: Firefox, and a real phone.
 
 ## The social platform (27 December 2026)
 

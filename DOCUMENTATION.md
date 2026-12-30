@@ -6,7 +6,7 @@ stickers and a photograph, and seal it in an envelope for your reader to open.
 **Live app:** https://tidings-letters.vercel.app
 **Code:** https://github.com/Usman9374/Tidings
 
-![The writing desk](docs/screenshots/00-hero.png)
+![The writing desk](docs/screenshots/00-hero.jpg)
 
 ### Before you start
 
@@ -105,6 +105,7 @@ It is **not** a word processor, not a mail client, and not a team tool.
 **Tidings opens with a sample letter already in it** — a note to "Amal" signed
 "Rae", with a P.S. on the back, three stickers and a polaroid. Nothing is blank
 when you arrive, which is why the counter already reads `93 / 700`.
+On a phone the sample is shorter, so that it fits its paper.
 
 To start your own letter, click the paper, select it all with **Ctrl+A**
 (**Cmd+A** on a Mac) and type over it. That clears the front. The back still has
@@ -153,7 +154,7 @@ Browser Back and Forward walk the screens too.
 
 ## 5. Screen 1 — where you start
 
-![The start screen](docs/screenshots/01-start.png)
+![The start screen](docs/screenshots/01-start.jpg)
 
 Two things rest on the desk.
 
@@ -166,7 +167,7 @@ Two things rest on the desk.
 
 ## 6. Screen 2 — what you write on
 
-![Choosing a diary, letter or postcard](docs/screenshots/02-choose.png)
+![Choosing a diary, letter or postcard](docs/screenshots/02-choose.jpg)
 
 Three objects, and each one is a picture of the paper you'll actually get.
 
@@ -189,7 +190,7 @@ and photograph carry across.
 This is the screen you will spend your time on: the paper in the middle, six
 drawers and a row of words along the bottom.
 
-![Writing a letter](docs/screenshots/03-desk-letter.png)
+![Writing a letter](docs/screenshots/03-desk-letter.jpg)
 
 ### Clicking and typing
 
@@ -214,7 +215,7 @@ written is deleted.
 over**. (Because the sample letter has a P.S. on its back, it reads "Turn over"
 from the moment you arrive.)
 
-![The back of the sheet](docs/screenshots/03b-letter-back.png)
+![The back of the sheet](docs/screenshots/03b-letter-back.jpg)
 
 ### More than one sheet
 
@@ -223,7 +224,7 @@ more than one, a pager appears in the top-right: `‹ Sheet 2 of 2 ›`. It stay
 with you through the envelope and send screens, so your reader can turn the
 pages too.
 
-![Two sheets, with the pager in the header](docs/screenshots/19-two-sheets.png)
+![Two sheets, with the pager in the header](docs/screenshots/19-two-sheets.jpg)
 
 If your writing runs off the bottom of the sheet, a new button appears in the
 toolbar: **Sheet full — add another**. It isn't triggered by the word count —
@@ -237,7 +238,7 @@ small card it shows up much sooner.
 
 ### The diary
 
-![A diary spread](docs/screenshots/04-desk-diary.png)
+![A diary spread](docs/screenshots/04-desk-diary.jpg)
 
 Six of the nine books — dot grid, dot grid ruled, lined, cream ruled, vintage
 and green book — are open notebooks, and your writing flows across both pages as
@@ -250,7 +251,7 @@ One small thing changes for a diary: the **Paper** drawer is called **Book**.
 
 ### The postcard
 
-![A postcard](docs/screenshots/05-desk-postcard.png)
+![A postcard](docs/screenshots/05-desk-postcard.jpg)
 
 A postcard is split down the middle: you write on the left, and the right has
 three address lines you can click into and type on (60 characters each).
@@ -266,7 +267,7 @@ press Escape, or click away.
 
 ### Paper
 
-![The Paper menu](docs/screenshots/06-menu-paper.png)
+![The Paper menu](docs/screenshots/06-menu-paper.jpg)
 
 Every paper in the drawer is a photograph. Pick one and your writing re-flows
 onto it at that paper's own size, on that paper's own rules.
@@ -274,11 +275,11 @@ onto it at that paper's own size, on that paper's own rules.
 The list changes with what you're writing: **18** letter papers, **9** diary
 books, **11** postcards.
 
-![The Book menu, for a diary](docs/screenshots/07-menu-book.png)
+![The Book menu, for a diary](docs/screenshots/07-menu-book.jpg)
 
 ### Font
 
-![The Font menu](docs/screenshots/08-menu-font.png)
+![The Font menu](docs/screenshots/08-menu-font.jpg)
 
 **40 fonts**, in five groups, each previewed in itself:
 
@@ -300,7 +301,7 @@ a moment later, once that font's files have loaded.
 
 ### Format
 
-![The Format menu](docs/screenshots/09-menu-format.png)
+![The Format menu](docs/screenshots/09-menu-format.jpg)
 
 Eight letter skeletons to start from:
 
@@ -313,7 +314,7 @@ application letter · cover letter · job acceptance letter · get well letter
 
 ### Stickers
 
-![The sticker tray](docs/screenshots/10-menu-stickers-foil.png)
+![The sticker tray](docs/screenshots/10-menu-stickers-foil.jpg)
 
 **115 cut-outs** in seven trays. Click a tray to open it, click a cut-out to put
 it on the paper.
@@ -328,9 +329,9 @@ it on the paper.
 | Charms | 27 |
 | Paper things | 4 |
 
-![Charms](docs/screenshots/11-menu-stickers-charms.png)
+![Charms](docs/screenshots/11-menu-stickers-charms.jpg)
 
-![Wax seals](docs/screenshots/12-menu-stickers-seals.png)
+![Wax seals](docs/screenshots/12-menu-stickers-seals.jpg)
 
 There is no limit on how many you can add, and you can add the same one more
 than once. Each new sticker lands near the middle of the sheet at a small random
@@ -342,17 +343,17 @@ two looks:
 - **Drop shadow** — the cut-out casts a soft shadow in its own shape
 - **White outline** — a white edge around the cut-out, like a die-cut sticker
 
-![Stickers in white outline mode](docs/screenshots/38-sticker-outline.png)
+![Stickers in white outline mode](docs/screenshots/38-sticker-outline.jpg)
 
 ### Photo
 
-![The Photo menu](docs/screenshots/13-menu-photo.png)
+![The Photo menu](docs/screenshots/13-menu-photo.jpg)
 
 Adds an empty polaroid frame in **Square**, **Portrait** or **Landscape**. Like
 stickers, there is no limit — but every new frame lands in the same spot, so add
 one, move it, then add the next.
 
-![A polaroid on the paper](docs/screenshots/16-photo-added.png)
+![A polaroid on the paper](docs/screenshots/16-photo-added.jpg)
 
 Click the empty frame to pick a picture, or drag one onto it from your desktop.
 Type under it for a caption (30 characters). Once it holds a picture, clicking
@@ -361,7 +362,7 @@ a new picture straight on top.
 
 ### Sign it
 
-![The signature slot](docs/screenshots/17-signature.png)
+![The signature slot](docs/screenshots/17-signature.jpg)
 
 **Sign it** puts a slot in the bottom-right corner of the sheet. Click it or
 drop a picture on it. It sits on the paper in multiply blend, so a signature
@@ -372,7 +373,7 @@ brings the same signature back. The signature can't be moved, turned or resized.
 
 ### Desk
 
-![The Desk menu](docs/screenshots/14-menu-desk.png)
+![The Desk menu](docs/screenshots/14-menu-desk.jpg)
 
 Four ways to change what your paper is lying on:
 
@@ -383,13 +384,13 @@ Four ways to change what your paper is lying on:
    you the size you offered; a file that isn't a picture is refused the same way.
 4. **Custom colour** — a colour wheel with a brightness slider
 
-![A backdrop behind the sheet](docs/screenshots/18-backdrop.png)
+![A backdrop behind the sheet](docs/screenshots/18-backdrop.jpg)
 
-![The colour wheel, at the bottom of the Desk drawer](docs/screenshots/20-colour-wheel.png)
+![The colour wheel, at the bottom of the Desk drawer](docs/screenshots/20-colour-wheel.jpg)
 
 The app works out how dark the picture is and switches its own text between dark
 and light so it stays readable. Over a picture, the line of advice under the
-paper gets a pale rounded panel behind it so it doesn't disappear into the
+paper gets a rounded panel behind it so it doesn't disappear into the
 background.
 
 The desk you choose belongs to the writing screens. Go back to the chooser or
@@ -407,7 +408,7 @@ app.
 
 Click a sticker or a photograph on the paper to select it.
 
-![A selected sticker](docs/screenshots/15-sticker-selected.png)
+![A selected sticker](docs/screenshots/15-sticker-selected.jpg)
 
 | Handle | What it does |
 |---|---|
@@ -429,13 +430,13 @@ turn knob within three degrees of upright snaps it exactly upright.
 
 ## 10. Screen 4 — the envelope
 
-![The envelope screen](docs/screenshots/21-envelope.png)
+![The envelope screen](docs/screenshots/21-envelope.jpg)
 
 Letters and postcards get this screen. Diaries skip it — a diary isn't posted.
 
 ### Choosing an envelope
 
-![The Envelope menu](docs/screenshots/22-menu-envelope.png)
+![The Envelope menu](docs/screenshots/22-menu-envelope.jpg)
 
 Ten envelopes, plus **No envelope** at the top of the list.
 
@@ -452,17 +453,17 @@ Ten envelopes, plus **No envelope** at the top of the list.
 | Pink floral | A pink floral envelope | No |
 | Pink | A pink envelope | No |
 
-![The burgundy envelope](docs/screenshots/23-envelope-burgundy.png)
+![The burgundy envelope](docs/screenshots/23-envelope-burgundy.jpg)
 
 Picking **No envelope** leaves the letter without one: this screen shows just
 the card, and the send screen shows the letter straight away with nothing to
 open. The whole envelope row disappears and so does the Seal drawer.
 
-![No envelope](docs/screenshots/27-no-envelope.png)
+![No envelope](docs/screenshots/27-no-envelope.jpg)
 
 ### Addressing it
 
-![An addressed envelope](docs/screenshots/26-envelope-addressed.png)
+![An addressed envelope](docs/screenshots/26-envelope-addressed.jpg)
 
 Three of the ten — **Plain**, **Cream** and **Burgundy & gold** — have a **To**
 block you can type in. Three lines, 40 characters each, written in the same hand
@@ -475,14 +476,14 @@ and it's still there.
 
 ### The seal
 
-![The Seal menu](docs/screenshots/25-menu-seal.png)
+![The Seal menu](docs/screenshots/25-menu-seal.jpg)
 
 Eighteen wax seals — roses, a moon, a moth, a boot, a saturn, a crown — plus **No
 seal** as the last tile.
 
 ### Colour, stamp and country
 
-![The plain envelope, with its colour row](docs/screenshots/24-envelope-plain.png)
+![The plain envelope, with its colour row](docs/screenshots/24-envelope-plain.jpg)
 
 The row above the toolbar carries:
 
@@ -504,7 +505,7 @@ screen to look before you send. Sending it to somebody tucks the letter into its
 envelope, presses the seal, cancels the stamp with a postmark and posts it off; it
 drifts down as they will find it.
 
-![The envelope, before you click it](docs/screenshots/28b-send-sealed-clean.png)
+![The envelope, before you click it](docs/screenshots/28b-send-sealed-clean.jpg)
 
 The envelope sits there with its stamp, its postmark and its wax seal, and a
 line underneath says *Click the envelope to open it.* It leans gently toward
@@ -512,14 +513,14 @@ your pointer, as a letter held up to the light does. (A postal mark chosen in
 place of a stamp — the ink postmark, airmail and the like — is not franked
 again.)
 
-![After clicking: the letter appears](docs/screenshots/29b-send-opened-clean.png)
+![After clicking: the letter appears](docs/screenshots/29b-send-opened-clean.jpg)
 
 The seal cracks in two and the letter is drawn up out of the envelope; the
 writing inks itself in and the stickers are pressed back on. If you wrote on the
 back, a line appears: *There is more on the back — click the sheet to turn it
 over.*
 
-![The back of the letter](docs/screenshots/30-send-back.png)
+![The back of the letter](docs/screenshots/30-send-back.jpg)
 
 Along the bottom before sending: **Keep writing**, **Seal it again** (once it's open),
 and **Finish**. After sending: **Write another letter** and **See it in your letters**.
@@ -528,7 +529,7 @@ and **Finish**. After sending: **Write another letter** and **See it in your let
 
 ## 12. Screens 6 and 7 — the typewriter
 
-![The typewriter](docs/screenshots/31-typewriter.png)
+![The typewriter](docs/screenshots/31-typewriter.jpg)
 
 A sheet is wound into the platen, and the machine covers the sheet's bottom
 edge so the paper looks fed out of the roller. Type, and the words appear on the
@@ -536,7 +537,7 @@ paper.
 
 ### The keys light up
 
-![A key lighting up](docs/screenshots/35-typewriter-key.png)
+![A key lighting up](docs/screenshots/35-typewriter-key.jpg)
 
 Every machine's keyboard was measured off its own photograph, so the key that
 lights is the real key on that real machine.
@@ -548,16 +549,16 @@ swapped. Keys that don't light still type perfectly normally.
 
 ### Machine
 
-![The Machine menu](docs/screenshots/32-menu-machine.png)
+![The Machine menu](docs/screenshots/32-menu-machine.jpg)
 
 Seven machines: the burgundy · the olympia · the studio olympia · the underwood ·
 the portable · the antique · the omont
 
-![The studio olympia](docs/screenshots/33-typewriter-studio.png)
+![The studio olympia](docs/screenshots/33-typewriter-studio.jpg)
 
 ### Sheet
 
-![The Sheet menu](docs/screenshots/34-menu-sheet.png)
+![The Sheet menu](docs/screenshots/34-menu-sheet.jpg)
 
 What's wound into the platen: **Cream**, **Ivory**, **Star paper** or **Kraft**.
 The sheet is cropped to that machine's own paper shape, so the same cream page
@@ -572,7 +573,7 @@ longer. If the file can't be read at all, the word says so for a moment.
 
 ### Screen 7 — the typed page
 
-![The typed page](docs/screenshots/36-typed-page.png)
+![The typed page](docs/screenshots/36-typed-page.jpg)
 
 The page on its own, without the machine.
 
@@ -603,8 +604,8 @@ clears them. The browser asks before you leave only if it has refused to save so
 **Links only open here.** A link to a post is a real address, but the post is only in
 your browser, so it won't open on somebody else's computer until there is a server.
 
-**Today's wall only knows this browser.** It changes at midnight UTC for everybody, but it
-ranks what this browser has seen, so two people can have different walls until there is a server.
+**The wall only knows this browser.** It is drawn from the letters stored here, so nobody
+else's new letters appear on it until there is a server.
 
 **Logging in isn't real security.** Passwords are hashed, but everything is on your own
 device. Don't use a password you use anywhere else.
@@ -626,7 +627,7 @@ or narrower. Writing never gets smaller than 11 pixels, though, so a landscape
 sheet on a phone holds fewer words — the sample letter's end is hidden there
 until you write your own. A laptop or desktop window shows it all as designed.
 
-![A short window, with the step trail hidden](docs/screenshots/37-short-window.png)
+![A short window, with the step trail hidden](docs/screenshots/37-short-window.jpg)
 
 **Moving objects needs a mouse or a finger.** Everything else works from the
 keyboard — including opening the reader's envelope, turning their sheet over,
@@ -790,7 +791,7 @@ Then open http://localhost:5173.
 | `npm run dev` | Dev server with hot reload |
 | `npm run build` | Static build into `dist/` |
 | `npm run preview` | Serves the built `dist/` |
-| `npm test` | The data layer's tests: accounts, privacy, delivery, requests, pen pals, the daily wall, designs, templates, search |
+| `npm test` | The data layer's tests: accounts, privacy, delivery, requests, pen pals, the wall and its filters, designs, templates, search |
 
 ### How the code is laid out
 
@@ -799,16 +800,17 @@ OVERVIEW.md             the site in plain English
 DOCUMENTATION.md        the complete user and developer guide
 docs/                   the brief, the design canvas, the Word guide, screenshots
 vercel.json             sends every address to the app, so links open directly
-tests/store.test.js     the rules of the data layer (npm test)
-tools/textures/         the scripts that made the wall's textures; not needed to build
+tests/                  the rules of the data layer and the wall (npm test)
+tools/textures/         the scripts that made the dark textures and the painted scenes,
+                        and cleaned up the cut-outs; not needed to build
 src/
   main.jsx              mounts the app, pulls in the stylesheets and the chrome fonts
   app/                  App (routes, the clock), router, Shell (navigation),
                         ui (dialogs, toasts, "join to…"), desk (opening the editor on a letter)
-  pages/                Explore (the front page), Letters, Profile, Drafts, Settings,
-                        Welcome, and Write (the editor's two pages)
-  wall/                 the six boards: a file each, their shared parts, hang.js (which
-                        letter goes where), assets.js (every picture they use)
+  pages/                Explore (the front page), WayIn (the letter and typewriter at the
+                        top of it), Letters, Profile, Drafts, Settings, Welcome, and Write (the editor's two pages)
+  wall/                 the wall: Wall.jsx (which boards, the filters), boards.jsx (the
+                        boards), parts.jsx (a letter on one, and turning it over)
   social/               LetterView + EnvelopeView, Held (a letter picked up off the page),
                         reader, tiles, pen pals, news, share, sign-up, small pieces (bits.jsx)
   ui/                   the shop's shared pieces: panels, pins, icons, drawn art
@@ -818,15 +820,16 @@ src/
                         generic.js — a design with somebody's words taken out
   store/                db.js (the records), session, accounts, posts, mail, templates,
                         saves, drafts, activity, search, media (pictures), live (hooks),
-                        wall (today's order), uses, penpals, permits (who may write to whom)
+                        wall (what is up this visit), uses, penpals, permits (who may write to whom)
   store/demo/           the demo's people, letters and replies
   components/           ImageSlot, Menu, Transformable, ColorWheel, Postmark, ErrorBoundary
   data.js               the design tables: papers, cut-outs, envelopes, machines, backdrops
+  scenes.js             the list of painted backgrounds; add a picture here
   assets.js fonts.js fontFaces.js motion.js flourish.js
   styles/               tokens.css, app.css (the editor), shop.css (the look), frame.css,
                         pages.css, rooms.css, held.css; the boards' own is wall/wall.css
 public/                 the picture library, served as-is; assets/avatars/ are crops of it,
-                        assets/wall/ is original art for the boards
+                        assets/wall/ and assets/scenes/ are original art for the site
 ```
 
 ### All the editor's state lives in Studio.jsx
@@ -1044,7 +1047,7 @@ works.
 
 ## 21. Everything around the editor
 
-![The wall](docs/screenshots/40-wall.png)
+![The wall](docs/screenshots/40-wall.jpg)
 
 ### Getting in
 
@@ -1056,7 +1059,7 @@ join, and then the thing you were doing carries on. A letter you had started com
 few people you might like to write to. A username is 3 to 20 letters, numbers, dots or
 underscores, and starts with a letter. A welcome letter arrives straight away.
 
-![Signing up](docs/screenshots/49-signup.png)
+![Signing up](docs/screenshots/49-signup.jpg)
 
 **The demo accounts.** Click your name (or use the log-in page), then **Switch account**,
 to step into any of sixteen made-up people. Each tab remembers who it is, so two tabs can
@@ -1067,24 +1070,29 @@ be two people writing to each other, live.
 The panel on the left can be closed with its cross, and stays closed until you press the three
 lines at the top.
 
-The front page is six boards in one long scroll: cork, pegboard, a sticker sheet, purple
-halftone, lilac gingham and a blue notebook. Every letter on them is real and can be
-picked up.
+At the top are a letter and a typewriter. Click either one to start writing.
 
-![The pegboard](docs/screenshots/41-wall-pegboard.png)
+Below them is the wall: a few boards in one long scroll, with letters, postcards, diary pages
+and notes. Every one of them is real and can be picked up.
 
-It changes once a day, at midnight UTC, and holds still in between. Designs people have
-made their own count most, then saves, comments and likes, with recent interest worth
-more. What was up in the last week steps aside, nobody has the wall to themselves, and new
-and little-seen letters always have places. The same design never appears twice.
+![Letters on the line](docs/screenshots/41-wall-line.jpg)
+
+It is a different wall every time you open the site: other letters, other people, other
+boards. It holds still while you are on it. Designs people have made their own, saved or liked
+have a better chance of being up, new letters always have places, and nothing appears twice.
+
+**All**, **Letters**, **Postcards** and **Diary pages** choose what the wall shows.
+
+**Turn a letter over** with the round button beside its name. It turns where it hangs: the back
+of a letter shows its writing, or that there is nothing on it, and a postcard shows its address.
 
 **Leave a note**, on the cork board, pins up a few handwritten lines of your own.
 
-![The halftone board](docs/screenshots/41b-wall-halftone.png)
+![Flick through](docs/screenshots/41b-wall-flick-through.jpg)
 
 ### Picking a letter up
 
-![A letter in your hands](docs/screenshots/47-letter.png)
+![A letter in your hands](docs/screenshots/47-letter.jpg)
 
 Click a letter and it lifts off the board into the middle of the screen, with its maker
 above it. Turn it over, page through it, or read it as **Plain text**. Below are **like**,
@@ -1098,19 +1106,18 @@ Whatever was on your desk goes to **Drafts**.
 
 ### Explore
 
-The tabs along the top are **The wall**, **Letters**, **Postcards**, **Templates**,
-**Pen pals** and **Tags**. Search as you type, across names, usernames, captions, the words
+The tabs along the top are **The wall**, **Templates**, **Pen pals** and **Tags**. Search as you type, across names, usernames, captions, the words
 of public letters, kinds of paper, templates and #tags. Capitals and accents don't matter.
 Press **/** anywhere to search.
 
 **Templates** can be browsed by occasion, popular or new. Using one puts a copy on your
 desk; the original never changes, and its maker sees that it was used.
 
-![Templates](docs/screenshots/46-templates.png)
+![Templates](docs/screenshots/46-templates.jpg)
 
 ### Finishing a letter
 
-![What becomes of it](docs/screenshots/44-finish.png)
+![What becomes of it](docs/screenshots/44-finish.jpg)
 
 | Choice | Who can read it |
 |---|---|
@@ -1125,7 +1132,7 @@ nothing before then.
 
 ### Pen pals
 
-![Finding a pen pal](docs/screenshots/52-penpals.png)
+![Finding a pen pal](docs/screenshots/52-penpals.jpg)
 
 **Pen pals** in Explore suggests people by what you have in common, with a few of their
 letters to read. **Write a first letter** starts one to them.
@@ -1150,27 +1157,27 @@ list, because following used to let them in.
 
 ### Letters
 
-![Letters](docs/screenshots/42-letters.png)
+![Letters](docs/screenshots/42-letters.jpg)
 
 Sealed letters wait in **To open**, and requests have a tray of their own. Everybody you
 write to has a bundle of envelopes tied with ribbon. Breaking the seal is the same one the
 editor shows its writer. After that you can turn the letter over, **Keep it** on your shelf,
 read its **Plain text**, or **Write back**, which opens the editor already addressed.
 
-![Every letter between two people](docs/screenshots/43-history.png)
+![Every letter between two people](docs/screenshots/43-history.jpg)
 
 Open a bundle and every letter between you is laid out on a string, the latest on top, with
 **New letter** above them and **Reply** on each of theirs.
 
 ### Profile, activity and saving
 
-![A profile](docs/screenshots/45-profile.png)
+![A profile](docs/screenshots/45-profile.jpg)
 
 A profile shows somebody's letters, postcards and templates, with their usual paper and hand
 on a library card. Your own has three more tabs that nobody else can see: **Activity**,
 **Pen pals** and **Saved**, which can be sorted into collections.
 
-![Activity](docs/screenshots/48-activity.png)
+![Activity](docs/screenshots/48-activity.jpg)
 
 Activity puts letters you haven't read first, then gathers alike things together ("Inês,
 Lucía and 10 others liked your letter"). From a letter or profile's **⋯** menu you can report
@@ -1178,7 +1185,7 @@ or block; blocking hides each of you from the other everywhere.
 
 ### On a phone
 
-![The wall on a phone](docs/screenshots/50-phone-wall.png)
+![The wall on a phone](docs/screenshots/50-phone-wall.jpg)
 
 The boards are laid out again for a narrow screen, not shrunk, and the places move to a bar
 along the bottom. Letters on a phone are small; **Plain text** gives their words full size.

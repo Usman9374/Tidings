@@ -1,7 +1,7 @@
 /* Page reset, and the hover states the screens use. The movement itself lives
    in motion.js (Web Animations); the CSS here is what has to be declared. */
 
-html, body { margin: 0; background: var(--color-bg); }
+html, body { margin: 0; background: var(--ground); }
 a { color: var(--color-accent); }
 a:hover { color: var(--color-accent-600); }
 textarea::placeholder { color: color-mix(in srgb, var(--color-text) 30%, transparent); }

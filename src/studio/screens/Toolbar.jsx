@@ -44,6 +44,8 @@ export default function Toolbar({ v }) {
             </>
           )}
 
+          {/* the stamps and their country stay together when the row wraps */}
+          <span style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           {v.stamps.map((s) => (
             <img
               key={s.key} data-m-tool="" src={s.img} alt={s.title} draggable="false" onClick={s.pick} title={s.title} className="td-stamp" style={s.style}
@@ -60,6 +62,7 @@ export default function Toolbar({ v }) {
           >
             {v.countries.map((c) => <option key={c} value={c}>{c.charAt(0) + c.slice(1).toLowerCase()}</option>)}
           </select>
+          </span>
         </div>
       )}
 

@@ -2154,7 +2154,7 @@ export default class Studio extends React.Component {
         img: R(OBJECTS[st.obj].src), title: s.country + ' ' + st.value,
         pick: () => this.setState({ stampIdx: i }),
         on: s.stampIdx === i, onKeyDown: pressKeys(() => this.setState({ stampIdx: i })),
-        style: { display: 'block', width: '32px', height: 'auto', cursor: 'pointer', opacity: s.stampIdx === i ? 1 : 0.42, filter: 'drop-shadow(0 2px 3px color-mix(in srgb, #201e1d 24%, transparent))', transition: 'transform 240ms cubic-bezier(.34,1.45,.62,1), opacity 200ms ease' },
+        style: { display: 'block', boxSizing: 'border-box', width: '40px', height: '40px', padding: '4px', objectFit: 'contain', borderRadius: '6px', background: '#f7efdf', cursor: 'pointer', opacity: s.stampIdx === i ? 1 : 0.62, outline: s.stampIdx === i ? '2px solid var(--color-accent)' : 'none', outlineOffset: '2px', transition: 'transform 240ms cubic-bezier(.34,1.45,.62,1), opacity 200ms ease' },
       })),
 
       centreHint,
