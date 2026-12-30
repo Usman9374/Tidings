@@ -49,6 +49,14 @@ export function beginLetter({ to = null, replyTo = null } = {}) {
   return moved;
 }
 
+/** A clean sheet, wound into the typewriter. */
+export function beginTyping() {
+  const moved = makeRoom();
+  layOnDesk(owner(), blankLetter(), { screen: 6 });
+  open();
+  return moved;
+}
+
 /** Start from somebody's template: a copy, open on the writing screen. */
 export function beginFromTemplate(id) {
   const letter = takeTemplate(id);

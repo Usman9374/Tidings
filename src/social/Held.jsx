@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as M from '../motion';
+import { sceneStyle } from '../scenes';
 import { Link, goBack, isHeld, navigate, pageUnder, paths } from '../app/router';
 import { beginFromPost, beginFromTemplate } from '../app/desk';
 import { Confirm, useUi } from '../app/ui';
@@ -121,7 +122,7 @@ function Lifted({ it, leaving, onGone }) {
   return (
     <div className={'held' + (leaving ? ' leaving' : '')} ref={box} role="dialog" aria-modal="true" aria-label={it.kind === 'post' ? 'A letter' : 'A template'} tabIndex={-1}>
       <div className="held-dark" ref={dark} />
-      <div className="held-veil" ref={veil} />
+      <div className="held-veil scene" style={sceneStyle()} ref={veil} />
       <div className="held-in" onClick={outside}>
         <What it={it} stage={stage} close={close} take={take} />
       </div>

@@ -397,6 +397,12 @@ def tidy(inset=1, soft=1.1, r=3):
     return go
 
 
+def redolympia(rgb, a):
+    """The paper arm is its own; the scrap floating beside it is not."""
+    c, k = trim(3, 1, 1.0, 205, 2)(rgb, a)
+    return c, k * pieces(k > .1)
+
+
 def indexcard(rgb, a):
     """The punched holes are real ones; everything else is mended."""
     m = pieces(a > .5)
@@ -409,6 +415,8 @@ def indexcard(rgb, a):
 
 
 JOBS = {
+    'notebook-open.png': trim(5, 1, 1.0, 205, 2),
+    'typewriter-olympia.png': redolympia,
     'paper/p-kraft-stack.png': kraft,
     'paper/p-note-yellow.png': note,
     'paper/p-index-card.png': indexcard,

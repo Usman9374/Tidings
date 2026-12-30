@@ -32,7 +32,7 @@ select { -webkit-appearance: none; appearance: none; }
    action, the masthead's back link and step trail, the colour wheel's slider.
    A word's underline draws in from the left; the primary fills from below. */
 .td-word:hover, .td-word[aria-expanded="true"] { color: var(--color-text) !important; background-size: 100% 1px !important; }
-.td-word[aria-pressed="true"]:hover { color: var(--color-accent-600) !important; }
+.td-word[aria-pressed="true"]:hover { color: var(--lit, var(--color-accent-600)) !important; }
 .td-primary:hover { background-size: 100% 100% !important; color: var(--desk, #f3f2f2) !important; }
 .td-primary:active { transform: scale(.96); }
 .td-wordmark:hover { color: color-mix(in srgb, var(--color-text) 78%, transparent) !important; }

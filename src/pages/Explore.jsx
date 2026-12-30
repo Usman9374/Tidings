@@ -10,6 +10,7 @@ import { Empty, Mark, PersonRow, Tabs, count, plural } from '../social/bits';
 import { PalCard } from '../social/pals';
 import { PostBoard, TemplateBoard } from '../social/tiles';
 import Wall from '../wall/Wall';
+import WayIn from './WayIn';
 
 const TABS = [['wall', 'The wall'], ['letters', 'Letters'], ['postcards', 'Postcards'], ['templates', 'Templates'], ['penpals', 'Pen pals'], ['tags', 'Tags']];
 
@@ -66,7 +67,7 @@ export default function Explore() {
       </form>
       <Tabs label="What to look for" value={tab} onChange={(t) => go(q, t)} tabs={TABS.map(([i, name]) => ({ id: i, name: found && i === 'wall' ? 'Everything' : name, n: found && i !== 'wall' ? found[i === 'penpals' ? 'people' : i].length : 0 }))} />
       </div>
-      {!found && tab === 'wall' ? <Wall /> : <div className="page">{found ? <Results q={q} tab={tab} found={found} go={go} /> : <Browse tab={tab} />}</div>}
+      {!found && tab === 'wall' ? <><WayIn /><Wall /></> : <div className="page">{found ? <Results q={q} tab={tab} found={found} go={go} /> : <Browse tab={tab} />}</div>}
     </div>
   );
 }

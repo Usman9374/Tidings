@@ -18,7 +18,7 @@ const wheelDot = {
  */
 export default function Toolbar({ v }) {
   return (
-    <div style={{ gridRow: 3, display: 'flex', flexDirection: 'column', gap: '10px', padding: '6px 26px 16px', zIndex: 20 }}>
+    <div className={'td-bar' + (v.menus.length || v.toggles.length || v.primary ? '' : ' bare')} style={{ gridRow: 3, display: 'flex', flexDirection: 'column', gap: '10px', zIndex: 20 }}>
       {v.showEnvBar && (
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flexWrap: 'wrap' }}>
           {v.showColours && (
@@ -64,7 +64,8 @@ export default function Toolbar({ v }) {
         </div>
       )}
 
-      <div style={{ display: 'flex', alignItems: 'center', columnGap: '20px', rowGap: '4px', flexWrap: 'wrap', minHeight: '36px' }}>
+      <div className="td-tools">
+        <div className="td-tools-row">
         {v.menus.map((m) => {
           const Body = MENU_BODIES[m.id];
           return (
@@ -90,7 +91,9 @@ export default function Toolbar({ v }) {
           >{w.label}</button>
         ))}
 
-        <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '18px', paddingLeft: '8px' }}>
+        </div>
+
+        <span className="td-tools-end">
           {v.counter && <span data-m-tool="" data-m-counter="" style={v.counterStyle}>{v.counter}</span>}
           {v.primary && (
             <button type="button" data-m-tool="" data-m-primary="" onClick={v.primary.go} className="td-primary" style={v.primary.style}>{v.primary.label}</button>

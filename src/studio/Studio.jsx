@@ -21,6 +21,8 @@ import {
   caretFromPoint, nextChar, textOffset, measureEnd, focusAt, padTo, replaceAll,
   selectionOffsets, spaceWidth, isTyping, unwrapLines,
 } from './editing';
+import { keyLight } from './Choice';
+import { SCENE, sceneStyle } from '../scenes';
 import Header from './screens/Header';
 import Chooser from './screens/Chooser';
 import Desk from './screens/Desk';
@@ -474,7 +476,6 @@ export default class Studio extends React.Component {
     const st = this.stops;
     this.stops = [];
     st.forEach((f) => { try { f(); } catch (e) { /* already gone */ } });
-    if (this.stopTyping) { this.stopTyping(); this.stopTyping = null; }
   }
 
   later(fn, ms) { const t = setTimeout(fn, ms); this.stops.push(() => clearTimeout(t)); }
@@ -1092,16 +1093,6 @@ export default class Studio extends React.Component {
   }
 
   // One key lit on the machine's own photograph, placed off its measured key grid.
-  keyCss(k, MACH) {
-    return {
-      position: 'absolute', zIndex: 3, left: k.x + '%', top: k.y + '%', transform: 'translate(-50%, -50%)',
-      width: (k.wide ? MACH.space.w : MACH.keyW) + '%', height: k.wide ? MACH.space.h + '%' : 'auto',
-      aspectRatio: k.wide ? 'auto' : '1', borderRadius: k.wide ? '3px' : '50%',
-      background: 'color-mix(in srgb, var(--color-accent) 38%, transparent)',
-      boxShadow: '0 0 12px color-mix(in srgb, var(--color-accent) 55%, transparent)', pointerEvents: 'none',
-    };
-  }
-
   // The carriage: the sheet travels with the line being typed, and runs home on a return.
   updateCarriage(home) {
     const ta = this.twRef.current;
@@ -1130,11 +1121,8 @@ export default class Studio extends React.Component {
     return (e) => {
       if (this.leaving) return;
       const btn = e.currentTarget;
-      const tilt = btn.querySelector('[data-m-tilt]');
       const img = btn.querySelector('img');
-      if (this.stopTyping) { this.stopTyping(); this.stopTyping = null; }
       this.handoff = { key, rect: img.getBoundingClientRect(), rot: rot || 0 };
-      M.release(tilt);
       if (!M.on()) { go(); return; }
       this.leaving = true;
       const epoch = this.navEpoch;
@@ -1152,15 +1140,6 @@ export default class Studio extends React.Component {
     };
   }
 
-  // Reaching for the burgundy, it types its own name on its own keys.
-  typeName(btn) {
-    const box = btn.querySelector('[data-m-keys]');
-    if (!box) return;
-    const map = keyMapFor('burgundy');
-    if (this.stopTyping) this.stopTyping();
-    this.stopTyping = M.typeKeys(box, 'TIDINGS'.split('').filter((ch) => map[ch]).map((ch) => this.keyCss(map[ch], MACHINES.burgundy)));
-  }
-
   // — keys —
 
   onKey = (e) => {
@@ -1175,7 +1154,7 @@ export default class Studio extends React.Component {
     if (s.screen === 6) {
       const key = e.key === ' ' ? ' ' : (e.key || '').toUpperCase();
       const map = keyMapFor(s.machine);
-      if (map[key]) M.keyFlash(this.q('[data-m-keys]'), this.keyCss(map[key], this.machine()));
+      if (map[key]) M.keyFlash(this.q('[data-m-keys]'), keyLight(map[key], this.machine()));
       const k = e.key || '';
       if (document.activeElement === this.twRef.current && (k.length === 1 || k === 'Enter' || k === 'Backspace')) {
         // a return turns the platen a line; any other key strikes
@@ -1648,7 +1627,7 @@ export default class Studio extends React.Component {
         backgroundColor: 'transparent', backgroundImage: 'linear-gradient(currentColor, currentColor)', backgroundRepeat: 'no-repeat',
         backgroundPosition: '0 calc(100% - 3px)', backgroundSize: '0% 1px',
         cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: 'var(--font-ui)', fontWeight: 600, fontSize: '13px', lineHeight: 1.2,
-        color: o.on ? 'var(--color-accent)' : (o.quiet ? 'color-mix(in srgb, var(--color-text) 58%, transparent)' : 'color-mix(in srgb, var(--color-text) 88%, transparent)'),
+        color: o.on ? 'var(--lit, var(--color-accent))' : (o.quiet ? 'color-mix(in srgb, var(--color-text) 58%, transparent)' : 'color-mix(in srgb, var(--color-text) 88%, transparent)'),
         transition: 'color 160ms ease, background-size 320ms cubic-bezier(.2,.7,.2,1)',
       },
     };
@@ -1910,7 +1889,9 @@ export default class Studio extends React.Component {
       onRemove: () => this.removeObj(coll, o.id),
     });
 
-    const deskDark = isDark(s.desk);
+    // a desk nobody has chosen is the painting that is up today
+    const painted = !isDesk || (s.desk === DESKS[0] && !s.backdrop);
+    const deskDark = painted || isDark(s.desk);
     const lv = this.props && this.props.motion ? (LEVELS[this.props.motion] ?? 1) : 1;
     // Two picture layers: the incoming one fades up over the outgoing one, and
     // both drift a little against the pointer, as a desk seen past a lamp does.
@@ -1935,12 +1916,14 @@ export default class Studio extends React.Component {
       // sits on, so it belongs to the writing screens and nowhere else. Choosing
       // one no longer follows you back to the chooser or over to the typewriter.
       rootStyle: Object.assign({
-        height: '100dvh', display: 'grid', gridTemplateRows: 'auto minmax(0, 1fr) auto', overflow: 'hidden',
+        height: '100dvh', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gridTemplateRows: 'auto minmax(0, 1fr) auto', overflow: 'hidden',
         // the chrome's ink turns with the desk rather than ahead of it (--color-text is registered in app.css)
-        backgroundColor: isDesk ? s.desk : DESKS[0], transition: 'background-color 700ms ease, --color-text 700ms ease',
+        backgroundColor: painted ? SCENE.ground : s.desk, transition: 'background-color 700ms ease, --color-text 700ms ease',
         color: 'var(--color-text)', fontFamily: 'var(--font-body)',
-        '--desk': isDesk ? s.desk : DESKS[0],
-      }, isDesk && deskDark ? { '--color-text': LIGHT_INK } : {}),
+        '--desk': painted ? SCENE.ground : s.desk,
+      }, deskDark ? { '--color-text': LIGHT_INK, '--lit': '#f2c164', '--full': '#ff9fb0' } : {}),
+      painted,
+      sceneStyle: Object.assign(sceneStyle(), { opacity: painted ? 1 : 0 }),
       // kept mounted while a layer still holds a picture, so a cleared backdrop fades out
       hasBackdrop: isDesk && !!(s.bg[0] || s.bg[1]),
       bgAStyle: bgLayer(0),
@@ -2004,10 +1987,6 @@ export default class Studio extends React.Component {
       // what you clicked is what you get: the chooser shows these very papers
       pickPage: this.choose('page', 1.8, () => this.go(3, { medium: 'page', paperId: 'starsruled' })),
       pickPostcard: this.choose('postcard', -1.4, () => this.go(3, { medium: 'postcard', paperId: 'goldstars' })),
-      // The chooser's objects turn toward the pointer and lift; the burgundy, reached for, types its name.
-      objEnter: (e, keys) => { M.hover(e.currentTarget.querySelector('[data-m-tilt]'), e, { lift: 10 }); if (keys) this.typeName(e.currentTarget); },
-      objMove: (e) => M.hover(e.currentTarget.querySelector('[data-m-tilt]'), e, { lift: 10 }),
-      objLeave: (e) => { M.release(e.currentTarget.querySelector('[data-m-tilt]')); if (this.stopTyping) { this.stopTyping(); this.stopTyping = null; } },
 
       showLetter: isS3 || isS4 || (isS5 && opened),
       editable: isS3,
@@ -2181,10 +2160,10 @@ export default class Studio extends React.Component {
       // readable, so the hint takes a quiet plate of its own instead.
       hintStyle: Object.assign({
         fontSize: '13px', fontStyle: 'italic', textAlign: 'center',
-        color: s.backdrop ? 'var(--color-text)' : rule('var(--color-text)', 55),
-      }, s.backdrop ? {
+        color: s.backdrop || painted ? 'var(--color-text)' : rule('var(--color-text)', 55),
+      }, s.backdrop || painted ? {
         padding: '5px 14px', borderRadius: '999px',
-        background: s.backdrop.dark ? 'rgba(22,20,19,0.46)' : 'rgba(251,250,248,0.74)',
+        background: painted ? 'rgba(6,20,25,.72)' : s.backdrop.dark ? 'rgba(22,20,19,0.46)' : 'rgba(251,250,248,0.74)',
         backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)',
       } : {}),
 
@@ -2244,7 +2223,7 @@ export default class Studio extends React.Component {
       counterStyle: {
         display: 'inline-block', fontFamily: 'var(--font-ui)', fontWeight: 600, fontSize: '12px', letterSpacing: '0.02em',
         fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', transition: 'color 300ms ease',
-        color: isS3 && tw >= cap ? 'var(--color-accent-2)' : 'color-mix(in srgb, var(--color-text) 45%, transparent)',
+        color: isS3 && tw >= cap ? 'var(--full, var(--color-accent-2))' : 'color-mix(in srgb, var(--color-text) ' + (deskDark ? 72 : 60) + '%, transparent)',
       },
     };
   }
@@ -2252,7 +2231,8 @@ export default class Studio extends React.Component {
   render() {
     const v = this.renderVals();
     return (
-      <div ref={this.rootRef} style={v.rootStyle} onClickCapture={this.onRootClick}>
+      <div ref={this.rootRef} className={'desk-root' + (v.painted ? ' desk-painted' : '')} style={v.rootStyle} onClickCapture={this.onRootClick}>
+        <div aria-hidden="true" className="desk-scene scene" style={v.sceneStyle} />
         <Header v={v} />
 
         {/* The pointer's light lands on this subtree only (motion.track), so a
