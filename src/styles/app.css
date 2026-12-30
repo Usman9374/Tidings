@@ -90,3 +90,8 @@ select { -webkit-appearance: none; appearance: none; }
 @media (pointer: coarse) {
   .td-knob::before { content: ''; position: absolute; inset: -10px; border-radius: 50%; }
 }
+
+/* fingers are bigger than words */
+@media (max-width: 820px) {
+  .td-back, .td-wordmark { min-height: 44px; align-items: center; }
+}

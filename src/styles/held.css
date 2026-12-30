@@ -56,7 +56,7 @@
 .comments p a.tag-link { color: var(--coral); }
 .comments b { font: 700 15px/1.45 var(--font-ui); }
 .comments small { display: flex; gap: 14px; margin-top: 3px; font: 500 13.5px/1.4 var(--read); color: var(--ink-3); }
-.comments small button { padding: 0; border: 0; background: none; cursor: pointer; font: 600 13.5px/1.4 var(--font-ui); color: var(--ink-2); }
+.comments small button { margin: -9px -10px; padding: 9px 10px; border: 0; background: none; cursor: pointer; font: 600 13.5px/1.4 var(--font-ui); color: var(--ink-2); }
 .comments small button:hover { color: var(--coral); text-decoration: underline; }
 .say { display: flex; align-items: flex-start; gap: 11px; margin-top: 12px; }
 .say .av { margin-top: 6px; }
