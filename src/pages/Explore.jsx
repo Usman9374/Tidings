@@ -3,16 +3,17 @@ import { Link, navigate, paths, useRoute } from '../app/router';
 import { openDesk } from '../app/desk';
 import { useLive, useMe } from '../store/live';
 import { suggestPenPals } from '../store/penpals';
-import { trendingPosts, trendingTags } from '../store/posts';
+import { trendingTags } from '../store/posts';
+import { kindOf, ofKind } from '../store/wall';
 import { CATEGORIES, categoryName, templatesFor } from '../store/templates';
 import { search, recentSearches, rememberSearch, forgetSearch } from '../store/search';
 import { Empty, Mark, PersonRow, Tabs, count, plural } from '../social/bits';
 import { PalCard } from '../social/pals';
 import { PostBoard, TemplateBoard } from '../social/tiles';
-import Wall from '../wall/Wall';
+import Wall, { KindChips } from '../wall/Wall';
 import WayIn from './WayIn';
 
-const TABS = [['wall', 'The wall'], ['letters', 'Letters'], ['postcards', 'Postcards'], ['templates', 'Templates'], ['penpals', 'Pen pals'], ['tags', 'Tags']];
+const TABS = [['wall', 'The wall'], ['templates', 'Templates'], ['penpals', 'Pen pals'], ['tags', 'Tags']];
 
 export default function Explore() {
   const me = useMe();
@@ -30,6 +31,7 @@ export default function Explore() {
     const s = new URLSearchParams();
     if (next.trim()) s.set('q', next.trim());
     if (t !== 'wall') s.set('tab', t);
+    else if (query.get('show')) s.set('show', query.get('show'));
     // typing refines one search; it isn't a page per letter
     navigate('/' + (String(s) ? '?' + s : ''), { replace: true });
   };
@@ -77,14 +79,9 @@ const TagList = ({ tags }) => <div className="tag-list">{tags.map((t) => <Link k
 function Browse({ tab }) {
   const me = useMe();
   const id = me && me.id;
-  const posts = useLive(() => trendingPosts(id), [id]);
-  // settled on arrival, so a like doesn't rearrange the board
-  const board = useMemo(() => posts, [tab, id]);
   if (tab === 'penpals') return <PenPals id={id} />;
   if (tab === 'tags') return <Tags id={id} />;
-  if (tab === 'templates') return <Templates id={id} />;
-  if (tab === 'postcards') return <PostBoard posts={board.filter((p) => p.letter.medium === 'postcard')} min={280} />;
-  return <PostBoard posts={board.filter((p) => p.letter.medium !== 'postcard')} />;
+  return <Templates id={id} />;
 }
 
 function Tags({ id }) {
@@ -132,20 +129,21 @@ function PenPals({ id }) {
 }
 
 function Results({ q, tab, found, go }) {
+  const { query } = useRoute();
+  const kind = kindOf(query.get('show'));
   if (!found.total) return <Empty title={'Nothing for “' + q + '”'} action={<button type="button" className="btn-line" onClick={() => go('', 'wall')}>Back to the wall</button>}>Check the spelling, or try a name, a kind of paper, or a #tag.</Empty>;
   const none = <Empty title={'No ' + ({ penpals: 'people' }[tab] || tab) + ' for “' + q + '”'}>There are {count(found.total)} other results under Everything.</Empty>;
   const people = (list) => <div className="person-list">{list.map((u) => <PersonRow key={u.id} user={u} note={u.bio} size={52} />)}</div>;
   if (tab === 'penpals') return found.people.length ? people(found.people) : none;
-  if (tab === 'letters') return found.letters.length ? <PostBoard posts={found.letters} /> : none;
-  if (tab === 'postcards') return found.postcards.length ? <PostBoard posts={found.postcards} min={280} /> : none;
   if (tab === 'templates') return found.templates.length ? <TemplateBoard templates={found.templates} /> : none;
   if (tab === 'tags') return found.tags.length ? <TagList tags={found.tags} /> : none;
-  const posts = found.letters.concat(found.postcards);
+  const every = found.letters.concat(found.postcards);
+  const posts = ofKind(kind, every);
   const all = (n, t) => <button type="button" className="btn-quiet" onClick={() => go(q, t)}>See all {n}</button>;
   return (
     <>
       {found.people.length > 0 && <section className="band"><header><h2>People</h2>{found.people.length > 4 && all(found.people.length, 'penpals')}</header>{people(found.people.slice(0, 4))}</section>}
-      {posts.length > 0 && <section className="band"><header><h2>Letters</h2></header><PostBoard posts={posts} /></section>}
+      {every.length > 0 && <section className="band"><header className="with-kinds"><h2>Letters</h2><KindChips kind={kind} /></header>{posts.length ? <PostBoard posts={posts} min={250} /> : <p className="none-of">None of them are like that. Try Everything.</p>}</section>}
       {found.templates.length > 0 && <section className="band"><header><h2>Templates</h2>{found.templates.length > 4 && all(found.templates.length, 'templates')}</header><TemplateBoard templates={found.templates.slice(0, 4)} /></section>}
     </>
   );

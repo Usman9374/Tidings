@@ -73,3 +73,4 @@
   .held-acts { width: 100%; margin: 0; justify-content: space-between; }
 }
 @media (hover: none) { .act-like:hover:not(.on) .wax img { opacity: 0; } }
+.reader-bare { padding: 0 8px; font: 500 15.5px/1.3 var(--read); color: var(--ink-2); }

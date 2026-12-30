@@ -52,6 +52,10 @@ function sheet(v) {
 }
 
 // Where a sticker or polaroid sits. Ids are shared by both kinds and must stay unique.
+// A sticker is on the side it was stuck to. Only the back is written down: the
+// front is where everything was before a letter had two sides to put things on.
+const sided = (o, v) => (v.side === 'back' ? Object.assign(o, { side: 'back' }) : o);
+
 function placed(v, ids) {
   if (!Number.isInteger(v.id) || v.id < 1 || ids.has(v.id)) return null;
   ids.add(v.id);
@@ -76,11 +80,11 @@ export function readLetter(d) {
   const ids = new Set();
   const stickers = list(d.stickers).filter((k) => k && typeof k === 'object' && OBJECTS[k.kind]).map((k) => {
     const p = placed(k, ids);
-    return p && Object.assign(p, { kind: k.kind }, k.mode === 'shadow' || k.mode === 'outline' ? { mode: k.mode } : {});
+    return p && Object.assign(sided(p, k), { kind: k.kind }, k.mode === 'shadow' || k.mode === 'outline' ? { mode: k.mode } : {});
   }).filter(Boolean);
   const polaroids = list(d.polaroids).filter((o) => o && typeof o === 'object' && POLAROID_SHAPES[o.shape]).map((o) => {
     const p = placed(o, ids);
-    return p && Object.assign(p, { shape: o.shape, caption: str(o.caption, 30) || '', src: keepable(o.src) });
+    return p && Object.assign(sided(p, o), { shape: o.shape, caption: str(o.caption, 30) || '', src: keepable(o.src) });
   }).filter(Boolean);
   const country = oneOf(d.country, Object.keys(STAMPS)) || 'JAPAN';
   const sig = d.signature || {};
@@ -131,6 +135,12 @@ export const copyLetter = (letter) => readLetter(JSON.parse(JSON.stringify(lette
 
 /** An unwritten letter in the app's own choices, with any of them overridden. */
 export const blankLetter = (over) => readLetter(Object.assign({ medium: 'page', paperId: 'starsruled', sheets: [sheetOf()] }, over));
+
+/** What is stuck to one side of it. */
+export const onSide = (things, side) => things.filter((o) => (o.side || 'front') === side);
+
+/** Whether turning this sheet over finds only bare paper. A postcard always has its address. */
+export const nothingOnBack = (l, i = 0) => l.medium !== 'postcard' && !l.sheets[i].back.trim() && !onSide(l.stickers, 'back').length && !onSide(l.polaroids, 'back').length;
 
 /** Every word in it, in reading order. */
 export const letterText = (l) => l.sheets.flatMap((sh) => [sh.front, sh.back]).map((t) => t.trim()).filter(Boolean).join('\n\n');

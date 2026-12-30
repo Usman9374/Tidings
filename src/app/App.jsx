@@ -94,6 +94,8 @@ function moved(path, query) {
     if (q.get('tab') === 'top') q.delete('tab');
     return '/' + (String(q) ? '?' + q : '');
   }
+  // letters and postcards had shelves of their own once; they are ways of looking at the wall now
+  if (path === '/' && /^(letters|postcards)$/.test(q.get('tab'))) { q.set('show', q.get('tab')); q.delete('tab'); return '/?' + q; }
   if (path === '/templates') { q.set('tab', 'templates'); return '/?' + q; }
   return null;
 }

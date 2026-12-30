@@ -142,3 +142,5 @@
   .way-in .choice-typewriter { --w: min(46vw, 330px); }
   .way-in .choice-name { padding: 9px 12px 10px; font-size: clamp(13px, 3.8vw, 16px); }
 }
+.band > header.with-kinds { align-items: center; flex-wrap: wrap; }
+.none-of { margin: 0; font: 500 17px/1.5 var(--read); color: var(--ink-2); }

@@ -166,7 +166,7 @@ function HeldPost({ it, stage, close, take }) {
   return (
     <>
       <Maker by={by} small={<><When at={post.createdAt} />{post.visibility === 'unlisted' ? ' · Unlisted' : ''}</>}><PostMenu post={post} onDeleted={close} /></Maker>
-      <div className="held-letter"><Reader letter={post.letter} stageRef={stage} title={`${kind.charAt(0).toUpperCase() + kind.slice(1)} by ${by.name}`} /></div>
+      <div className="held-letter"><Reader letter={post.letter} at={post.createdAt} stageRef={stage} title={`${kind.charAt(0).toUpperCase() + kind.slice(1)} by ${by.name}`} /></div>
       <section className="held-card" data-solid="" data-part="" aria-label="About this letter">
         <div className="held-do">
           <button type="button" className="btn-ink held-use" onClick={use}><Mark name="write" size={18} />Make this design yours</button>
@@ -214,7 +214,7 @@ function HeldTemplate({ it, stage, close, take }) {
       <Maker by={by} small="A template to write on">
         <MoreMenu label="More about this template" items={mine ? [{ label: 'Take it down', warn: true, go: () => setDialog('delete') }] : [{ label: 'Report', go: () => asMember('report this', () => setDialog('report')) }]} />
       </Maker>
-      <div className="held-letter"><Reader letter={t.letter} stageRef={stage} title={t.title} /></div>
+      <div className="held-letter"><Reader letter={t.letter} at={t.createdAt} stageRef={stage} title={t.title} /></div>
       <section className="held-card" data-solid="" data-part="" aria-label="About this template">
         <div className="held-do">
           <button type="button" className="btn-ink held-use" onClick={use}><Mark name="write" size={18} />Make this design yours</button>

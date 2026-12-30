@@ -5,6 +5,7 @@ import { OBJECTS, POLAROID_SHAPES } from '../data';
 import { fontById, isFitted, prepareFont } from '../fonts';
 import { pic, useMedia } from '../store/media';
 import * as L from '../letter/styles';
+import { nothingOnBack, onSide } from '../letter/format';
 
 // A letter's own hand, fetched and fitted before its words are shown, so they
 // arrive once and on the line rather than jumping into place.
@@ -24,13 +25,18 @@ function useHand(fontId) {
  * photographs, drawn from the same numbers the editor uses (letter/styles.js).
  * It fills whatever width it is given and everything on it scales with that.
  */
-export const LetterView = memo(function LetterView({ letter, side = 'front', sheet = 0, eager = false, className = '', label, sheetRef }) {
+export const LetterView = memo(function LetterView({ letter, side = 'front', sheet = 0, eager = false, className = '', label, sheetRef, at }) {
   useMedia();
   const ready = useHand(letter.fontId);
   const p = L.paperOf(letter.medium, letter.paperId);
   const w = L.writing(p, letter.fontId, L.INK, 0);
   const sh = letter.sheets[sheet] || letter.sheets[0];
   const load = eager ? 'eager' : 'lazy';
+  const over = side === 'back';
+  // a card with nothing written on its back still has the side that went through the post
+  const posted = over && !!p.card && !sh.back.trim();
+  const lines = sh.addresses[side].some((t) => t.trim()) || !posted ? sh.addresses[side] : (sh.addresses.front.some((t) => t.trim()) ? sh.addresses.front : letter.envAddress);
+  const stamp = posted && L.stampOf(letter);
 
   return (
     <div
@@ -47,19 +53,20 @@ export const LetterView = memo(function LetterView({ letter, side = 'front', she
         <>
           <div style={L.cardDivider()} />
           <div style={L.cardAddress}>
-            {sh.addresses[side].map((line, i) => <div key={i} style={{ ...L.cardAddressLine(w), whiteSpace: 'nowrap', overflow: 'hidden' }}>{line}</div>)}
+            {lines.map((line, i) => <div key={i} style={{ ...L.cardAddressLine(w), whiteSpace: 'nowrap', overflow: 'hidden' }}>{line}</div>)}
           </div>
         </>
       )}
+      {posted && <><img src={R(stamp.src)} alt="" draggable="false" loading={load} style={{ position: 'absolute', zIndex: 4, right: '6cqw', top: '5cqw', width: '11cqw', height: 'auto', rotate: '2deg', filter: 'drop-shadow(0 .3cqw .4cqw rgba(32,30,29,.3))' }} /><Postmark country={letter.country} date={postDate(new Date(at || 0))} seed={letter.postmark.seed} style={{ position: 'absolute', zIndex: 5, left: '83.500cqw', top: '13cqw', width: '34cqw', aspectRatio: '260 / 120', overflow: 'visible', transform: 'translate(-73.1%, -50%) rotate(' + letter.postmark.rot + 'deg)', transformOrigin: '73.1% 50%', color: '#272b3b', opacity: 0.8, mixBlendMode: 'multiply' }} /></>}
       <div data-text="" style={{ ...w.text, opacity: ready ? 1 : 0, transition: 'opacity 260ms ease' }}>{sh[side]}</div>
 
-      {letter.stickers.map((k) => (
+      {onSide(letter.stickers, side).map((k) => (
         <div key={k.id} style={L.placed(k, OBJECTS[k.kind].w, 0.6)}>
           <img src={R(OBJECTS[k.kind].src)} alt="" draggable="false" loading={load} decoding="async" style={L.stickerImg(k.mode || letter.stickerMode)} />
         </div>
       ))}
 
-      {letter.polaroids.map((o) => {
+      {onSide(letter.polaroids, side).map((o) => {
         const shape = POLAROID_SHAPES[o.shape];
         const look = L.polaroid(shape, o.scale || 1);
         const src = pic(o.src);
@@ -75,7 +82,7 @@ export const LetterView = memo(function LetterView({ letter, side = 'front', she
         );
       })}
 
-      {letter.signature.on && letter.signature.src && (
+      {letter.signature.on && letter.signature.src && !(over && nothingOnBack(letter, sheet)) && !posted && (
         <div style={L.signature(p, true)}>
           <img src={pic(letter.signature.src)} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
         </div>

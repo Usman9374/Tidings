@@ -10,7 +10,7 @@ import {
   keyMapFor, words, trimWords,
 } from '../data';
 import { loadDesk, saveDesk, clearDesk, deskChanged, worthKeeping } from './draft';
-import { ENVELOPED, sheetOf, packLetter } from '../letter/format';
+import { ENVELOPED, sheetOf, packLetter, onSide } from '../letter/format';
 import * as L from '../letter/styles';
 import { pic, addPicture, loadPicture, subscribeMedia } from '../store/media';
 import { failure } from '../components/ErrorBoundary';
@@ -779,6 +779,7 @@ export default class Studio extends React.Component {
     if (s.screen === 5 && s.sent && !s.opened) return s.sent.line;
     if (s.screen === 5 && !opened) return this.reading ? 'Break the seal to open it.' : 'Click the envelope to open it.';
     if (s.screen === 5 && opened && canFlip && !s.flipped) return `There is more on the back — click the ${leaf} to turn it over.`;
+    if (s.screen === 5 && opened && s.side === 'back' && !canFlip && s.medium !== 'postcard' && !onSide(s.stickers.concat(s.polaroids), 'back').length) return 'Nothing on the back.';
     return s.screen === 3 ? 'Click anywhere on the paper to write. Click a sticker to move, turn or remove it.' : null;
   }
 
@@ -1404,7 +1405,7 @@ export default class Studio extends React.Component {
     const rot = Math.round((Math.random() - 0.5) * 24);
     this.justAdded = this.state.nextId;
     this.setState((s) => ({
-      stickers: s.stickers.concat([{ id: s.nextId, kind, x, y, rot, scale: 1, z: s.zTop + 1 }]),
+      stickers: s.stickers.concat([{ id: s.nextId, kind, x, y, rot, scale: 1, z: s.zTop + 1, side: s.side }]),
       selected: { coll: 'stickers', id: s.nextId }, nextId: s.nextId + 1, zTop: s.zTop + 1,
     }));
   }
@@ -1417,7 +1418,7 @@ export default class Studio extends React.Component {
     const y = 46 + (Math.random() - 0.5) * 12;
     this.justAdded = this.state.nextId;
     this.setState((s) => ({
-      polaroids: s.polaroids.concat([{ id: s.nextId, shape, x, y, rot, scale: 1, z: s.zTop + 1, caption: '', src: '' }]),
+      polaroids: s.polaroids.concat([{ id: s.nextId, shape, x, y, rot, scale: 1, z: s.zTop + 1, caption: '', src: '', side: s.side }]),
       selected: { coll: 'polaroids', id: s.nextId }, nextId: s.nextId + 1, zTop: s.zTop + 1,
     }));
   }
@@ -1834,6 +1835,7 @@ export default class Studio extends React.Component {
       toggles.push(this.word('See it as your reader will', () => this.go(5, { opened: false, flipped: false }), { key: 'preview', quiet: true }));
       primary = this.primary(to ? finishWord : 'Send it', () => this.finish());
     }
+    if (isS5 && opened) toggles.push(this.word('Turn it over', () => this.flipForReader(), { key: 'over', quiet: true }));
     if (isS5 && reading) {
       (this.props.actions || []).forEach((a) => toggles.push(this.word(a.label, a.go, { key: a.key, quiet: !a.on, on: a.on, pressed: a.pressed, title: a.title })));
       if (envOn && s.opened) toggles.push(this.word('Seal it again', () => this.reseal(), { key: 'reseal', quiet: true }));
@@ -2006,7 +2008,7 @@ export default class Studio extends React.Component {
         filter: p.cut
           ? 'drop-shadow(0 24px 30px color-mix(in srgb, #201e1d 18%, transparent)) drop-shadow(0 3px 5px color-mix(in srgb, #201e1d 13%, transparent))'
           : 'drop-shadow(0 22px 30px color-mix(in srgb, #201e1d 15%, transparent)) drop-shadow(0 2px 4px color-mix(in srgb, #201e1d 12%, transparent))',
-        cursor: isS5 && canFlip ? 'pointer' : 'default',
+        cursor: isS5 && opened ? 'pointer' : 'default',
       },
       paper: p,
       paperSrc: R(p.img),
@@ -2046,13 +2048,13 @@ export default class Studio extends React.Component {
       spell: s.spell,
       surfRef: this.surfRef,
       surfaceMouseDown: isS3 ? (e) => this.clickToType(e) : undefined,
-      surfaceClick: () => { if (isS5 && canFlip) this.flipForReader(); },
+      surfaceClick: () => { if (isS5 && opened) this.flipForReader(); },
       // the reader's sheet turns over from the keyboard as well as the mouse
-      sheetButton: isS5 && opened && canFlip ? {
+      sheetButton: isS5 && opened ? {
         role: 'button', tabIndex: 0, 'aria-label': 'Turn the sheet over', onKeyDown: pressKeys(() => this.flipForReader()),
       } : null,
 
-      stickers: s.stickers.filter((k) => OBJECTS[k.kind]).map((k) => {
+      stickers: onSide(s.stickers, s.side).filter((k) => OBJECTS[k.kind]).map((k) => {
         const o = OBJECTS[k.kind];
         return {
           id: k.id, src: R(o.src), title: o.title, t: placed('stickers', k, o.w, 0.6),
@@ -2060,7 +2062,7 @@ export default class Studio extends React.Component {
         };
       }),
 
-      polaroids: s.polaroids.map((o) => {
+      polaroids: onSide(s.polaroids, s.side).map((o) => {
         const shape = POLAROID_SHAPES[o.shape] || POLAROID_SHAPES.square;
         const look = L.polaroid(shape, o.scale || 1);
         return {
