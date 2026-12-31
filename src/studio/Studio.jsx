@@ -4,23 +4,26 @@ import * as M from '../motion';
 import * as F from '../flourish';
 import { R, DIARY_HERO, POSTCARD_HERO } from '../assets';
 import {
-  SEED_FRONT, SEED_FRONTS, SEED_BACK, SEED_TW, SEED_PHOTO, SURFACES, OBJECTS, GROUPS, STICKER_TABS,
+  SEED_FRONT, SEED_FRONTS, SEED_BACK, SEED_TW, SEED_PHOTO, SURFACES, OBJECTS,
   SEAL_CHOICES, ENVELOPES, STAMPS, POLAROID_SHAPES, SCALE_LIMITS, FORMATS, SKELETONS,
   DESKS, BACKDROP_SWATCHES, BACKDROPS, BACKDROP_SPRITE, HD_MIN, MACHINES, MACHINE_SHEETS,
   keyMapFor, words, trimWords,
 } from '../data';
 import { loadDesk, saveDesk, clearDesk, deskChanged, worthKeeping } from './draft';
-import { ENVELOPED, sheetOf, packLetter, onSide } from '../letter/format';
+import {
+  ENVELOPED, MAX_BOX, BOX_WIDTH, sheetOf, packLetter, onSide, boxesOn, withMarks, marksOf, fontsOf,
+} from '../letter/format';
+import { richHtml, splice } from '../letter/rich';
+import RichField from './rich-field';
 import * as L from '../letter/styles';
 import { pic, addPicture, loadPicture, subscribeMedia } from '../store/media';
+import { keepSticker, forgetSticker } from '../store/stickers';
+import { openPicture } from './cutout';
 import { failure } from '../components/ErrorBoundary';
 import {
-  LETTER_FONTS, FONT_GROUPS, DEFAULT_FONT, fontById, fontFit, loadFaces, prepareFont, prepareAll, previewScale,
+  DEFAULT_FONT, fontById, fontFit, isFitted, loadFaces, prepareFont, prepareAll,
 } from '../fonts';
-import {
-  caretFromPoint, nextChar, textOffset, measureEnd, focusAt, padTo, replaceAll,
-  selectionOffsets, spaceWidth, isTyping, unwrapLines,
-} from './editing';
+import { caretFromPoint, textOffset, measureEnd, spaceWidth, isTyping } from './editing';
 import { keyLight } from './Choice';
 import { SCENE, sceneStyle } from '../scenes';
 import Header from './screens/Header';
@@ -28,6 +31,7 @@ import Chooser from './screens/Chooser';
 import Desk from './screens/Desk';
 import Typewriter from './screens/Typewriter';
 import Toolbar from './screens/Toolbar';
+import StickerDialog from './StickerDialog';
 import { postDate } from '../components/Postmark';
 
 const { INK, rule } = L;
@@ -37,9 +41,6 @@ const STEP_T = 'left 560ms cubic-bezier(.2,.8,.2,1), width 560ms cubic-bezier(.2
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const sentence = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-
-// The tray's cut-outs lie at slight angles, as they would in a box of them.
-const TILT = [-9, 6, -4, 11, -7, 3, -6, 8, -3, 5, -8, 4];
 
 // Relative luminance; below ~0.19 light ink out-contrasts the dark ink.
 function luminance(hex) {
@@ -90,20 +91,23 @@ const seedState = () => ({
   full: false,
   fontId: DEFAULT_FONT,
   fontsTick: 0,
+  lookTick: 0,       // the selection moved: the writing tools show what is there now
   desk: DESKS[0],
   backdrop: null,
   backdropNote: '',
   stickers: [
     { id: 1, kind: 'foil01', x: 92, y: 7, rot: -14, scale: 1, z: 1 },
     { id: 2, kind: 'foil04', x: 6, y: 91, rot: 11, scale: 1, z: 2 },
-    { id: 3, kind: 'goldfish', x: 84, y: 92, rot: -5, scale: 1, z: 3 },
+    { id: 3, kind: 'foil07', x: 84, y: 92, rot: -5, scale: 1, z: 3 },
   ],
   stickerMode: 'shadow',
-  stickerTab: 'foil',
+  library: null,     // the sticker library is open; with an `id`, for that sticker's picture
   polaroids: [
     // low and to the right, clear of the writing on every paper the app opens on
     { id: 4, shape: 'landscape', x: 77, y: 75, rot: 2.4, scale: 1, z: 4, caption: 'the kitchen table at four', src: SEED_PHOTO },
   ],
+  texts: [],         // the text boxes, each on the one sheet it was put on
+  editing: null,     // the text box being written in
   selected: null,
   zTop: 4,
   signature: { on: false, src: '' },
@@ -135,7 +139,8 @@ const seedState = () => ({
   replyTo: null,     // the letter it answers
   templateId: null,  // the template it was begun from
   sent: null,        // posted: what the last screen says about it
-  ghost: false,      // reading: the opened envelope, on its way out from behind the letter
+  ghost: false,      // the opened envelope, on its way out from behind the letter
+  tucking: false,    // the finished letter, on its way into the envelope
 });
 
 /**
@@ -167,7 +172,6 @@ export default class Studio extends React.Component {
 
   flashT = {};                       // the transient() timers, cleared on unmount
   nav = { idx: 0, screens: [] };     // this session's slice of browser history
-  composing = false;
   stops = [];                        // what to cancel when the screen changes: loops, follows, timers
   navEpoch = 0;                      // bumped on every move between screens; a sequence that
                                      // outlives its screen sees the change and stands down
@@ -177,6 +181,22 @@ export default class Studio extends React.Component {
   bgSeq = 0;                         // bumped by every desk pick, so a slow picture can't win late
   warmed = new Set();                // pictures already fetched ahead of the screen that shows them
   draftDirty = false;                // the kept letter is behind what's on the desk
+
+  // The writing on the sheet, and the text box that is picked up. Both are
+  // written in and dressed the same way (rich-field.js).
+  letter = new RichField({
+    save: (v) => this.setState((s) => ({ sheets: s.sheets.map((sh, i) => (i === s.sheetIdx ? withMarks(Object.assign({}, sh, { [s.side]: v.text }), Object.assign({}, sh.marks, { [s.side]: v.marks })) : sh)) })),
+    on: () => L.writing(this.paper(), this.state.fontId).on,
+    fit: (next, prev, landed) => this.fitWords(next, prev, landed),
+    changed: () => this.setState((s) => ({ lookTick: s.lookTick + 1 })),
+  });
+  box = new RichField({
+    save: (v) => { if (this.boxId) this.patchObj('texts', this.boxId, v); },
+    whole: true,
+    on: () => L.textBox(this.boxOf(this.boxId) || { fontId: this.state.fontId }).on,
+    fit: (next, prev, landed) => (next.length <= MAX_BOX ? next : (landed || next.length - prev.length > 1 ? next.slice(0, MAX_BOX) : null)),
+    changed: () => this.setState((s) => ({ lookTick: s.lookTick + 1 })),
+  });
 
   constructor(props) {
     super(props);
@@ -204,7 +224,6 @@ export default class Studio extends React.Component {
     window.addEventListener('resize', this.onResize);
     window.addEventListener('pagehide', this.flushDraft);
     document.addEventListener('visibilitychange', this.onVisibility);
-    document.addEventListener('beforeinput', this.onBeforeInput, true);
     // A reload keeps the browser's history entries, so carry on from the index the
     // current entry already has rather than starting the count again at 0.
     const hs = window.history.state;
@@ -218,6 +237,7 @@ export default class Studio extends React.Component {
     if (this.state.fontId !== DEFAULT_FONT) this.pickFont(fontById(this.state.fontId));
     if (this.state.screen === 3) this.warmFaces();
     this.syncDoc();
+    this.syncFonts();
     this.syncMotion();
     this.placeStepBar();
     this.untrack = M.track(this.lampRef.current);
@@ -260,7 +280,9 @@ export default class Studio extends React.Component {
     if (prevProps.owner !== this.props.owner && !this.reading && !this.done) { clearDesk(prevProps.owner); this.queueSave(); }
     this.syncLeaveGuard();
     this.syncMotion();
+    this.syncBoxes(prevState);
     this.syncDoc();
+    this.syncFonts();
     // Arriving at the machine with nothing focused means the first keystrokes
     // light up the keys and type nothing — so hand the paper the keyboard.
     if (s.screen === 6 && prevState.screen !== 6) this.paperReady();
@@ -290,7 +312,8 @@ export default class Studio extends React.Component {
     window.removeEventListener('beforeunload', this.onBeforeUnload);
     this.guarding = false;
     document.removeEventListener('visibilitychange', this.onVisibility);
-    document.removeEventListener('beforeinput', this.onBeforeInput, true);
+    this.letter.detach();
+    this.box.detach();
     Object.values(this.flashT).forEach(clearTimeout);
     // Leaving for another page keeps the last words — but an unmount after a
     // crash must not keep the state that crashed.
@@ -363,7 +386,7 @@ export default class Studio extends React.Component {
     this.sheetBusy = false;
     this.setState((v) => ({
       sheets: [sheetOf()], sheetIdx: 0, side: 'front', full: false,
-      stickers: [], polaroids: [], selected: null,
+      stickers: [], polaroids: [], texts: [], selected: null, editing: null,
       signature: { on: false, src: '' },
       envAddress: ['', '', ''],
       twText: '',
@@ -417,7 +440,9 @@ export default class Studio extends React.Component {
   measureFull() {
     const surf = this.surfRef.current;
     const el = surf && surf.querySelector('[data-text]');
-    const over = !!el && (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2);
+    // swashes and foils may reach a little past their line; that is not running off the sheet
+    const slack = el && el.querySelector('[data-s]') ? this.paper().lh * el.parentNode.clientWidth / 200 : 2;
+    const over = !!el && (el.scrollHeight > el.clientHeight + slack || el.scrollWidth > el.clientWidth + slack);
     // The untouched sample letter is the app's text, not the writer's: where a
     // sheet is smaller than the one it was written for (the envelope screen's
     // half-height sheet, a phone's short landscape sheet, a large-type paper) it
@@ -452,7 +477,7 @@ export default class Studio extends React.Component {
     } else if (to === 2) {
       // the open book a diary starts on, and what is pinned to the letter
       this.warmImages([R(SURFACES.diary[0].img)]
-        .concat(s.stickers.map((k) => src(k.kind)), s.polaroids.map((o) => (o.src ? R(o.src) : null))));
+        .concat(s.stickers.map((k) => (k.kind === 'pic' ? null : src(k.kind))), s.polaroids.map((o) => (o.src ? R(o.src) : null))));
     } else if (to === 3) {
       // the envelope step: the envelope itself, its seal and its stamp
       const env = ENVELOPES.find((e) => e.id === s.envId);
@@ -517,8 +542,8 @@ export default class Studio extends React.Component {
   }
 
   // The writing surface is an uncontrolled contentEditable so it can carry real
-  // columns and keep the caret; text is pushed in only when the sheet changes.
-  // The font isn't part of the key — changing it restyles, never re-pushes.
+  // columns and keep the caret; the letter is put into it only when the sheet
+  // changes. A change of hand or paper redraws the looks its words have.
   docKey() {
     const s = this.state;
     return [s.medium, s.paperId, s.sheetIdx, s.side, s.docSeq, s.screen].join('|');
@@ -526,14 +551,140 @@ export default class Studio extends React.Component {
 
   syncDoc() {
     const el = this.writeRef.current;
-    // An accent or IME composition cut off by leaving the screen never sends its
-    // compositionend; without this every later keystroke would be ignored.
-    if (!el) { this._docKey = null; this.composing = false; return; }
+    this.letter.attach(el);
+    if (!el) { this._docKey = null; return; }
+    const s = this.state;
     const key = this.docKey();
-    if (this._docKey === key) return;
-    this._docKey = key;
-    this.composing = false;
-    el.textContent = this.activeText();
+    const set = s.fontId + '|' + s.fontsTick;
+    if (this._docKey !== key) {
+      this._docKey = key;
+      this.letter.load({ text: this.activeText(), marks: marksOf(this.sheet(), s.side) });
+    } else if (this._docSet !== set) this.letter.paint();
+    this._docSet = set;
+  }
+
+  // Every hand the letter uses, fetched and fitted, and the page redrawn in it.
+  syncFonts() {
+    const s = this.state;
+    this.askedFonts = this.askedFonts || new Set();
+    const want = fontsOf(s).filter((id) => !this.askedFonts.has(id));
+    if (!want.length) return;
+    want.forEach((id) => this.askedFonts.add(id));
+    const late = want.filter((id) => !isFitted(id));
+    if (late.length) Promise.all(late.map((id) => prepareFont(fontById(id)).catch(() => null))).then(() => this.setState((v) => ({ fontsTick: v.fontsTick + 1 })));
+  }
+
+  // — text boxes —
+
+  boxOf(id) { return id ? this.state.texts.find((b) => b.id === id) : null; }
+
+  // The box that is picked up is the one the writing tools act on. One that is
+  // put down is no longer being written in, and if nothing was written it goes.
+  syncBoxes(ps) {
+    const s = this.state;
+    const id = s.selected && s.selected.coll === 'texts' ? s.selected.id : null;
+    if (id !== this.boxId) {
+      this.boxId = id;
+      this.boxH = null;
+      const b = this.boxOf(id);
+      this.box.load(b ? { text: b.text, marks: b.marks } : { text: '', marks: [] });
+    }
+    const stale = s.editing && s.editing !== id;
+    const empty = s.texts.some((b) => b.id !== id && !b.text.trim());
+    if (stale || empty) {
+      this.setState((v) => ({ editing: stale ? null : v.editing, texts: empty ? v.texts.filter((b) => b.id === id || b.text.trim()) : v.texts }));
+      return;
+    }
+    if (!id) return;
+    // more lines are added below: the line being written on stays where it is
+    const b = this.boxOf(id);
+    const el = this.q('[data-obj-id="' + id + '"] [data-m-layer]');
+    if (!b || !el || !this.surfRef.current) return;
+    if (s.fontsTick !== ps.fontsTick) this.box.paint();
+    const was = this.boxH;
+    const now = { h: el.offsetHeight, key: [b.scale, b.w, s.editing].join(), W: this.surfRef.current.clientHeight };
+    this.boxH = now;
+    if (!was || was.key !== now.key || was.W !== now.W || was.h === now.h) return;
+    const d = (now.h - was.h) / 2;
+    const a = ((b.rot || 0) * Math.PI) / 180;
+    let y = b.y + (Math.cos(a) * d * 100) / now.W;
+    // …until it reaches the foot of the paper: then the box is pushed up instead of off the edge
+    const half = (h) => (h * 50) / now.W;
+    if (d > 0 && b.y + half(was.h) <= 101 && y + half(now.h) > 98) y = Math.max(Math.min(50, half(now.h) + 2), 98 - half(now.h));
+    this.patchObj('texts', id, {
+      x: clamp(b.x - (Math.sin(a) * d * 100) / this.surfRef.current.clientWidth, -5, 105),
+      y: clamp(y, -5, 105),
+    });
+  }
+
+  // The emptiest bit of paper for something `w` × `h` (in % of the sheet's width),
+  // so what is added never lands on the writing. Nearest the middle, all else equal.
+  roomFor(w, h) {
+    const sheet = this.q('[data-m-sheet]');
+    if (!sheet) return { x: 50, y: 45 };
+    const box = sheet.getBoundingClientRect();
+    const k = 100 / box.width;
+    const tall = box.height * k;
+    const taken = [];
+    const take = (r) => { if (r.width && r.height) taken.push([(r.left - box.left) * k, (r.top - box.top) * k, (r.right - box.left) * k, (r.bottom - box.top) * k]); };
+    sheet.querySelectorAll('[data-text]').forEach((el) => { const g = document.createRange(); g.selectNodeContents(el); [...g.getClientRects()].forEach(take); });
+    sheet.querySelectorAll('[data-obj], [data-address]').forEach((el) => take(el.getBoundingClientRect()));
+    let best = null;
+    for (let x = w / 2 + 5; x <= 95 - w / 2; x += 2.5) {
+      for (let y = h / 2 + 5; y <= tall - 5 - h / 2; y += 2.5) {
+        const a = [x - w / 2 - 1, y - h / 2 - 1, x + w / 2 + 1, y + h / 2 + 1];
+        const under = taken.reduce((n, r) => n + Math.max(0, Math.min(a[2], r[2]) - Math.max(a[0], r[0])) * Math.max(0, Math.min(a[3], r[3]) - Math.max(a[1], r[1])), 0);
+        const cost = under * 10 + Math.hypot(x - 50, y - tall / 2);
+        if (!best || cost < best.cost) best = { x, y: (y / tall) * 100, cost };
+      }
+    }
+    return best || { x: 50, y: 45 };
+  }
+
+  addBox() {
+    this.blurEditor();
+    const W = this.surfRef.current ? this.surfRef.current.clientWidth : 700;
+    const scale = clamp(Math.round((15 / (W * 0.024)) * 100) / 100, 1.2, 1.9); // big enough to read where the sheet is small
+    const at = this.roomFor(34 * scale, 5 * scale);
+    this.setState((s) => ({
+      texts: s.texts.concat([{ id: s.nextId, x: at.x, y: at.y, rot: 0, scale, w: 34, z: s.zTop + 1, side: s.side, sheet: s.sheetIdx, fontId: s.fontId, text: '', marks: [] }]),
+      selected: { coll: 'texts', id: s.nextId }, editing: s.nextId, nextId: s.nextId + 1, zTop: s.zTop + 1,
+    }));
+  }
+
+  // The box's own field has just been put on the page: write in it.
+  boxRef = (el) => {
+    if (el) { this.box.attach(el); this.box.paint(); const n = this.box.read().text.length; this.box.place(n); }
+    else this.box.attach(null);
+  };
+
+  // — what the writing tools act on —
+
+  tools() {
+    const s = this.state;
+    const b = this.boxId ? this.boxOf(this.boxId) : null;
+    const field = b ? this.box : this.letter;
+    const kind = field.scope();
+    const whole = kind === 'all';
+    const text = field.read().text;
+    return {
+      look: field.look(), fontId: b ? b.fontId : s.fontId,
+      scope: whole ? (b ? 'Changes this text box' : 'Changes the whole page') : (kind === 'words' ? 'Changes the selected words' : 'Changes what you type next'),
+      selectAll: kind === 'next' && text ? () => field.selectAll() : null,
+      style: (patch) => field.style(patch),
+      font: (f) => this.setFont(f, field, b),
+      warmFonts: () => this.warmFonts(),
+      addBox: () => this.addBox(),
+    };
+  }
+
+  // On some words a hand is their own; on all of it, it is the letter's (or the box's).
+  setFont(f, field, b) {
+    const every = field.scope() === 'all';
+    if (!every) { field.style({ f: f.id }); return; }
+    if (field.read().marks.some((m) => m[2].f)) field.style({ f: null });
+    if (b) prepareFont(f).catch(() => null).then(() => { this.patchObj('texts', b.id, { fontId: f.id }); this.box.paint(); });
+    else this.pickFont(f);
   }
 
   limit() { return (this.props && this.props.wordLimit) || 700; }
@@ -544,13 +695,6 @@ export default class Studio extends React.Component {
   sheet() { return this.state.sheets[this.state.sheetIdx] || this.state.sheets[0]; }
   activeText() { return this.sheet()[this.state.side] || ''; }
   totalWords() { return this.state.sheets.reduce((n, sh) => n + words(sh.front) + words(sh.back), 0); }
-
-  // Every write lands on the sheet being written on, on the side facing up.
-  setSideText(text, extra, done) {
-    this.setState((s) => Object.assign({
-      sheets: s.sheets.map((sh, i) => (i === s.sheetIdx ? Object.assign({}, sh, { [s.side]: text }) : sh)),
-    }, typeof extra === 'function' ? extra(s) : extra), done);
-  }
 
   // One sheet motion at a time. A second Turn over, page or paper pressed while
   // the sheet is still moving is ignored, rather than stacking a second motion
@@ -603,7 +747,7 @@ export default class Studio extends React.Component {
     this.snap = this.snapshot();
     this.sheetBusy = false;
     this.setState((s) => {
-      const next = { screen, selected: null, franking: false };
+      const next = { screen, selected: null, franking: false, ghost: false, tucking: false };
       if (s.screen === 5 && screen !== 5) Object.assign(next, { side: 'front', opened: false, flipped: false, flipping: false, sealBroken: false });
       if (screen === 1) Object.assign(next, { opened: false, flipped: false, sealBroken: false });
       const medium = (patch && patch.medium) || s.medium;
@@ -611,6 +755,7 @@ export default class Studio extends React.Component {
       // The reader always starts at the front of the sheet, whichever side the
       // writer last left up — else the hint offers "more on the back" over the back.
       if (next.screen === 5 && s.screen !== 5) Object.assign(next, { side: 'front', flipped: false, flipping: false });
+      next.tucking = next.screen === 4 && s.screen === 3 && M.on() && s.envId !== 'none';
       // an envelope for someone in particular comes already addressed to them
       if (next.screen === 4) Object.assign(next, this.addressed(s, s.to));
       return Object.assign(next, patch);
@@ -722,7 +867,7 @@ export default class Studio extends React.Component {
     this.go(3, {
       medium: 'page', paperId: 'cream', side: 'front',
       sheets: [sheetOf(words(t) > cap ? trimWords(t, cap) : t)], sheetIdx: 0, full: false,
-      stickers: [], polaroids: [], signature: { on: false, src: '' }, envAddress: ['', '', ''],
+      stickers: [], polaroids: [], texts: [], signature: { on: false, src: '' }, envAddress: ['', '', ''],
     });
   }
 
@@ -774,13 +919,14 @@ export default class Studio extends React.Component {
     const envOn = s.envId !== 'none' && !!ENVELOPED[s.medium];
     const opened = s.opened || !envOn;
     const sh = s.sheets[s.sheetIdx] || s.sheets[0];
-    const canFlip = !!((sh && sh.back) || '').trim();
+    const backBoxes = !!boxesOn(s.texts, s.sheetIdx, 'back').length;
+    const canFlip = !!((sh && sh.back) || '').trim() || backBoxes;
     const leaf = s.medium === 'postcard' ? 'card' : (s.medium === 'diary' ? 'page' : 'sheet');
     if (s.screen === 5 && s.sent && !s.opened) return s.sent.line;
     if (s.screen === 5 && !opened) return this.reading ? 'Break the seal to open it.' : 'Click the envelope to open it.';
     if (s.screen === 5 && opened && canFlip && !s.flipped) return `There is more on the back — click the ${leaf} to turn it over.`;
     if (s.screen === 5 && opened && s.side === 'back' && !canFlip && s.medium !== 'postcard' && !onSide(s.stickers.concat(s.polaroids), 'back').length) return 'Nothing on the back.';
-    return s.screen === 3 ? 'Click anywhere on the paper to write. Click a sticker to move, turn or remove it.' : null;
+    return s.screen === 3 ? 'Click anywhere on the paper to write. Click a sticker or a text box to move, turn or resize it.' : null;
   }
 
   wordsIn(s) { return s.sheets.reduce((n, sh) => n + words(sh.front) + words(sh.back), 0); }
@@ -798,7 +944,7 @@ export default class Studio extends React.Component {
     this.stopAll();
     this.warmNext(to);
     // a kept letter's photographed desk comes back the first time the desk shows
-    if (this.pendingBackdrop && to >= 3 && to <= 5) {
+    if (this.pendingBackdrop && to >= 3) {
       const b = this.pendingBackdrop;
       this.pendingBackdrop = null;
       this.pickBackdrop(b);
@@ -853,6 +999,8 @@ export default class Studio extends React.Component {
         M.popIn(layers, { delay: 940 });
       } else if (snap.sheet && sheet) {
         M.flipFrom(sheet, snap.sheet, { lift: false, duration: 780 });
+      } else if (snap.envwrap && sheet) {
+        M.emerge(sheet, snap.envwrap);
       } else if (sheet) {
         M.drop(sheet, 0, { delay: base + 80 });
         M.inkReveal(ink, { delay: base + 520 });
@@ -860,11 +1008,16 @@ export default class Studio extends React.Component {
       }
       M.rise(hint, 0, { delay: base + 700 });
     } else if (to === 4) {
-      if (snap.sheet && sheet) M.flipFrom(sheet, snap.sheet, { lift: false, duration: 820 });
+      if (snap.sheet && sheet) M.flipFrom(sheet, snap.sheet, { lift: false, duration: this.state.tucking ? 300 : 820 });
       else if (sheet) M.drop(sheet, 0, { delay: base });
+      // the letter goes in, and what is left on the desk is the envelope
+      if (this.state.tucking) {
+        const epoch = this.navEpoch;
+        this.later(() => M.tuck(sheet, wrap).then(() => { if (this.stay(epoch)) this.setState({ tucking: false }); }), 320);
+      }
       if (wrap && snap.envwrap) M.flipFrom(wrap, snap.envwrap, { lift: false, duration: 820 });
       else if (env) M.envIn(env, { delay: base + 200 });
-      if (sheet) this.stops.push(M.follow(sheet, { k: 0.4 }));
+      if (sheet && !this.state.tucking) this.stops.push(M.follow(sheet, { k: 0.4 }));
     } else {
       const hero = wrap || sheet;
       if (arriving && hero) M.arrive(hero);
@@ -1010,7 +1163,7 @@ export default class Studio extends React.Component {
       this.opening = false;
       if (!this.stay(epoch)) return;
       this.openSnap = { wrap: wrap && wrap.getBoundingClientRect(), env: env && env.getBoundingClientRect() };
-      this.setState({ opened: true, sealBroken: true, ghost: this.reading });
+      this.setState({ opened: true, sealBroken: true, ghost: true });
       if (this.reading && this.props.onOpened) this.props.onOpened();
     };
     if (!M.on()) { open(); return; }
@@ -1030,7 +1183,7 @@ export default class Studio extends React.Component {
     const wrap = this.q('[data-m-envwrap]');
     if (wrap && snap.wrap) M.flipFrom(wrap, snap.wrap, { lift: false, duration: 1200, easing: 'cubic-bezier(.3,.6,.2,1)' });
     if (sheet && snap.env) M.emerge(sheet, snap.env);
-    // reading, the letter has the desk to itself: the envelope slips away from in front of it
+    // the letter has the desk to itself: the envelope slips away from in front of it
     if (this.state.ghost) this.later(() => { M.leave([wrap], { duration: 420 }).then(() => this.setState({ ghost: false })); }, M.on() ? 760 : 0);
     M.inkReveal(this.q('[data-m-ink]'), { delay: 1150 });
     M.popIn(this.qa('[data-m-sheet] [data-m-layer]'), { delay: 1320 });
@@ -1048,8 +1201,8 @@ export default class Studio extends React.Component {
       this.setState({ opened: false, flipped: false, side: 'front', sealBroken: false, ghost: false });
     };
     if (!s.opened || this.opening) { this.setState({ opened: false, flipped: false, side: 'front' }); return; }
-    // reading, its envelope has to come back first
-    if (this.reading && !s.ghost) { flushSync(() => this.setState({ ghost: true })); M.fadeIn(this.q('[data-m-envwrap]'), { duration: 260 }); }
+    // its envelope has to come back first
+    if (!s.ghost) { flushSync(() => this.setState({ ghost: true })); M.fadeIn(this.q('[data-m-envwrap]'), { duration: 260 }); }
     const env = this.q('[data-m-env]');
     if (!M.on() || !env) { close(); return; }
     const epoch = this.navEpoch;
@@ -1165,8 +1318,8 @@ export default class Studio extends React.Component {
       }
       return;
     }
-    if (s.screen !== 3 || !s.selected || e.defaultPrevented) return;
-    if (e.key === 'Escape') { this.setState({ selected: null }); return; }
+    if (s.screen !== 3 || !s.selected || s.library || e.defaultPrevented) return;
+    if (e.key === 'Escape') { this.setState(s.editing ? { editing: null } : { selected: null }); return; }
     if ((e.key === 'Delete' || e.key === 'Backspace') && !isTyping(document.activeElement)) {
       e.preventDefault();
       this.removeObj(s.selected.coll, s.selected.id);
@@ -1176,56 +1329,28 @@ export default class Studio extends React.Component {
   // — the letter's text —
 
   // A new word at the limit is refused before it lands; trimming afterwards
-  // would move the caret. Pastes and drops are trimmed in takeText instead.
-  onBeforeInput = (e) => {
-    const ed = this.writeRef.current;
-    if (!ed || e.target !== ed || e.isComposing) return;
-    if (e.inputType !== 'insertText' && e.inputType !== 'insertReplacementText') return;
-    const data = e.data || '';
-    if (!/\S/.test(data)) return;
+  // would move the caret. A paste is trimmed instead, to what there is room for.
+  fitWords(next, prev, landed) {
     const cap = this.limit();
     const others = this.totalWords() - words(this.activeText());
-    const text = ed.textContent;
-    if (others + words(text) + words(data) <= cap) return;
-    const sel = selectionOffsets(ed);
-    if (sel && others + words(text.slice(0, sel.start) + data + text.slice(sel.end)) > cap) {
-      e.preventDefault();
+    const n = words(next);
+    if (others + n <= cap) return next;
+    const more = n - words(prev);
+    if (!landed && more <= 0) return next;
+    if (!landed && more === 1) {
       // the word was turned away — say so where the count is, not in silence
       const now = performance.now();
       if (now - (this.refusedAt || 0) > 500) { this.refusedAt = now; M.shake(this.q('[data-m-counter]')); }
+      return null;
     }
-  };
-
-  onWrite = (e) => {
-    if (this.composing || (e.nativeEvent && e.nativeEvent.isComposing)) return;
-    this.takeText(e.currentTarget);
-  };
-
-  onCompositionStart = () => { this.composing = true; };
-
-  onCompositionEnd = (e) => {
-    this.composing = false;
-    this.takeText(e.currentTarget);
-  };
-
-  takeText(el) {
-    const cap = this.limit();
-    const others = this.totalWords() - words(this.activeText());
-    const unwrapped = unwrapLines(el);
-    let text = unwrapped === null ? el.textContent : unwrapped;
-    if (others + words(text) > cap) {
-      text = trimWords(text, Math.max(0, cap - others));
-      el.textContent = text;
-      focusAt(el, 'end');
-    }
-    this.setSideText(text);
+    return trimWords(next, Math.max(0, cap - others));
   }
 
   // Click-and-type: a click on blank paper pads the letter with real line
   // breaks and spaces up to that point, so writing starts where the writer
   // clicked and the letter stays one flowing text. One undo removes the padding.
   clickToType(e) {
-    if (e.button !== 0 || e.detail > 1 || e.shiftKey || this.composing) return;
+    if (e.button !== 0 || e.detail > 1 || e.shiftKey || this.letter.composing) return;
     if (e.target.closest('[data-obj], input, textarea, label, button')) return;
     const ed = this.writeRef.current;
     const mirror = this.mirrorRef.current;
@@ -1250,14 +1375,14 @@ export default class Studio extends React.Component {
 
     const font = fontById(this.state.fontId);
     const fit = fontFit(font.id, p.fs);
-    const L = p.lh * cq;
+    const lineH = p.lh * cq;
     const cols = p.cols || 1;
     const gap = (p.gap || 0) * cq;
     const colW = (box.width - gap * (cols - 1)) / cols;
-    const perCol = Math.max(1, Math.floor(box.height / L + 0.01));
+    const perCol = Math.max(1, Math.floor(box.height / lineH + 0.01));
     const flow = (x, y) => {
       const col = clamp(Math.floor((x + gap / 2) / (colW + gap)), 0, cols - 1);
-      const line = Math.max(0, Math.floor(y / L));
+      const line = Math.max(0, Math.floor(y / lineH));
       return { idx: col * perCol + (cols > 1 ? Math.min(line, perCol - 1) : line), xIn: x - col * (colW + gap) };
     };
 
@@ -1267,63 +1392,46 @@ export default class Studio extends React.Component {
     const tX = px - box.left + ed.scrollLeft;
     const T = flow(tX, py - box.top + ed.scrollTop);
     const sp = spaceWidth(font.family, p.fs * fit.k * cq);
-    const end = measureEnd(mirror, this.activeText());
-    const endX = end.left - box.left;
-    const E = flow(endX, end.top - box.top + end.height / 2);
+    const { text, marks } = this.letter.read();
+    const on = this.letter.on();
 
-    // the caret (or the text up to offset `at`) as a flow position, measured on the mirror
-    const caretAt = (at) => {
-      const text = ed.textContent;
-      const sel = at === undefined ? selectionOffsets(ed) : null;
-      const m = measureEnd(mirror, text.slice(0, at !== undefined ? at : (sel ? sel.start : text.length)));
-      return flow(m.left - box.left, m.top - box.top + m.height / 2);
+    // where the writing up to `at` (and any padding after it) ends, measured on the mirror
+    const spot = (at, pad = '') => {
+      const cut = splice(text, marks, at, text.length, pad);
+      const m = measureEnd(mirror, richHtml(cut.text, cut.marks, on));
+      return Object.assign(flow(m.left - box.left, m.top - box.top + m.height / 2), { x: m.left - box.left });
+    };
+    // real line breaks down to the click, then spaces across, as one step to undo
+    const padFrom = (at) => {
+      let pad = '';
+      let c = spot(at);
+      for (let guard = T.idx - c.idx + 2; c.idx < T.idx && guard > 0; guard -= 1) { pad += '\n'; c = spot(at, pad); }
+      if (c.idx === T.idx) {
+        const ten = spot(at, pad + ' '.repeat(10));
+        const w = ten.idx === c.idx && ten.xIn > c.xIn ? (ten.xIn - c.xIn) / 10 : sp;
+        pad += ' '.repeat(Math.max(0, Math.round((T.xIn - c.xIn) / w)));
+      }
+      e.preventDefault();
+      this.letter.place(at);
+      if (pad) { this.letter.keep('pad'); this.letter.insert(pad, { start: at, end: at }); }
+      this.nibAt(e);
     };
 
-    // past the end of the text: break lines down to the click, then space across
-    if (T.idx > E.idx || (T.idx === E.idx && tX - endX > 1.5 * sp)) {
-      e.preventDefault();
-      focusAt(ed, 'end');
-      if (!padTo(T, () => caretAt(), sp)) {
-        const breaks = T.idx - E.idx;
-        this.padFallback(breaks, Math.round((breaks ? T.xIn : tX - endX) / sp), e);
-      } else this.nibAt(e);
-      return;
-    }
+    const E = spot(text.length);
+    if (T.idx > E.idx || (T.idx === E.idx && tX - E.x > 1.5 * sp)) { padFrom(text.length); return; }
 
     // right of a line that ends in a newline: space across that line
     const pos = caretFromPoint(px, py);
-    const inText = !!pos && ed.contains(pos.node);
-    if (inText && nextChar(ed, pos) === '\n') {
-      const C = caretAt(textOffset(ed, pos));
-      if (C.idx === T.idx && T.xIn - C.xIn >= 1.5 * sp) {
-        e.preventDefault();
-        focusAt(ed, pos);
-        if (!padTo(T, () => caretAt(), sp)) this.padFallback(0, Math.round((T.xIn - C.xIn) / sp), e);
-        else this.nibAt(e);
-        return;
-      }
+    if (!pos || !ed.contains(pos.node)) return;
+    const at = textOffset(ed, pos);
+    if (text[at] === '\n') {
+      const C = spot(at);
+      if (C.idx === T.idx && T.xIn - C.xIn >= 1.5 * sp) { padFrom(at); return; }
     }
-    if (!ed.contains(e.target) && inText) {
+    if (!ed.contains(e.target)) {
       e.preventDefault();
-      focusAt(ed, pos);
+      this.letter.place(at);
     }
-  }
-
-  // Used only when the browser refuses execCommand: splice the padding in and
-  // re-sync, at the cost of the undo step.
-  padFallback(breaks, spaces, e) {
-    const ed = this.writeRef.current;
-    const sel = ed && selectionOffsets(ed);
-    const text = this.activeText();
-    const at = sel ? sel.start : text.length;
-    const pad = '\n'.repeat(breaks) + ' '.repeat(spaces);
-    const next = text.slice(0, at) + pad + text.slice(at);
-    const point = e && { clientX: e.clientX, clientY: e.clientY };
-    this.setSideText(next, (s) => ({ docSeq: s.docSeq + 1 }), () => {
-      const el = this.writeRef.current;
-      if (el && el.firstChild) focusAt(el, { node: el.firstChild, offset: at + pad.length });
-      if (point) this.nibAt(point);
-    });
   }
 
   // Where the pen came down: the caret's new place on the sheet — or, if the
@@ -1354,9 +1462,9 @@ export default class Studio extends React.Component {
       M.inkReveal(ta, { duration: 900 });
       return;
     }
-    const ed = this.writeRef.current;
-    if (ed && replaceAll(ed, text) && ed.textContent === text) { M.inkReveal(ed, { duration: 900 }); return; }
-    this.setSideText(text, (s) => ({ docSeq: s.docSeq + 1 }), () => M.inkReveal(this.writeRef.current, { duration: 900 }));
+    this.setState({ selected: null });
+    this.letter.replace(text);
+    M.inkReveal(this.writeRef.current, { duration: 900 });
   }
 
   // — stickers, polaroids, pictures —
@@ -1398,16 +1506,37 @@ export default class Studio extends React.Component {
     M.unstick(layer).then(gone);
   }
 
-  addSticker(kind) {
+  // Off the library's shelf, or out of the writer's own pictures, and onto the paper.
+  addSticker(it) {
     this.blurEditor();
-    const x = 50 + (Math.random() - 0.5) * 12;
-    const y = 45 + (Math.random() - 0.5) * 12;
-    const rot = Math.round((Math.random() - 0.5) * 24);
+    const redo = this.state.library && this.state.library.id;
+    const src = it.blob ? addPicture(it.blob) : it.src;
+    if (it.own) keepSticker(this.props.owner, { src, aspect: it.aspect, title: it.title, cut: it.cut });
+    if (redo) forgetSticker(this.props.owner, (this.state.stickers.find((k) => k.id === redo) || {}).src); // the whole picture makes way for the cut one
+    const more = it.lib ? { lib: true } : (it.cut ? { cut: true } : {});
+    if (redo) {
+      this.setState((s) => ({ library: null, stickers: s.stickers.map((k) => (k.id === redo ? Object.assign({}, k, { src, aspect: it.aspect }, more) : k)) }));
+      return;
+    }
+    // about as much paper whatever its shape
+    const w = it.kind ? 0 : Math.round(clamp((it.own || !it.lib ? 24 : 14) / Math.sqrt(it.aspect), 6, 34) * 10) / 10;
+    const what = it.kind ? { kind: it.kind } : Object.assign({ kind: 'pic', src, aspect: it.aspect, w, title: it.title }, more);
+    const wide = it.kind ? OBJECTS[it.kind].w : w;
+    const { x, y } = this.roomFor(wide, it.kind ? wide : w * it.aspect);
+    const rot = it.own ? 0 : Math.round((Math.random() - 0.5) * 24);
     this.justAdded = this.state.nextId;
     this.setState((s) => ({
-      stickers: s.stickers.concat([{ id: s.nextId, kind, x, y, rot, scale: 1, z: s.zTop + 1, side: s.side }]),
+      library: null,
+      stickers: s.stickers.concat([Object.assign({ id: s.nextId, x, y, rot, scale: 1, z: s.zTop + 1, side: s.side }, what)]),
       selected: { coll: 'stickers', id: s.nextId }, nextId: s.nextId + 1, zTop: s.zTop + 1,
     }));
+  }
+
+  // A picture used whole can still have its background taken off later.
+  recut(k) {
+    loadPicture(k.src).then((url) => (url ? fetch(url).then((r) => r.blob()).then(openPicture) : null))
+      .then((canvas) => { if (canvas) this.setState({ library: { id: k.id, canvas, title: k.title } }); })
+      .catch(() => {});
   }
 
   addPolaroid(shape) {
@@ -1658,12 +1787,13 @@ export default class Studio extends React.Component {
     const tw = this.totalWords();
     const isS3 = s.screen === 3, isS4 = s.screen === 4, isS5 = s.screen === 5, isS6 = s.screen === 6, isS7 = s.screen === 7;
     const isDesk = s.screen >= 3 && s.screen <= 5;
+    const onDesk = s.screen >= 3; // the letter's screens and the typewriter's: the same desk
     const env = this.envelope();
     // An envelope only exists for the media that get the envelope step. Without
     // this a diary — which skips that step — still arrived on screen 5 sealed
     // inside the default envelope, one nobody was ever given the chance to pick.
     const envOn = !!env && !!ENVELOPED[s.medium];
-    const canFlip = !!(this.sheet().back || '').trim();
+    const canFlip = !!(this.sheet().back || '').trim() || !!boxesOn(s.texts, s.sheetIdx, 'back').length;
     const opened = s.opened || !envOn;
     // The reader is shown the letter exactly as it was laid out, however small;
     // the writer's type never sets below 11px.
@@ -1683,31 +1813,46 @@ export default class Studio extends React.Component {
     // the field to itself, though: the desk column adds its own padding, a 20px
     // gap and — on most screens — a line of text above or below. Reserving that
     // chrome is what keeps the sheet inside the field instead of 16px past it.
-    // With the envelope, card and envelope share the height equally and are the
-    // same size; S5 always reserves its hint line and the opened envelope's
-    // 10px drop, so opening it resizes nothing.
-    // Reading, they never share: the letter has the desk to itself once it is open.
-    const pair = (isS4 || isS5) && envOn && !reading;
-    const deskChrome = 40 + ((isS5 || centreHint) ? 39 : 0) + (isS5 && envOn ? 10 : 0);
-    // Paired, the sheet and the envelope split what height is left between them,
-    // each turning its own half into a width through its own aspect — so a tall
-    // envelope and a wide card still both land inside the field.
-    const half = 'calc((100cqh - ' + (deskChrome + 20) + 'px) / ';
-    const fitWidth = pair
-      ? half + (2 * p.aspect) + ')'
-      : 'calc((100cqh - ' + deskChrome + 'px) / ' + p.aspect + ')';
-    const envFitWidth = reading
-      ? 'calc((100cqh - ' + deskChrome + 'px) / ' + (env ? env.aspect : 1) + ')'
-      : half + (2 * (env ? env.aspect : 1)) + ')';
-    const envWidth = 'min(100%, ' + (env && env.plain ? 560 : 470) + 'px, ' + envFitWidth + ')';
+    // The letter and its envelope never share the desk: each has it to itself, and
+    // the envelope is as big as the page that goes into it — the long side of the
+    // one is the long side of the other. S4 and S5 always reserve the hint line,
+    // so nothing changes size between them.
+    const deskChrome = 40 + ((isS4 || isS5 || centreHint) ? 39 : 0);
+    const fitWidth = 'calc((100cqh - ' + deskChrome + 'px) / ' + p.aspect + ')';
+    const envFitWidth = 'calc((100cqh - ' + deskChrome + 'px) / ' + (env ? env.aspect : 1) + ')';
+    const envWidth = 'min(100%, ' + (env ? Math.min(900, Math.round((p.maxW * Math.max(1, p.aspect)) / Math.max(1, env.aspect))) : 0) + 'px, ' + envFitWidth + ')';
+    // the one on its way off the desk lies over the middle of it, out of the other's way
+    const aside = (width, aspect) => ({ position: 'absolute', left: 'calc(50% - ' + width + ' / 2)', top: 'calc(50% - ' + width + ' * ' + aspect / 2 + ')' });
 
     const menus = [];
     const toggles = [];
     let primary = null;
     let counter = null;
+    let stickers = null;
     const formatMenu = {
       id: 'format', label: 'Format', width: 230, style: this.word('Format').style,
       items: FORMATS.map((f) => ({ label: sentence(f), on: f === s.format, pick: () => this.applyFormat(f) })),
+    };
+
+    // one desk for the whole app, so one menu for it, wherever something lies on it
+    const deskMenu = {
+      id: 'backdrop', label: 'Desk', width: 300, maxHeight: 600, style: this.word('Desk').style,
+      swatches: BACKDROP_SWATCHES.map((hex) => ({
+        hex, on: !s.backdrop && hex.toLowerCase() === s.desk.toLowerCase(), pick: () => this.pickDesk(hex),
+      })),
+      // Forty-seven backdrops, their thumbnails cut out of four sprite strips,
+      // so the whole grid costs four small requests and no photograph is
+      // fetched until one is actually chosen.
+      sprite: BACKDROP_SPRITE,
+      pictures: BACKDROPS.map((b) => ({
+        id: b.id, on: !!s.backdrop && s.backdrop.id === b.id, sprite: R(b.sprite), sx: b.sx, sy: b.sy,
+        pick: () => this.pickBackdrop(b),
+      })),
+      image: s.backdrop && s.backdrop.id === 'own' ? { url: s.backdrop.url, remove: () => this.pickDesk(s.desk) } : null,
+      upload: (file) => this.takeBackdrop(file),
+      note: s.backdropNote,
+      hd: HD_MIN.long + ' × ' + HD_MIN.short,
+      wheel: { value: s.desk, onChange: (hex) => this.pickDesk(hex) },
     };
 
     if (isS3) {
@@ -1725,41 +1870,7 @@ export default class Studio extends React.Component {
           },
         })),
       });
-      menus.push({
-        id: 'font', label: 'Font', width: 290, maxHeight: 460, style: this.word('Font').style,
-        onOpen: () => this.warmFonts(),
-        groups: FONT_GROUPS.map((g) => ({
-          name: g,
-          fonts: LETTER_FONTS.filter((f) => f.group === g).map((f) => ({
-            id: f.id, label: f.label, family: f.family, size: Math.round(18 * previewScale(f.id)),
-            on: f.id === s.fontId, pick: () => this.pickFont(f),
-          })),
-        })),
-      });
       menus.push(formatMenu);
-      // One tray, seven drawers — a hundred and fifty real cut-outs. Only the
-      // open drawer's thumbnails are in the DOM, and each one loads lazily.
-      menus.push({
-        id: 'stickers', label: 'Stickers', width: 300, maxHeight: 520, style: this.word('Stickers').style,
-        tabs: STICKER_TABS.map((t) => ({
-          id: t.id, label: t.label, on: t.id === s.stickerTab,
-          pick: () => this.setState({ stickerTab: t.id }),
-        })),
-        items: (GROUPS[s.stickerTab] || GROUPS.foil).map((kind, i) => ({
-          key: kind, src: R(OBJECTS[kind].src), title: OBJECTS[kind].title, add: () => this.addSticker(kind),
-          // The tilt is the `rotate` property, not a transform, so the drawer's
-          // spring-in (a transform) lands on it instead of snapping it crooked after.
-          style: {
-            display: 'block', maxHeight: OBJECTS[kind].w > 12 ? '30px' : '34px', maxWidth: '100%', width: 'auto',
-            filter: 'drop-shadow(0 1px 1.5px color-mix(in srgb, #201e1d 22%, transparent))',
-            transition: 'transform 260ms cubic-bezier(.34,1.45,.62,1), rotate 260ms cubic-bezier(.34,1.45,.62,1)',
-            rotate: TILT[i % TILT.length] + 'deg',
-          },
-        })),
-        modes: [['shadow', 'Drop shadow'], ['outline', 'White outline']].map(([mode, label]) => ({
-          label, on: s.stickerMode === mode, pick: () => this.setState({ stickerMode: mode }),
-        })),
-      });
       menus.push({
         id: 'photo', label: 'Photo', width: 200, style: this.word('Photo').style,
         items: Object.keys(POLAROID_SHAPES).map((shape) => ({
@@ -1767,26 +1878,9 @@ export default class Studio extends React.Component {
           add: () => this.addPolaroid(shape),
         })),
       });
-      menus.push({
-        id: 'backdrop', label: 'Desk', width: 300, maxHeight: 600, style: this.word('Desk').style,
-        swatches: BACKDROP_SWATCHES.map((hex) => ({
-          hex, on: !s.backdrop && hex.toLowerCase() === s.desk.toLowerCase(), pick: () => this.pickDesk(hex),
-        })),
-        // Forty-seven backdrops, their thumbnails cut out of four sprite strips,
-        // so the whole grid costs four small requests and no photograph is
-        // fetched until one is actually chosen.
-        sprite: BACKDROP_SPRITE,
-        pictures: BACKDROPS.map((b) => ({
-          id: b.id, on: !!s.backdrop && s.backdrop.id === b.id, sprite: R(b.sprite), sx: b.sx, sy: b.sy,
-          pick: () => this.pickBackdrop(b),
-        })),
-        image: s.backdrop && s.backdrop.id === 'own' ? { url: s.backdrop.url, remove: () => this.pickDesk(s.desk) } : null,
-        upload: (file) => this.takeBackdrop(file),
-        note: s.backdropNote,
-        hd: HD_MIN.long + ' × ' + HD_MIN.short,
-        wheel: { value: s.desk, onChange: (hex) => this.pickDesk(hex) },
-      });
+      menus.push(deskMenu);
 
+      stickers = this.word('Stickers', () => { this.blurEditor(); this.setState({ library: {} }); }, { key: 'stickers' });
       toggles.push(this.word(canFlip || s.side === 'back' ? 'Turn over' : 'Write on the back', () => this.turnOver(), { key: 'turn', quiet: true }));
       // The nudge only appears once the writing has actually run off the sheet.
       if (s.full) toggles.push(this.word('Sheet full — add another', () => this.addPage(), { key: 'full', title: 'Add a sheet and keep writing' }));
@@ -1867,6 +1961,7 @@ export default class Studio extends React.Component {
         })),
       });
       menus.push(formatMenu);
+      menus.push(deskMenu);
       toggles.push(this.word(s.fileError ? 'That file could not be read' : 'Open a text file', () => { if (this.fileRef.current) this.fileRef.current.click(); }, { key: 'file', quiet: true, on: s.fileError, title: 'Wind a plain-text file into the machine' }));
       toggles.push(this.word('Spell check', () => this.setState((v) => ({ spell: !v.spell })), { key: 'spell', quiet: true, on: s.spell, pressed: s.spell }));
       toggles.push(this.word('Send as a letter', () => this.sendAsLetter(), { key: 'send-letter', quiet: true, title: 'Puts the typed page onto a sheet of paper' }));
@@ -1874,6 +1969,7 @@ export default class Studio extends React.Component {
       primary = this.primary('Done', () => this.twDone());
     }
     if (isS7) {
+      menus.push(deskMenu);
       toggles.push(this.word('Download as text', () => this.download(), { key: 'download', quiet: true }));
       toggles.push(this.word(copyWord('text', 'Copy the text', 'Copied'), () => this.copy(s.twText, 'text'), { key: 'copy-text', quiet: s.copyFail !== 'text', on: s.copyFail === 'text' }));
       counter = words(s.twText) + ' words';
@@ -1892,14 +1988,14 @@ export default class Studio extends React.Component {
     });
 
     // a desk nobody has chosen is the painting that is up today
-    const painted = !isDesk || (s.desk === DESKS[0] && !s.backdrop);
+    const painted = !onDesk || (s.desk === DESKS[0] && !s.backdrop);
     const deskDark = painted || isDark(s.desk);
     const lv = this.props && this.props.motion ? (LEVELS[this.props.motion] ?? 1) : 1;
     // Two picture layers: the incoming one fades up over the outgoing one, and
     // both drift a little against the pointer, as a desk seen past a lamp does.
     const bgLayer = (i) => ({
       position: 'absolute', inset: '-3%', backgroundImage: s.bg[i] ? 'url("' + s.bg[i] + '")' : 'none', backgroundSize: 'cover', backgroundPosition: 'center',
-      opacity: isDesk && s.backdrop && s.bgTop === i && s.bg[i] ? 1 : 0,
+      opacity: onDesk && s.backdrop && s.bgTop === i && s.bg[i] ? 1 : 0,
       transform: 'translate(calc(var(--mx, 0) * -14px), calc(var(--my, 0) * -10px)) scale(' + (s.bgTop === i ? 1.02 : 1.08) + ')',
       transition: 'opacity 900ms ease, transform 1100ms cubic-bezier(.2,.7,.2,1)',
     });
@@ -1915,8 +2011,8 @@ export default class Studio extends React.Component {
       isDesk, isTypewriter: isS6 || isS7,
 
       // The desk — its colour and any backdrop on it — is the surface the letter
-      // sits on, so it belongs to the writing screens and nowhere else. Choosing
-      // one no longer follows you back to the chooser or over to the typewriter.
+      // or the typewriter sits on, so it is the same one on all of those screens,
+      // and never follows you back to the chooser.
       rootStyle: Object.assign({
         height: '100dvh', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gridTemplateRows: 'auto minmax(0, 1fr) auto', overflow: 'hidden',
         // the chrome's ink turns with the desk rather than ahead of it (--color-text is registered in app.css)
@@ -1927,7 +2023,7 @@ export default class Studio extends React.Component {
       painted,
       sceneStyle: Object.assign(sceneStyle(), { opacity: painted ? 1 : 0 }),
       // kept mounted while a layer still holds a picture, so a cleared backdrop fades out
-      hasBackdrop: isDesk && !!(s.bg[0] || s.bg[1]),
+      hasBackdrop: onDesk && !!(s.bg[0] || s.bg[1]),
       bgAStyle: bgLayer(0),
       bgBStyle: bgLayer(1),
       // The desk lamp: a warm pool of light where the pointer is, and the edges of
@@ -1946,17 +2042,21 @@ export default class Studio extends React.Component {
         // The typewriter scrolls for the same reason the desk does: in a short
         // window the machine is taller than the field, and the keyboard — the
         // whole point of the screen — was being cut off with no way to reach it.
-        overflow: isDesk || isS6 || isS7 ? 'auto' : 'hidden',
+        overflow: onDesk ? 'auto' : 'hidden',
         containerType: 'size', display: 'flex',
         // Centre the screen's contents rather than pinning them to the top.
         // The desk keeps flex-start because its own column already centres
         // itself against min-height:100% — centring a scrollable flex container
         // as well would push its top edge out of reach when content overflows.
-        alignItems: isDesk || isS6 || isS7 ? 'flex-start' : 'center',
+        alignItems: onDesk ? 'flex-start' : 'center',
         justifyContent: 'center',
         transition: '--color-text 700ms ease',
-      }, isDesk && s.backdrop ? { '--color-text': s.backdrop.dark ? LIGHT_INK : INK, color: 'var(--color-text)' } : {}),
-      fieldPointerDown: isS3 ? (e) => { if (s.selected && !e.target.closest('[data-obj]')) this.setState({ selected: null }); } : undefined,
+      }, onDesk && s.backdrop ? { '--color-text': s.backdrop.dark ? LIGHT_INK : INK, color: 'var(--color-text)' } : {}),
+      // a press on the desk puts everything down: the next change of look is for the whole page
+      fieldPointerDown: isS3 ? (e) => {
+        if (s.selected && !e.target.closest('[data-obj]')) this.setState({ selected: null });
+        if (!e.target.closest('[data-m-sheet]')) { this.blurEditor(); this.letter.leave(); }
+      } : undefined,
 
       home: () => this.exit(),
       wordmarkWave: () => M.wave(this.qa('[data-m-letter]')),
@@ -1976,7 +2076,7 @@ export default class Studio extends React.Component {
       // The pager belongs to every screen that shows a sheet, not just the
       // writing one: without it a letter of three sheets reached the reader as
       // whichever single sheet was selected when Done was pressed.
-      sheetNav: (isS3 || isS4 || (isS5 && opened)) && s.sheets.length > 1 ? {
+      sheetNav: (isS3 || (isS4 && !envOn) || (isS5 && opened)) && s.sheets.length > 1 ? {
         label: 'Sheet ' + (s.sheetIdx + 1) + ' of ' + s.sheets.length,
         prev: s.sheetIdx > 0 ? () => this.turnTo(s.sheetIdx - 1) : null,
         next: s.sheetIdx < s.sheets.length - 1 ? () => this.turnTo(s.sheetIdx + 1) : null,
@@ -1990,7 +2090,7 @@ export default class Studio extends React.Component {
       pickPage: this.choose('page', 1.8, () => this.go(3, { medium: 'page', paperId: 'starsruled' })),
       pickPostcard: this.choose('postcard', -1.4, () => this.go(3, { medium: 'postcard', paperId: 'goldstars' })),
 
-      showLetter: isS3 || isS4 || (isS5 && opened),
+      showLetter: isS3 || (isS4 && (!envOn || s.tucking)) || (isS5 && opened),
       editable: isS3,
       readOnly: !isS3,
       surfaceStyle: {
@@ -2009,6 +2109,7 @@ export default class Studio extends React.Component {
           ? 'drop-shadow(0 24px 30px color-mix(in srgb, #201e1d 18%, transparent)) drop-shadow(0 3px 5px color-mix(in srgb, #201e1d 13%, transparent))'
           : 'drop-shadow(0 22px 30px color-mix(in srgb, #201e1d 15%, transparent)) drop-shadow(0 2px 4px color-mix(in srgb, #201e1d 12%, transparent))',
         cursor: isS5 && opened ? 'pointer' : 'default',
+        ...(isS4 && envOn ? aside('min(100%, ' + p.maxW + 'px, ' + fitWidth + ')', p.aspect) : null),
       },
       paper: p,
       paperSrc: R(p.img),
@@ -2037,14 +2138,13 @@ export default class Studio extends React.Component {
 
       writeRef: this.writeRef,
       mirrorRef: this.mirrorRef,
-      onWrite: this.onWrite,
-      onCompositionStart: this.onCompositionStart,
-      onCompositionEnd: this.onCompositionEnd,
       writeStyle: Object.assign({}, textBase, { cursor: 'text' }),
       readStyle: Object.assign({}, textBase, { pointerEvents: 'none' }),
       mirrorStyle: Object.assign({}, textBase, { zIndex: 0, visibility: 'hidden', pointerEvents: 'none' }),
       // the turn swaps sides while the sheet is edge-on, so nothing needs blanking
       shownText: this.activeText(),
+      shownMarks: marksOf(this.sheet(), s.side),
+      shownOn: w.on,
       spell: s.spell,
       surfRef: this.surfRef,
       surfaceMouseDown: isS3 ? (e) => this.clickToType(e) : undefined,
@@ -2054,11 +2154,20 @@ export default class Studio extends React.Component {
         role: 'button', tabIndex: 0, 'aria-label': 'Turn the sheet over', onKeyDown: pressKeys(() => this.flipForReader()),
       } : null,
 
-      stickers: onSide(s.stickers, s.side).filter((k) => OBJECTS[k.kind]).map((k) => {
-        const o = OBJECTS[k.kind];
+      stickers: onSide(s.stickers, s.side).filter((k) => k.kind === 'pic' || OBJECTS[k.kind]).map((k) => {
+        const o = L.stickerOf(k);
         return {
-          id: k.id, src: R(o.src), title: o.title, t: placed('stickers', k, o.w, 0.6),
-          imgStyle: L.stickerImg(k.mode || s.stickerMode),
+          id: k.id, src: o.pic ? pic(o.pic) : R(o.src), title: o.title, t: placed('stickers', k, o.w, 0.6),
+          imgStyle: Object.assign(L.stickerImg(k.mode || s.stickerMode), k.kind === 'pic' ? { aspectRatio: '1 / ' + k.aspect } : null),
+          recut: isS3 && k.kind === 'pic' && !k.lib && !k.cut && isSel('stickers', k.id) ? () => this.recut(k) : null,
+        };
+      }),
+
+      boxes: boxesOn(s.texts, s.sheetIdx, s.side).map((b) => {
+        const look = L.textBox(b);
+        return {
+          id: b.id, text: b.text, marks: b.marks, on: look.on, style: look.text, editing: isS3 && s.editing === b.id, ref: this.boxRef, spell: s.spell,
+          t: Object.assign(placed('texts', b, b.w, 0.4), { onTap: () => this.setState({ editing: b.id }), widen: { w: b.w, limits: BOX_WIDTH } }),
         };
       }),
 
@@ -2076,7 +2185,7 @@ export default class Studio extends React.Component {
           captionStyle: Object.assign(look.caption, { cursor: isS3 ? 'text' : 'default' }),
         };
       }),
-      replacePhotoStyle: {
+      underButtonStyle: {
         position: 'absolute', left: '50%', top: 'calc(100% + 14px)', transform: 'translateX(-50%)', whiteSpace: 'nowrap',
         padding: '4px 10px', borderRadius: '999px', background: INK, color: '#fbfaf8', cursor: 'pointer',
         fontFamily: 'var(--font-ui)', fontWeight: 600, fontSize: '11px', lineHeight: 1.3,
@@ -2092,17 +2201,13 @@ export default class Studio extends React.Component {
       // Ten of them, nine photographed and one plain, each with its own aspect
       // and its own places for the address, the stamp and the wax — or none at
       // all, in which case `env` is null and none of this is rendered.
-      showEnvelope: envOn && (isS4 || isS5) && !(reading && opened && !s.ghost),
-      // Opened, the envelope settles 10px lower. That drop rides on `top` rather
-      // than a transform, so the envelope's own motion (a transform) never fights it.
+      showEnvelope: envOn && (isS4 || (isS5 && (!opened || s.ghost))),
       envWrapStyle: envOn ? {
         position: 'relative', zIndex: 2, flex: 'none',
         width: envWidth,
         minWidth: 'min(240px, ' + envFitWidth + ')',
-        transition: 'top 700ms cubic-bezier(.2,.7,.2,1)',
-        top: isS5 && s.opened ? '10px' : '0px',
         // behind it, the letter already has the middle of the desk
-        ...(reading && s.ghost ? { position: 'absolute', transition: 'none', left: 'calc(50% - ' + envWidth + ' / 2)', top: 'calc(50% - ' + envWidth + ' * ' + (env.aspect / 2) + ')' } : null),
+        ...(isS5 && s.ghost ? aside(envWidth, env.aspect) : null),
       } : null,
       envStyle: envOn ? Object.assign(L.envelopeBody(env, s.envColour), { cursor: isS5 && !s.opened ? 'pointer' : 'default' }) : null,
       envImgSrc: envOn && !env.plain ? R(env.img) : null,
@@ -2154,7 +2259,7 @@ export default class Studio extends React.Component {
         img: R(OBJECTS[st.obj].src), title: s.country + ' ' + st.value,
         pick: () => this.setState({ stampIdx: i }),
         on: s.stampIdx === i, onKeyDown: pressKeys(() => this.setState({ stampIdx: i })),
-        style: { display: 'block', boxSizing: 'border-box', width: '40px', height: '40px', padding: '4px', objectFit: 'contain', borderRadius: '6px', background: '#f7efdf', cursor: 'pointer', opacity: s.stampIdx === i ? 1 : 0.62, outline: s.stampIdx === i ? '2px solid var(--color-accent)' : 'none', outlineOffset: '2px', transition: 'transform 240ms cubic-bezier(.34,1.45,.62,1), opacity 200ms ease' },
+        style: { display: 'block', boxSizing: 'border-box', width: '40px', height: '40px', padding: '2px', objectFit: 'contain', borderRadius: '4px', filter: /^stamp/.test(st.obj) || !deskDark ? 'drop-shadow(0 1px 2px rgba(0,0,0,.4))' : 'grayscale(1) invert(1) brightness(1.5)', cursor: 'pointer', opacity: s.stampIdx === i ? 1 : 0.62, outline: s.stampIdx === i ? '2px solid var(--color-accent)' : 'none', outlineOffset: '2px', transition: 'transform 240ms cubic-bezier(.34,1.45,.62,1), opacity 200ms ease' },
       })),
 
       centreHint,
@@ -2218,7 +2323,9 @@ export default class Studio extends React.Component {
       twSelect: () => this.updateCarriage(false),
 
       // — toolbar —
+      tools: isS3 ? this.tools() : null,
       menus,
+      stickerWord: stickers,
       toggles,
       primary,
       counter,
@@ -2256,6 +2363,13 @@ export default class Studio extends React.Component {
         </div>
 
         <Toolbar v={v} />
+        {this.state.library && v.isS3 && (
+          <StickerDialog
+            owner={this.props.owner || 'guest'} mode={this.state.stickerMode} setMode={(m) => this.setState({ stickerMode: m })}
+            redo={this.state.library.id ? this.state.library : null}
+            onAdd={(it) => this.addSticker(it)} onClose={() => this.setState({ library: null })}
+          />
+        )}
 
         <input
           ref={this.fileRef} type="file" accept=".txt,.md,text/plain" aria-label="Open a text file"

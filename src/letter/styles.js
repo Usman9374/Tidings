@@ -44,7 +44,7 @@ export function writing(p, fontId, ink = INK, floor = 11) {
     top: (p.pad[0] + fit.dy) + 'cqw', right: p.pad[1] + 'cqw', bottom: (p.pad[2] - fit.dy) + 'cqw', left: p.pad[3] + 'cqw',
     overflow: 'hidden', whiteSpace: 'pre-wrap', overflowWrap: 'break-word', WebkitLineBreak: 'after-white-space',
     fontFamily: font.family, fontSize: FS, lineHeight: LH, color: ink,
-    caretColor: 'var(--color-accent)',
+    caretColor: 'var(--color-accent)', '--rule': LH, '--line': LH,
   };
   if (p.cols > 1) {
     text.columnCount = p.cols;
@@ -53,6 +53,7 @@ export function writing(p, fontId, ink = INK, floor = 11) {
   }
   return {
     font, fit, FS, LH, text,
+    on: { k: fit.k, fs: p.fs, lh: p.lh }, // what richHtml() sets it on
     rulesBg: 'repeating-linear-gradient(to bottom, transparent 0, transparent calc(' + RULE + ' - 1px), ' + INK22 + ' calc(' + RULE + ' - 1px), ' + INK22 + ' ' + RULE + ', transparent ' + RULE + ', transparent ' + LH + ')',
   };
 }
@@ -95,6 +96,24 @@ export const placed = (o, base, depth, raised) => ({
   transform: 'translate(-50%, -50%) translate(calc(var(--px, 0) * ' + depth + 'cqw), calc(var(--py, 0) * ' + depth + 'cqw)) rotate(' + (o.rot || 0) + 'deg)',
   zIndex: raised ? 1000 : 10 + (o.z || 0),
 });
+
+// One of the app's own cut-outs, or a picture: from the library, or the writer's.
+export const stickerOf = (k) => (k.kind === 'pic' ? { pic: k.src, w: k.w, aspect: k.aspect, title: k.title } : OBJECTS[k.kind]);
+
+// A text box. Its words and its width grow together, so making one bigger never
+// moves a word to another line; `w` alone says where its lines turn.
+export const BOX_FS = 2.4;
+export function textBox(b) {
+  const fit = fontFit(b.fontId, BOX_FS);
+  return {
+    on: { k: fit.k, fs: BOX_FS },
+    text: {
+      display: 'block', width: '100%', minHeight: '1.3em', margin: 0, padding: 0, border: 0, outline: 'none', background: 'none',
+      whiteSpace: 'pre-wrap', overflowWrap: 'break-word', fontFamily: fontById(b.fontId).family,
+      fontSize: (BOX_FS * fit.k * (b.scale || 1)).toFixed(3) + 'cqw', lineHeight: 1.3, color: INK, caretColor: 'var(--color-accent)',
+    },
+  };
+}
 
 export const stickerImg = (mode) => ({ display: 'block', width: '100%', height: 'auto', filter: lift(mode, 'cqw') });
 

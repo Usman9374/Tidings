@@ -214,7 +214,7 @@ select.field { appearance: none; background-image: url("data:image/svg+xml,%3Csv
 .picker-list small, .to-row small { font: 500 14px/1.35 var(--read); color: var(--ink-3); }
 .words p { white-space: pre-wrap; font: 500 18px/1.6 var(--read); margin: 0; }
 .words h3 { color: var(--ink-3); }
-.finish-body { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: 330px 1fr; }
+.finish-body { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(330px, 1fr) minmax(0, 1.15fr); }
 .finish-art { display: grid; place-items: center; padding: 26px 30px 34px; background: url('/assets/wall/shared/marble-night.webp') 0 0 / 460px; border-radius: 0 0 0 15px; }
 .finish-art > * { max-height: 100%; }
 .finish-form { padding: 16px 24px 24px; }

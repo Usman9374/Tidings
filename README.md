@@ -86,6 +86,27 @@ interaction state (a menu's open flag, a drag in progress, the wheel's hue).
 | 6 | `isS6` | the typewriter |
 | 7 | `isS7` | the typed page |
 
+## Writing tools, stickers and the envelope (31 December 2026)
+
+- **Looks on words.** `src/letter/rich.js` keeps them as marks beside the plain text
+  (`[from, to, look]`), so old letters read as before. `src/studio/rich-field.js` is
+  the field that edits them, `src/letter/Words.jsx` the one that shows them.
+- **Text boxes** are `letter.texts`, one entry per box, on a sheet and a side.
+- **Sticker library.** `src/studio/library.js` searches Iconify's public API live
+  (Fluent Emoji MIT, Noto Emoji Apache-2.0, With Icons MIT). Drawings are fetched in
+  batches because the API refuses many single requests. A sticker that is added is
+  saved as a PNG, so a sent letter never depends on the API.
+- **Background removal** runs in the browser: `src/studio/cutout/`, a worker with
+  U²-Netp (Apache-2.0, `public/assets/models/u2netp.onnx`, 4.6 MB) on
+  `onnxruntime-web` (MIT). Neither is fetched until somebody uses it.
+- **The app's own stickers** were cut again by `tools/textures/stickers.py`. The
+  "Paper things" tray is gone from the library; its pictures stay in `OBJECTS`, for
+  letters that already use them.
+- **The envelope** has the desk to itself, as big as the page. The desk is shared
+  with the typewriter.
+- **The sidebar picture** is `public/assets/scenes/side.webp`, painted by
+  `python3 tools/textures/scenes.py side`.
+
 ## The stationery shop (29 December 2026)
 
 A redesign for a client, on top of the platform below. The editor, the letter format

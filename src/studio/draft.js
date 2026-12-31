@@ -19,7 +19,7 @@ const keyFor = (owner) => (owner && owner !== 'guest' ? KEY + ':' + owner : KEY)
 // The state fields the desk carries. A change to any of them schedules a save.
 const SAVED = [
   'screen', 'medium', 'paperId', 'sheets', 'sheetIdx', 'side', 'fontId', 'format', 'stickers',
-  'stickerMode', 'polaroids', 'signature', 'spell', 'envId', 'envAddress', 'envColour', 'seal',
+  'stickerMode', 'polaroids', 'texts', 'signature', 'spell', 'envId', 'envAddress', 'envColour', 'seal',
   'country', 'stampIdx', 'desk', 'backdrop', 'twText', 'machine', 'twSheet', 'to', 'replyTo', 'templateId',
 ];
 
@@ -99,7 +99,8 @@ export const isSample = (s) => s.sheets.length === 1 && SEED_FRONTS.includes(s.s
 export function worthKeeping(s) {
   const typed = (s.twText || '').trim() && s.twText !== SEED_TW;
   const written = s.sheets.some((sh) => (sh.front + sh.back).trim());
-  const added = s.polaroids.some((o) => /^media:/.test(o.src || '')) || !!s.signature.src;
+  const added = s.polaroids.some((o) => /^media:/.test(o.src || '')) || !!s.signature.src
+    || s.stickers.some((k) => k.kind === 'pic') || s.texts.some((b) => b.text.trim());
   if (typed || added) return true;
   if (isSample(s)) return false;
   return written || !!s.stickers.length || !!s.polaroids.length || s.signature.on;

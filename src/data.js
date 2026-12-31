@@ -111,8 +111,9 @@ const OBJECTS = {
 
 const add = (key, src, w, title, group) => { OBJECTS[key] = { src, w, title, group }; return key; };
 
-// The tray's seven trays, filled from the cut-out sets on the board.
-const GROUPS = { foil: [], confetti: [], folded: [], seals: [], stamps: [], charms: [], paper: ['cardFloral', 'envelopeMini', 'goldfish', 'jellyfish'] };
+// The cut-out sets, filled from the board. `paper` is no longer offered, but
+// letters made while it was still have its things on them.
+const GROUPS = { foil: [], confetti: [], folded: [], seals: [], stamps: [], charms: [], beads: [], paper: ['cardFloral', 'envelopeMini', 'goldfish', 'jellyfish'] };
 
 '01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16'.split(' ').forEach((n) => {
   GROUPS.foil.push(add('foil' + n, 'assets/star-' + n + '.png', 9, 'foil star', 'foil'));
@@ -140,9 +141,17 @@ for (let i = 1; i <= 14; i += 1) {
   ['no-circle', 'no. 123456'], ['ref-circle', 'reference ring'], ['airmail', 'air mail'], ['blank-box', 'blank box']]
   .forEach(([n, t]) => { GROUPS.stamps.push(add('mark_' + n.replace(/-/g, '_'), S + 'mark-' + n + '.png', n === 'airmail' || n === 'ref-box' || n === 'address-box' || n === 'blank-box' ? 15 : 17, t, 'stamps')); });
 ['stampNippon', 'stampMalta'].forEach((k) => GROUPS.stamps.push(k));
+const CHARMS = {
+  '03': 'pink strawberry', '04': 'yellow puppy and a hamster', '05': 'pink pudding with a tomato', '06': 'yellow puppy with a bow', '07': 'red heart', '08': 'hamster and a frog',
+  '09': 'curly white puppy with a bow', 11: 'red music notes', 12: 'curly puppy, from behind', 13: 'brown bunny', 14: 'yellow puppy, sleeping', 15: 'yellow puppy with a cup of tea',
+  16: 'hamster cupcake', 17: 'paw print', 18: 'yellow mouse', 19: 'dog bone', 20: 'yellow puppy, waving', 21: 'yellow chick', 22: 'white hamster', 23: 'yellow puppy, from behind',
+  24: 'two puppies', 25: 'red cherries', 27: 'white rabbit', 28: 'chocolate pudding with a strawberry', 29: 'orange squirrel', 30: 'green frog', 31: 'brown puppy',
+};
 '03 04 05 06 07 08 09 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 27 28 29 30 31'.split(' ').forEach((n) => {
-  GROUPS.charms.push(add('charm' + n, S + 'charm-' + n + '.png', 11, 'die-cut charm', 'charms'));
+  GROUPS.charms.push(add('charm' + n, S + 'charm-' + n + '.png', 11, CHARMS[n], 'charms'));
 });
+[['01', 'orange'], ['02', 'blue'], ['03', 'pale blue'], ['04', 'purple'], ['05', 'yellow'], ['06', 'green'], ['07', 'red'], ['09', 'pink'], ['10', 'dark green']]
+  .forEach(([n, c]) => { GROUPS.beads.push(add('bead' + n, S + 'bead-flower-' + n + '.png', 8, c + ' bead flower', 'beads')); });
 
 const STICKER_TABS = [
   { id: 'foil', label: 'Foil stars' },
@@ -151,7 +160,7 @@ const STICKER_TABS = [
   { id: 'seals', label: 'Wax seals' },
   { id: 'stamps', label: 'Stamps & marks' },
   { id: 'charms', label: 'Charms' },
-  { id: 'paper', label: 'Paper things' },
+  { id: 'beads', label: 'Bead flowers' },
 ];
 
 // What may be pressed into the envelope's wax.
@@ -191,7 +200,7 @@ const POLAROID_SHAPES = {
 };
 
 // How far a placed sticker or polaroid can be shrunk or enlarged.
-const SCALE_LIMITS = [0.4, 3];
+const SCALE_LIMITS = [0.3, 6];
 
 const FORMATS = ['love letter', 'holiday letter', 'resignation letter', 'reference letter', 'application letter', 'cover letter', 'job acceptance letter', 'get well letter'];
 

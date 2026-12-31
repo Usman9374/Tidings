@@ -4,7 +4,7 @@ Tidings' own paintings, every one of them worked out here from curves and noise.
 Nothing is read from, or traced off, anybody else's picture. Each is painted
 twice, once wide and once tall, with the middle kept quiet for a letter to lie on.
 
-Run: python3 tools/textures/scenes.py [garden|reef|forest]
+Run: python3 tools/textures/scenes.py [garden|reef|forest|side]
 """
 import cv2
 from kit import *
@@ -279,4 +279,25 @@ def forest():
         s.finish('forest-' + tag)
 
 
-run(garden, reef, forest)
+def side():
+    """The panel down the left of the app: a garden on the sea bed at the foot of it,
+    and nothing but dark water higher up, where the menu is read."""
+    w, h = 640, 2200
+    s = Sheet(w, h, 58)
+    s.u = 1.0                                   # drawn larger than its narrow sheet would have it
+    s.water(['#071a22', '#0a232d', '#0e303b', '#15434d', '#1f5a60'], .5, .62, .62)
+    G = ['#143f48', '#21585c', '#3a7470', '#6b9580']
+    s.bloom(.2, .475, .15, 5, .3, G, .4); s.bloom(.86, .555, .17, 6, .9, G, .42)
+    s.hill(.735, [(.014, .8, .5), (.007, 2.1, 2)], ROCK, .5, HAZE)
+    s.fan(.7, .79, .24, PLUM, .1, .38, HAZE); s.kelp(.4, .8, .2, .04, KELP, .8, 0, .5, HAZE)
+    s.hill(.79, [(.008, 1.3, 2.4), (.004, 3.1, .4)], ROCK, .28, HAZE)
+    s.sand(.835, SAND, .55)
+    s.kelp(.03, .955, .42, .075, KELP, 1, .05); s.kelp(.17, .95, .25, .055, KELP, 1, -.03)
+    s.kelp(.985, .96, .36, .075, KELP, 1, -.05)
+    s.fan(.33, .915, .3, WINE, .04, thick=1.1); s.tubes(.79, .925, .2, BRASS, 3, mouth='#2a1a10')
+    s.dome(.02, .985, .16, ROCK, .8, 0); s.dome(.95, .99, .16, ROCK, .8, 0); s.dome(.6, .955, .07, PLUM, .75, 50)
+    s.bubbles(.6, .78, 9, '#9fd0c4', .04, .2)
+    s.finish('side', 80)
+
+
+run(garden, reef, forest, side)

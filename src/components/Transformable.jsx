@@ -43,12 +43,17 @@ const LAYER = {
  * taken in screen pixels, where the sheet isn't stretched. `scale` changes the
  * width rather than applying CSS scale, so the px-sized handles stay the same
  * size on screen. Updates are coalesced to one per animation frame.
+ *
+ * A text box also has a handle on each side (`widen`: its width in cqw at
+ * scale 1, and how far that may go), and a second press on it is `onTap`.
+ * While its words are being written ([data-editing]) presses on them are theirs.
  */
 export default function Transformable({
   id, sheetRef, x, y, rot, scale, limits, editable, selected, style,
-  onSelect, onChange, onRemove, extra, children,
+  onSelect, onChange, onRemove, onTap, widen, extra, children,
 }) {
   const moved = useRef(false);
+  const held = useRef(false);      // it was picked up already when this press began
   const frame = useRef(0);
   const pending = useRef(null);
 
@@ -93,6 +98,9 @@ export default function Transformable({
     // measured against it would land in the wrong place.
     if (sheetRef.current.getAnimations().length) return;
     e.stopPropagation();
+    moved.current = false;
+    if (e.target.closest('[data-editing]')) return;
+    held.current = selected;
     onSelect();
     if (e.target.closest('input, textarea, label, button')) return; // captions and handles act on their own
     const { r } = centre();
@@ -101,7 +109,6 @@ export default function Transformable({
     const sy = e.clientY;
     let lx = sx;
     let lt = performance.now();
-    moved.current = false;
     track(e, (ev) => {
       if (!moved.current && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 3) return;
       if (!moved.current) M.lift(wrap, true);
@@ -123,7 +130,10 @@ export default function Transformable({
 
   // A drag ends in a click; don't let it reach the photo well's file picker.
   const onClickCapture = (e) => {
-    if (!moved.current) return;
+    if (!moved.current) {
+      if (onTap && held.current && !e.target.closest('[data-editing], [data-m-handle], button')) onTap();
+      return;
+    }
     moved.current = false;
     e.preventDefault();
     e.stopPropagation();
@@ -159,6 +169,22 @@ export default function Transformable({
     });
   };
 
+  // The side under the hand goes with it and the other stays put, whichever way it is turned.
+  const startWiden = (side) => (e) => {
+    if (e.button !== 0) return;
+    const { r } = centre();
+    const cq = r.width / 100;
+    const a = (rot * Math.PI) / 180;
+    const ux = Math.cos(a) * side;
+    const uy = Math.sin(a) * side;
+    track(e, (ev) => {
+      const d = ((ev.clientX - e.clientX) * ux + (ev.clientY - e.clientY) * uy) / cq / scale;
+      const w = clamp(widen.w + d, widen.limits[0], Math.max(widen.limits[0], Math.min(widen.limits[1], 110 / scale)));
+      const half = ((w - widen.w) * scale * cq) / 2;
+      schedule({ w: Math.round(w * 100) / 100, x: x + ((ux * half) / r.width) * 100, y: y + ((uy * half) / r.height) * 100 });
+    });
+  };
+
   return (
     <div
       data-obj="" data-obj-id={id} onPointerDown={onPointerDown} onClickCapture={onClickCapture}
@@ -174,6 +200,12 @@ export default function Transformable({
           <span data-m-handle="stem" aria-hidden="true" style={stemStyle} />
           <span data-m-handle="knob" role="presentation" title="Turn · hold Shift to snap" onPointerDown={startRotate} className="td-knob" style={knobStyle} />
           <span data-m-handle="grip" role="presentation" title="Resize" onPointerDown={startResize} className="td-knob" style={gripStyle} />
+          {widen && [-1, 1].map((side) => <span key={side} data-m-handle="side" role="presentation" title="Make it wider or narrower" onPointerDown={startWiden(side)} className={'tb-side tb-side-' + (side < 0 ? 'l' : 'r')} />)}
+          {widen && (
+            <span data-m-handle="move" role="presentation" title="Move" className="tb-move">
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M1 6h10M4.5 2.5 6 1l1.5 1.5M4.5 9.5 6 11l1.5-1.5M2.5 4.5 1 6l1.5 1.5M9.5 4.5 11 6 9.5 7.5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </span>
+          )}
           <button
             data-m-handle="x" type="button" aria-label="Remove" title="Remove" className="td-x"
             onPointerDown={(e) => e.stopPropagation()} onClick={onRemove} style={removeStyle}

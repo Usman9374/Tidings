@@ -1,6 +1,7 @@
 import Menu from '../../components/Menu';
 import ColorWheel from '../../components/ColorWheel';
 import { MENU_BODIES } from './Menus';
+import FormatBar from './FormatBar';
 
 const wheelDot = {
   display: 'block', width: 22, height: 22, borderRadius: '50%',
@@ -66,6 +67,8 @@ export default function Toolbar({ v }) {
         </div>
       )}
 
+      {v.tools && <FormatBar f={v.tools} />}
+
       <div className="td-tools">
         <div className="td-tools-row">
         {v.menus.map((m) => {
@@ -79,6 +82,8 @@ export default function Toolbar({ v }) {
             </Menu>
           );
         })}
+
+        {v.stickerWord && <button type="button" onClick={v.stickerWord.go} aria-haspopup="dialog" data-m-tool="" className="td-word" style={{ ...v.stickerWord.style, order: 0 }}>Stickers</button>}
 
         {v.menus.length > 0 && v.toggles.length > 0 && (
           <span data-m-tool="" aria-hidden="true" style={{ width: '1px', height: '16px', background: 'color-mix(in srgb, var(--color-text) 18%, transparent)' }} />

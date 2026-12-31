@@ -1,6 +1,7 @@
 import ImageSlot from '../../components/ImageSlot';
 import Transformable from '../../components/Transformable';
 import Postmark from '../../components/Postmark';
+import Words from '../../letter/Words';
 
 const hiddenInput = { position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' };
 const fxLayer = { position: 'absolute', inset: 0, pointerEvents: 'none' };
@@ -63,21 +64,29 @@ export default function Desk({ v }) {
               suppressContentEditableWarning
               role="textbox" aria-multiline="true" aria-label="Your letter" data-text="" data-m-ink=""
               spellCheck={v.spell}
-              onInput={v.onWrite}
-              onCompositionStart={v.onCompositionStart}
-              onCompositionEnd={v.onCompositionEnd}
               style={v.writeStyle}
             />
           )}
 
-          {v.readOnly && <div data-text="" data-m-ink="" style={v.readStyle}>{v.shownText}</div>}
+          {v.readOnly && <Words data-text="" data-m-ink="" text={v.shownText} marks={v.shownMarks} on={v.shownOn} style={v.readStyle} />}
 
           {/* where the pen comes down when the writer clicks blank paper (flourish.nib) */}
           {v.editable && <div data-f-nib="" aria-hidden="true" style={{ ...fxLayer, zIndex: 3, overflow: 'hidden' }} />}
 
           {v.stickers.map((k) => (
-            <Transformable key={k.id} {...k.t}>
-              <img src={k.src} alt={k.title} draggable="false" style={k.imgStyle} />
+            <Transformable key={k.id} {...k.t} extra={k.recut && <button type="button" data-m-handle="recut" onPointerDown={(e) => e.stopPropagation()} onClick={k.recut} style={{ ...v.underButtonStyle, border: 0 }}>Remove background</button>}>
+              <img src={k.src || undefined} alt={k.title} draggable="false" style={k.imgStyle} />
+            </Transformable>
+          ))}
+
+          {v.boxes.map((b) => (
+            <Transformable key={b.id} {...b.t}>
+              {b.editing ? (
+                <div
+                  key="writing" ref={b.ref} data-editing="" className="tb-edit" style={b.style} contentEditable="plaintext-only" suppressContentEditableWarning
+                  role="textbox" aria-multiline="true" aria-label="Text box" spellCheck={b.spell}
+                />
+              ) : <Words key="still" text={b.text} marks={b.marks} on={b.on} style={b.style} />}
             </Transformable>
           ))}
 
@@ -85,7 +94,7 @@ export default function Desk({ v }) {
             <Transformable
               key={p.id} {...p.t}
               extra={p.canReplace && (
-                <label onPointerDown={(e) => e.stopPropagation()} style={v.replacePhotoStyle}>
+                <label onPointerDown={(e) => e.stopPropagation()} style={v.underButtonStyle}>
                   Replace photo
                   <input
                     type="file" accept="image/*" style={hiddenInput}

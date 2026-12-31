@@ -6,6 +6,7 @@ import { need, isBlocked, userOf } from './accounts.js';
 import { currentId } from './session.js';
 import { recordUse, usesOf } from './uses.js';
 import { copyLetter } from '../letter/format.js';
+import { asDesign } from '../letter/generic.js';
 
 export const CATEGORIES = [
   { id: 'birthday', name: 'Birthday' },
@@ -37,6 +38,10 @@ export const STARTERS = {
 export function asTemplate(letter, text) {
   const own = copyLetter(letter);
   own.sheets = [{ front: String(text || '').slice(0, 4000), back: '', addresses: { front: ['', '', ''], back: ['', '', ''] } }];
+  // titles and the like stay where they are, saying something of nobody's
+  const design = asDesign(letter);
+  own.texts = design.texts.filter((b) => b.sheet === 0);
+  own.stickers = design.stickers;
   own.envAddress = ['', '', ''];
   own.signature = { on: false, src: '' };
   own.polaroids = own.polaroids.map((o) => Object.assign({}, o, { caption: '', src: '' }));

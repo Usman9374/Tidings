@@ -1,6 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
 import ColorWheel from '../../components/ColorWheel';
-import * as M from '../../motion';
 
 /**
  * The toolbar menus' panels, keyed by menu id. Each reads the descriptor App
@@ -29,7 +27,6 @@ const rule = { height: '1px', margin: '8px 2px', background: `color-mix(in srgb,
 const hairline = `0 0 0 1px color-mix(in srgb, ${INK} 12%, transparent), 0 1px 2px color-mix(in srgb, ${INK} 15%, transparent)`;
 const ring = '0 0 0 2px #fbfaf8, 0 0 0 3.5px var(--color-accent)';
 const hiddenInput = { position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' };
-const tabRow = { display: 'flex', flexWrap: 'wrap', gap: '4px', padding: '2px 4px 8px' };
 
 function Check({ on }) {
   return (
@@ -40,21 +37,6 @@ function Check({ on }) {
       {/* pathLength lets the tick be drawn in as a pen stroke (flourish.ticks) */}
       <path data-f-tick="" pathLength="1" d="M2.5 6.2 5 8.6l4.5-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
-  );
-}
-
-function Tab({ t }) {
-  return (
-    <button
-      type="button" onClick={t.pick} aria-pressed={t.on} className="td-tab"
-      style={{
-        padding: '4px 9px', borderRadius: '999px', cursor: 'pointer', font: 'inherit', fontWeight: 600, fontSize: '11.5px',
-        border: '1px solid ' + (t.on ? 'var(--color-accent)' : `color-mix(in srgb, ${INK} 14%, transparent)`),
-        background: t.on ? 'color-mix(in srgb, var(--color-accent) 9%, transparent)' : 'none',
-        color: t.on ? 'var(--color-accent-700)' : `color-mix(in srgb, ${INK} 70%, transparent)`,
-        transition: 'border-color 160ms ease, background-color 160ms ease, color 160ms ease',
-      }}
-    >{t.label}</button>
   );
 }
 
@@ -92,24 +74,6 @@ function ThumbMenu({ m, close }) {
   ));
 }
 
-function FontMenu({ m, close }) {
-  return m.groups.map((g) => (
-    <div key={g.name} role="group" aria-label={g.name}>
-      <div style={heading}>{g.name}</div>
-      {g.fonts.map((f) => (
-        <button
-          key={f.id} type="button" className="td-row" aria-pressed={f.on} data-m-row=""
-          onClick={() => { f.pick(); close(); }}
-          style={Object.assign({}, row, { fontWeight: 400, padding: '3px 10px', minHeight: 36 })}
-        >
-          <span style={{ fontFamily: f.family, fontSize: f.size + 'px', lineHeight: 1.3, whiteSpace: 'nowrap' }}>{f.label}</span>
-          <Check on={f.on} />
-        </button>
-      ))}
-    </div>
-  ));
-}
-
 function FormatMenu({ m, close }) {
   return m.items.map((it) => (
     <button key={it.label} type="button" className="td-row" data-m-row="" onClick={() => { close(); it.pick(); }} style={row}>
@@ -117,55 +81,6 @@ function FormatMenu({ m, close }) {
       <Check on={it.on} />
     </button>
   ));
-}
-
-/** The tray: seven drawers of cut-outs, one open at a time. */
-function StickerMenu({ m, close }) {
-  // Opening another drawer unfolds the tray again, its cut-outs springing in —
-  // but not when the tray first opens, which the Menu itself already does.
-  const box = useRef(null);
-  const drawer = (m.tabs.find((t) => t.on) || {}).id;
-  const shown = useRef(drawer);
-  useLayoutEffect(() => {
-    if (shown.current === drawer) return;
-    shown.current = drawer;
-    const p = box.current && box.current.closest('[data-m-panel]');
-    if (p) M.menuIn(p);
-  }, [drawer]);
-
-  return (
-    <>
-      <div ref={box} style={tabRow}>
-        {m.tabs.map((t) => <Tab key={t.id} t={t} />)}
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '4px' }}>
-        {m.items.map((it) => (
-          <button
-            key={it.key} type="button" title={it.title} aria-label={'Add ' + it.title} className="td-cell"
-            onClick={() => { it.add(); close(); }}
-            style={{ display: 'grid', placeItems: 'center', height: 48, padding: 0, border: 0, borderRadius: 3, background: 'none', cursor: 'pointer', transition: cellEase }}
-          >
-            <img src={it.src} alt="" draggable="false" loading="lazy" decoding="async" data-m-cut="" className="td-tray" style={it.style} />
-          </button>
-        ))}
-      </div>
-      <div style={rule} />
-      <div style={heading}>How stickers sit</div>
-      <div style={{ display: 'flex', gap: '6px', padding: '2px 8px 4px' }}>
-        {m.modes.map((mode) => (
-          <button
-            key={mode.label} type="button" aria-pressed={mode.on} onClick={mode.pick}
-            style={{
-              flex: 1, padding: '6px 8px', borderRadius: 3, cursor: 'pointer', font: 'inherit', fontWeight: 600, fontSize: '12px',
-              border: '1px solid ' + (mode.on ? 'var(--color-accent)' : `color-mix(in srgb, ${INK} 16%, transparent)`),
-              background: mode.on ? 'color-mix(in srgb, var(--color-accent) 8%, transparent)' : 'none',
-              color: mode.on ? 'var(--color-accent-700)' : INK, transition: 'all 160ms ease',
-            }}
-          >{mode.label}</button>
-        ))}
-      </div>
-    </>
-  );
 }
 
 /** Eighteen wax seals, and the choice of none. */
@@ -314,9 +229,7 @@ export const MENU_BODIES = {
   envelope: ThumbMenu,
   machine: ThumbMenu,
   sheet: ThumbMenu,
-  font: FontMenu,
   format: FormatMenu,
-  stickers: StickerMenu,
   seal: SealMenu,
   photo: PhotoMenu,
   backdrop: BackdropMenu,

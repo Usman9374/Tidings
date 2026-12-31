@@ -10,7 +10,7 @@
 .cloth-was { --cloth: url('/assets/wall/shared/cloth-night.webp'); position: fixed; inset: 0; z-index: -1; background: var(--cloth) 0 0 / 256px; opacity: 0; pointer-events: none; }
 .shell main { outline: none; min-width: 0; }
 
-.side { position: sticky; top: 0; z-index: 30; height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden auto; padding: 0 18px 18px 18px; background: url('/assets/wall/shared/marble-night.webp') 0 0 / 460px; border-right: var(--edge); }
+.side { position: sticky; top: 0; z-index: 30; height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden auto; padding: 0 18px 18px 18px; background: #0a232d url('/assets/scenes/side.webp') 50% 100% / cover; border-right: var(--edge); }
 .side-head { display: flex; align-items: center; gap: 12px; flex: none; }
 .side-head .icon-btn { flex: none; min-width: 38px; height: 38px; border-color: var(--rim); border-radius: 50%; background: var(--panel); color: var(--ink); }
 .side-head .icon-btn:hover { background: var(--brass); color: var(--night); }
@@ -69,7 +69,7 @@
   .top, .no-side .top { display: flex; align-items: center; justify-content: space-between; height: 56px; box-sizing: border-box; padding: 0 12px 0 16px; background: url('/assets/wall/shared/marble-ox.webp') 50% 0 / 420px; border-bottom: var(--edge); }
   .top .wordmark { font-size: 29px !important; text-shadow: 0 2px 0 var(--rim); }
   .top .icon-btn { min-width: 44px; height: 44px; }
-  .bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: 1.15fr 1fr 1fr 1fr; gap: 4px; padding: 7px 8px calc(7px + env(safe-area-inset-bottom)); background: url('/assets/wall/shared/marble-night.webp') 0 40% / 400px; border-top: var(--edge); }
+  .bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: 1.15fr 1fr 1fr 1fr; gap: 4px; padding: 7px 8px calc(7px + env(safe-area-inset-bottom)); background: #0a232d url('/assets/scenes/side.webp') 50% 30% / cover; border-top: var(--edge); }
   .bottom a, .bottom button { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 58px; box-sizing: border-box; padding: 0; border: 2px solid transparent; border-radius: 14px; background: none; color: var(--ink); text-decoration: none; font: 700 12px/1 var(--font-ui); cursor: pointer; }
   .bottom a[aria-current] { background: var(--panel); border-color: var(--rim); }
   .bottom .bottom-write { background: var(--brass); border-color: var(--rim); box-shadow: inset 0 1px 0 #f7dda0, inset 0 -3px 0 #b8842f; color: var(--night); }

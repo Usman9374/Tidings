@@ -28,7 +28,7 @@ stickers and a photograph, and seal it in an envelope for your reader to open.
 5. [Screen 1 — where you start](#5-screen-1--where-you-start)
 6. [Screen 2 — what you write on](#6-screen-2--what-you-write-on)
 7. [Screen 3 — writing](#7-screen-3--writing)
-8. [The six drawers](#8-the-six-drawers)
+8. [The drawers and the writing bar](#8-the-drawers-and-the-writing-bar)
 9. [Moving things around](#9-moving-things-around)
 10. [Screen 4 — the envelope](#10-screen-4--the-envelope)
 11. [Screen 5 — as your reader sees it](#11-screen-5--as-your-reader-sees-it)
@@ -117,8 +117,8 @@ Then:
 2. Choose **Letter**.
 3. Clear the sample and type your own.
 4. Open **Paper** and pick a different sheet. The writing re-flows onto it.
-5. Open **Stickers**, pick a tray, click a star. It lands on the paper — drag it
-   where you want it.
+5. Open **Stickers**, search for something, and press **Add to letter**. It lands
+   on an empty bit of paper. Drag it where you want it.
 6. Press **Done** and pick an envelope.
 7. Press **Send it**, and choose what becomes of it: send it to somebody, post it,
    get a link, share it as a template, or put it in Drafts.
@@ -260,7 +260,7 @@ instead of typing on the card.
 
 ---
 
-## 8. The six drawers
+## 8. The drawers and the writing bar
 
 Every drawer opens upward over the desk and closes when you pick something,
 press Escape, or click away.
@@ -277,27 +277,26 @@ books, **11** postcards.
 
 ![The Book menu, for a diary](docs/screenshots/07-menu-book.jpg)
 
-### Font
+### The writing bar
 
-![The Font menu](docs/screenshots/08-menu-font.jpg)
+The row above the drawers changes how the writing looks: **Font**, size, **Bold**,
+**Italic**, **Underline**, **Colour** (inks, metallic foils and a colour wheel),
+**Styles** (ready-made looks such as Gold cursive), **Effects** (shadow, outline,
+glow, highlighter and more) and **Spacing** (alignment, space between letters and
+between lines). **Clear** takes it all off again.
 
-**40 fonts**, in five groups, each previewed in itself:
+What it changes is written at the end of the row. Select some words and it changes
+those. With nothing selected it changes the whole page, the whole text box, or, if
+you are in the middle of typing, what you type next.
 
-| Group | How many | Examples |
-|---|---|---|
-| Handwriting | 10 | Caveat, Kalam, Indie Flower, Homemade Apple |
-| Script | 10 | Great Vibes, Parisienne, Sacramento, Tangerine |
-| Serif | 10 | EB Garamond, Libre Baskerville, Playfair Display |
-| Typewriter | 5 | Courier Prime (the default), Special Elite, Space Mono |
-| Sans | 5 | Josefin Sans, Quicksand, Nunito, Libre Franklin |
+There are **40 fonts**: handwriting, script, serif, typewriter and sans.
 
-Fonts differ in how tall their letters are and where the baseline sits inside a
-line. Tidings measures each one against Courier Prime when you pick it and
-adjusts the size and the vertical position, so whichever hand you choose, the
-writing still sits on the paper's printed rules.
+### Text boxes
 
-Choosing a font takes a beat: the drawer closes at once and the letter restyles
-a moment later, once that font's files have loaded.
+**+ Text box** puts a new box on an empty part of the paper. Type in it, drag it by
+its handle, pull its side to make it wider, pull its corner to make it bigger, or
+turn it. You can have as many as you like, and they stay where you put them in the
+letter you send.
 
 ### Format
 
@@ -314,36 +313,25 @@ application letter · cover letter · job acceptance letter · get well letter
 
 ### Stickers
 
-![The sticker tray](docs/screenshots/10-menu-stickers-foil.jpg)
+![The sticker library](docs/screenshots/10-menu-stickers-foil.jpg)
 
-**115 cut-outs** in seven trays. Click a tray to open it, click a cut-out to put
-it on the paper.
+**Stickers** opens the library. Search by word, or pick a kind along the top. Tap a
+sticker to see it up close, then **Add to letter**. **Style** narrows the results to
+one way of drawing.
 
-| Tray | How many |
-|---|---|
-| Foil stars | 16 |
-| Confetti | 22 |
-| Paper stars | 14 |
-| Wax seals | 18 |
-| Stamps & marks | 14 |
-| Charms | 27 |
-| Paper things | 4 |
+- **Tidings** holds the app's own cut-outs: stars, confetti, wax seals, stamps,
+  charms and bead flowers. These work without the internet.
+- **Everything else** is searched live from open illustration sets, so it needs the
+  internet.
+- **Yours** holds the stickers you made from your own pictures, on this device.
 
-![Charms](docs/screenshots/11-menu-stickers-charms.jpg)
+**Use your own picture** takes a PNG, JPG or WEBP and removes its background. This
+happens on your device and the picture is not uploaded anywhere. The first time, it
+has to fetch the background remover, which takes a little longer. You can use the
+whole picture instead, and take the background off later by selecting the sticker
+and pressing **Remove background**.
 
-![Wax seals](docs/screenshots/12-menu-stickers-seals.jpg)
-
-There is no limit on how many you can add, and you can add the same one more
-than once. Each new sticker lands near the middle of the sheet at a small random
-tilt, so if you add several without moving them they will pile up on each other.
-
-At the bottom of the tray, **How stickers sit** switches every sticker between
-two looks:
-
-- **Drop shadow** — the cut-out casts a soft shadow in its own shape
-- **White outline** — a white edge around the cut-out, like a die-cut sticker
-
-![Stickers in white outline mode](docs/screenshots/38-sticker-outline.jpg)
+**Soft shadow** and **White edge** change how every sticker sits on the letter.
 
 ### Photo
 
@@ -393,8 +381,8 @@ and light so it stays readable. Over a picture, the line of advice under the
 paper gets a rounded panel behind it so it doesn't disappear into the
 background.
 
-The desk you choose belongs to the writing screens. Go back to the chooser or
-over to the typewriter and it's gone; come back and it's there again.
+The desk you choose is under the letter, the envelope and the typewriter alike. All
+of them have the **Desk** drawer.
 
 ### Spell check
 
@@ -414,7 +402,7 @@ Click a sticker or a photograph on the paper to select it.
 |---|---|
 | The object itself | Drag to move it |
 | The knob above it | Drag to turn it. Hold **Shift** to snap to 15° |
-| The corner square | Drag to resize, between 0.4× and 3× |
+| The corner square | Drag to resize, between 0.3× and 6× |
 | The **×** | Remove it |
 
 Pressing **Delete** or **Backspace** also removes a selected object. **Escape**
@@ -433,6 +421,8 @@ turn knob within three degrees of upright snaps it exactly upright.
 ![The envelope screen](docs/screenshots/21-envelope.jpg)
 
 Letters and postcards get this screen. Diaries skip it — a diary isn't posted.
+Your letter slides into the envelope, which is then shown as big as the page. Go
+back to **Keep writing** to see the letter again.
 
 ### Choosing an envelope
 

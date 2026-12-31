@@ -12,6 +12,7 @@ import { here, currentId } from '../store/session';
 import { deliverDue, letterFor } from '../store/mail';
 import { sweepPictures } from '../store/media';
 import { mediaIn } from '../letter/format';
+import { myStickers } from '../store/stickers';
 import { loadDesk } from '../studio/draft';
 import { ensureDemo } from '../store/demo/seed';
 import { runDemo } from '../store/demo/engine';
@@ -42,7 +43,7 @@ function tidyPictures() {
   const used = [];
   ['posts', 'letters', 'templates', 'drafts'].forEach((c) => db.all(c).forEach((r) => { if (r.letter) used.push(...mediaIn(r.letter)); }));
   db.all('users').forEach((u) => { if (/^media:/.test(u.avatar || '')) used.push(u.avatar); });
-  ['guest'].concat(db.all('users').map((u) => u.id)).forEach((o) => { const d = loadDesk(o); if (d) used.push(...mediaIn(d.letter)); });
+  ['guest'].concat(db.all('users').map((u) => u.id)).forEach((o) => { const d = loadDesk(o); if (d) used.push(...mediaIn(d.letter)); used.push(...myStickers(o).map((s) => s.src)); });
   sweepPictures(used);
 }
 

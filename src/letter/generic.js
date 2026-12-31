@@ -5,7 +5,8 @@
 // where it stood, with the same number of words on every line and close to the
 // same length, so the page keeps its balance until it is written over.
 
-import { copyLetter } from './format.js';
+import { copyLetter, withMarks, marksOf } from './format.js';
+import { carryMarks } from './rich.js';
 
 // Whole sentences of every length, so any number of words can be made without
 // breaking one off in the middle.
@@ -149,10 +150,17 @@ const theirs = (src) => /^media:/.test(src || '');
 export function asDesign(letter) {
   const own = copyLetter(letter);
   const taken = new Set();
-  own.sheets = own.sheets.map((sh) => ({
-    front: genericText(sh.front, taken), back: genericText(sh.back, taken),
-    addresses: { front: ['', '', ''], back: ['', '', ''] },
-  }));
+  own.sheets = own.sheets.map((sh) => {
+    const next = { front: genericText(sh.front, taken), back: genericText(sh.back, taken), addresses: { front: ['', '', ''], back: ['', '', ''] } };
+    const m = (side) => carryMarks(sh[side], next[side], marksOf(sh, side));
+    return withMarks(next, { front: m('front'), back: m('back') });
+  });
+  own.texts = own.texts.map((b) => {
+    const text = genericText(b.text, taken);
+    return Object.assign({}, b, { text, marks: carryMarks(b.text, text, b.marks) });
+  }).filter((b) => b.text.trim());
+  // a sticker cut from their own picture goes with them; one from the library stays
+  own.stickers = own.stickers.filter((k) => k.kind !== 'pic' || k.lib);
   // a picture the writer added is theirs, so its frame stays and waits for another
   own.polaroids = own.polaroids.map((o) => Object.assign({}, o, {
     src: theirs(o.src) ? '' : o.src,

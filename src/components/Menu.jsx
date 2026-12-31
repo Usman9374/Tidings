@@ -16,10 +16,13 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
  * away (motion.menuOut) before it unmounts. While it folds it still takes the
  * clicks that land on it — so none falls through to the sheet beneath — but
  * acts on none of them, and it no longer listens for Esc or outside clicks.
+ *
+ * `keep` leaves the keyboard where it is: a menu that restyles selected words
+ * must not take the selection from them.
  */
 export default function Menu({
   label, title, width = 240, maxHeight = 400, align = 'start', chevron = true,
-  onOpen, style, className = 'td-word', children,
+  onOpen, style, className = 'td-word', keep = false, children,
 }) {
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -57,7 +60,7 @@ export default function Menu({
   // Refs and setters only, so the listeners below can hold an older copy.
   const close = (refocus) => {
     if (folding.current) return;
-    if (refocus === true && trigger.current) trigger.current.focus();
+    if (refocus === true && trigger.current && !keep) trigger.current.focus();
     const p = panel.current;
     if (!p || !M.on()) { setOpen(false); return; }
     folding.current = true;
@@ -99,13 +102,14 @@ export default function Menu({
     setOpen(true);
   };
 
+  const hold = keep ? (e) => { if (!e.target.closest('input')) e.preventDefault(); } : undefined;
   const swallow = (e) => { e.preventDefault(); e.stopPropagation(); };
 
   return (
     <>
       <button
         ref={trigger} type="button" aria-haspopup="true" aria-expanded={open && !closing}
-        title={title} onClick={toggle} className={className} style={style} data-m-tool=""
+        title={title} onClick={toggle} onMouseDown={hold} className={className} style={style} data-m-tool=""
       >
         {label}
         {chevron && (
@@ -121,7 +125,7 @@ export default function Menu({
       {open && pos && createPortal(
         <div
           ref={panel} role="group" aria-label={title} data-m-panel=""
-          onClickCapture={closing ? swallow : undefined}
+          onClickCapture={closing ? swallow : undefined} onMouseDown={hold}
           style={{
             position: 'fixed', left: pos.left, bottom: pos.bottom, width: pos.width, maxHeight: pos.maxHeight,
             overflowY: 'auto', overscrollBehavior: 'contain', zIndex: 100, padding: '8px',

@@ -34,7 +34,7 @@ export const nextWallAt = (now = Date.now()) => startOf(dayOf(now)) + DAY;
 export const chance = (text) => { let h = 2166136261; for (let i = 0; i < text.length; i += 1) h = Math.imul(h ^ text.charCodeAt(i), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
 
 /** Two things made the same way are one design, whatever is written on them. */
-export const designKey = (l) => [l.medium, l.paperId, l.fontId, l.stickers.map((s) => s.kind).sort().join('.'), l.polaroids.map((o) => o.shape + o.src).sort().join('.')].join('|');
+export const designKey = (l) => [l.medium, l.paperId, l.fontId, l.stickers.map((s) => s.src || s.kind).sort().join('.'), l.polaroids.map((o) => o.shape + o.src).sort().join('.')].join('|');
 
 /** The day's order, from nothing but what it is given. */
 export function rankWall(day, { posts, templates, users, uses, saves, comments, likes, walls }, size = WALL_SIZE) {

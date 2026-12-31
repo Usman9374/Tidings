@@ -5,20 +5,25 @@ import { OBJECTS, POLAROID_SHAPES } from '../data';
 import { fontById, isFitted, prepareFont } from '../fonts';
 import { pic, useMedia } from '../store/media';
 import * as L from '../letter/styles';
-import { nothingOnBack, onSide } from '../letter/format';
+import Words from '../letter/Words';
+import { boxesOn, fontsOf, marksOf, nothingOnBack, onSide } from '../letter/format';
 
-// A letter's own hand, fetched and fitted before its words are shown, so they
+// A letter's own hands, fetched and fitted before its words are shown, so they
 // arrive once and on the line rather than jumping into place.
-function useHand(fontId) {
-  const [ready, setReady] = useState(() => isFitted(fontId));
+function useHands(ids) {
+  const key = ids.join();
+  const [ready, setReady] = useState(() => ids.every(isFitted));
   useEffect(() => {
-    if (isFitted(fontId)) { setReady(true); return undefined; }
+    const wanted = key.split(',').filter((id) => !isFitted(id));
+    setReady(!wanted.length);
+    if (!wanted.length) return undefined;
     let live = true;
-    prepareFont(fontById(fontId)).catch(() => null).then(() => { if (live) setReady(true); });
+    Promise.all(wanted.map((id) => prepareFont(fontById(id)).catch(() => null))).then(() => { if (live) setReady(true); });
     return () => { live = false; };
-  }, [fontId]);
+  }, [key]);
   return ready;
 }
+
 
 /**
  * A still picture of a letter: the paper, the writing, the cut-outs and the
@@ -27,14 +32,15 @@ function useHand(fontId) {
  */
 export const LetterView = memo(function LetterView({ letter, side = 'front', sheet = 0, eager = false, className = '', label, sheetRef, at }) {
   useMedia();
-  const ready = useHand(letter.fontId);
+  const ready = useHands(fontsOf(letter));
   const p = L.paperOf(letter.medium, letter.paperId);
   const w = L.writing(p, letter.fontId, L.INK, 0);
   const sh = letter.sheets[sheet] || letter.sheets[0];
   const load = eager ? 'eager' : 'lazy';
   const over = side === 'back';
   // a card with nothing written on its back still has the side that went through the post
-  const posted = over && !!p.card && !sh.back.trim();
+  const boxes = boxesOn(letter.texts, letter.sheets[sheet] ? sheet : 0, side);
+  const posted = over && !!p.card && !sh.back.trim() && !boxes.length;
   const lines = sh.addresses[side].some((t) => t.trim()) || !posted ? sh.addresses[side] : (sh.addresses.front.some((t) => t.trim()) ? sh.addresses.front : letter.envAddress);
   const stamp = posted && L.stampOf(letter);
 
@@ -58,13 +64,22 @@ export const LetterView = memo(function LetterView({ letter, side = 'front', she
         </>
       )}
       {posted && <><img src={R(stamp.src)} alt="" draggable="false" loading={load} style={{ position: 'absolute', zIndex: 4, right: ((p.edge || 7) - 1) + 'cqw', top: '5cqw', width: '11cqw', height: 'auto', rotate: '2deg', filter: 'drop-shadow(0 .3cqw .4cqw rgba(32,30,29,.3))' }} /><Postmark country={letter.country} date={postDate(new Date(at || 0))} seed={letter.postmark.seed} style={{ position: 'absolute', zIndex: 5, left: (90.5 - (p.edge || 7)) + 'cqw', top: '13cqw', width: '34cqw', aspectRatio: '260 / 120', overflow: 'visible', transform: 'translate(-73.1%, -50%) rotate(' + letter.postmark.rot + 'deg)', transformOrigin: '73.1% 50%', color: '#272b3b', opacity: 0.8, mixBlendMode: 'multiply' }} /></>}
-      <div data-text="" style={{ ...w.text, opacity: ready ? 1 : 0, transition: 'opacity 260ms ease' }}>{sh[side]}</div>
+      <Words data-text="" text={sh[side]} marks={marksOf(sh, side)} on={w.on} style={{ ...w.text, opacity: ready ? 1 : 0, transition: 'opacity 260ms ease' }} />
 
-      {onSide(letter.stickers, side).map((k) => (
-        <div key={k.id} style={L.placed(k, OBJECTS[k.kind].w, 0.6)}>
-          <img src={R(OBJECTS[k.kind].src)} alt="" draggable="false" loading={load} decoding="async" style={L.stickerImg(k.mode || letter.stickerMode)} />
-        </div>
-      ))}
+      {onSide(letter.stickers, side).map((k) => {
+        const o = L.stickerOf(k);
+        const src = o.pic ? pic(o.pic) : R(o.src);
+        return (
+          <div key={k.id} style={L.placed(k, o.w, 0.6)}>
+            {src && <img src={src} alt="" draggable="false" loading={load} decoding="async" style={L.stickerImg(k.mode || letter.stickerMode)} />}
+          </div>
+        );
+      })}
+
+      {boxes.map((b) => {
+        const box = L.textBox(b);
+        return <div key={b.id} style={L.placed(b, b.w, 0.4)}><Words text={b.text} marks={b.marks} on={box.on} style={{ ...box.text, opacity: ready ? 1 : 0 }} /></div>;
+      })}
 
       {onSide(letter.polaroids, side).map((o) => {
         const shape = POLAROID_SHAPES[o.shape];
@@ -98,7 +113,7 @@ export const LetterView = memo(function LetterView({ letter, side = 'front', she
  */
 export const EnvelopeView = memo(function EnvelopeView({ letter, at, to, broken = false, className = '' }) {
   useMedia();
-  useHand(letter.fontId);
+  useHands([letter.fontId]);
   const env = L.envelopeOf(letter.envId);
   if (!env || letter.medium === 'diary') return <LetterView letter={letter} className={'ev-bare ' + className} label="A letter without an envelope" />;
   const address = L.envelopeAddress(env, fontById(letter.fontId).family, 0);

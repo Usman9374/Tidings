@@ -9,11 +9,13 @@ import '@fontsource/libre-franklin/latin-600.css';
 import '@fontsource/libre-franklin/latin-700.css';
 import './styles/tokens.css';
 import './styles/app.css';
+import './styles/rich.css';
 import './styles/shop.css';
 import './styles/frame.css';
 import './styles/held.css';
 import './styles/pages.css';
 import './styles/rooms.css';
+import './styles/library.css';
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
