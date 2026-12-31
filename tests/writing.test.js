@@ -62,3 +62,19 @@ test('a plain white ground is seen as one, and a busy one is not', () => {
   assert.ok(C.plainGround(picture(120, 120, (x, y) => (inside(x, y) ? [200, 20, 20, 255] : [255, 255, 255, 255]))));
   assert.ok(!C.plainGround(picture(120, 120, (x, y) => [(x * 37) % 256, (y * 91) % 256, ((x + y) * 53) % 256, 255])));
 });
+
+test('letters kept by an older Tidings, from before text boxes, still open', async () => {
+  const m = new Map();
+  globalThis.localStorage = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+  const old = JSON.parse(JSON.stringify(F.blankLetter({ sheets: [{ front: 'From last week' }] })));
+  delete old.texts;
+  const kept = ['posts', 'letters', 'templates', 'drafts'];
+  kept.forEach((c) => m.set('tidings.db.v1.' + c, JSON.stringify([{ id: 'x', letter: old }])));
+  const { db } = await import('../src/store/db.js');
+  kept.forEach((c) => {
+    const l = db.get(c, 'x').letter;
+    assert.equal(F.letterText(l), 'From last week');
+    assert.ok(F.nothingOnBack(l));
+    assert.ok(F.fontsOf(l).length);
+  });
+});

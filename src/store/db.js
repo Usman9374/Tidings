@@ -51,10 +51,15 @@ let refused = false;          // the browser would not keep something
 
 function emit() { version += 1; listeners.forEach((fn) => fn()); }
 
+// Letters kept before a letter could have text boxes (31 December 2026) have no
+// list of them. Every row is read here, so here is where an old one is made whole:
+// anything added to the shape of a letter later needs its line here too.
+const whole = (r) => (r.letter && !Array.isArray(r.letter.texts) ? Object.assign({}, r, { letter: Object.assign({}, r.letter, { texts: [] }) }) : r);
+
 function parse(raw) {
   try {
     const rows = JSON.parse(raw || '[]');
-    return new Map((Array.isArray(rows) ? rows : []).filter((r) => r && r.id).map((r) => [r.id, r]));
+    return new Map((Array.isArray(rows) ? rows : []).filter((r) => r && r.id).map((r) => [r.id, whole(r)]));
   } catch (err) { return new Map(); }
 }
 
